@@ -1,0 +1,49 @@
+name: Release
+
+# Publier une release sur GitHub (tag vX.Y.Z) suffit : ce workflow compile, teste et y joint les exécutables.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  AVALONIA_TELEMETRY_OPTOUT: '1'
+
+jobs:
+  assets:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Tag et version identiques
+        shell: pwsh
+        run: |
+          $tag = '${{ github.event.release.tag_name }}'.TrimStart('v')
+          $props = Get-Content Directory.Build.props -Raw
+          if ($props -notmatch '<Version>\s*([^<\s]+)\s*</Version>') { throw 'Version introuvable dans Directory.Build.props' }
+          if ($Matches[1] -ne $tag) { throw "Le tag ($tag) ne correspond pas a la version du projet ($($Matches[1]))." }
+          "VERSION=$tag" >> $env:GITHUB_ENV
+
+      - run: dotnet build PacketWatch.sln -c Release
+      - run: dotnet test PacketWatch.sln -c Release --no-build
+      - run: dotnet publish src/PacketWatch.App -c Release -r win-x64 -o out/win-x64
+      - run: dotnet publish src/PacketWatch.App -c Release -r linux-x64 -o out/linux-x64
+
+      - name: Joindre les fichiers a la release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item out/win-x64/PacketWatch.exe "dist/PacketWatch-$env:VERSION-win-x64.exe"
+          Copy-Item out/linux-x64/PacketWatch "dist/PacketWatch-$env:VERSION-linux-x64"
+          Get-ChildItem dist | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+            Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          gh release upload '${{ github.event.release.tag_name }}' (Get-ChildItem dist).FullName --clobber

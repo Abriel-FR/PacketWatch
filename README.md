@@ -144,7 +144,9 @@ dotnet test PacketWatch.sln
 dotnet run --project src/PacketWatch.App
 ```
 
-Pour produire l'exécutable autonome dans `publish\<version>\win-x64` :
+Les exécutables des releases sont compilés par GitHub Actions : publier une release `vX.Y.Z` y joint automatiquement les versions Windows et Linux, avec leurs empreintes SHA-256. Chaque envoi sur `main` produit aussi un `PacketWatch.exe` de test, téléchargeable depuis l'onglet [Actions](https://github.com/Abriel-FR/PacketWatch/actions).
+
+Pour produire l'exécutable autonome sur votre machine, dans `publish\<version>\win-x64` :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\publish.ps1
