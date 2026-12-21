@@ -1,0 +1,38 @@
+# Code signing policy
+
+**Status: application to SignPath Foundation in preparation. PacketWatch releases are not signed yet.**
+
+Once the application is accepted: free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+## What gets signed
+
+Only the Windows executable `PacketWatch-<version>-win-x64.exe` attached to a [GitHub release](https://github.com/Abriel-FR/PacketWatch/releases).
+
+- It is built from this repository by [GitHub Actions](.github/workflows/release.yml), never on a personal computer.
+- The release tag must match the version of the project, and all tests must pass before the files are attached.
+- Every release includes `SHA256SUMS.txt`, so that a download can be checked.
+
+## Team roles
+
+| Role | Member |
+| --- | --- |
+| Author (committer) | [Abriel-FR](https://github.com/Abriel-FR) |
+| Reviewer | [Abriel-FR](https://github.com/Abriel-FR) |
+| Approver of signing requests | [Abriel-FR](https://github.com/Abriel-FR) |
+
+Changes go through a pull request whose build and tests must pass before it is merged. Each signing request is approved manually.
+
+## Privacy policy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+PacketWatch has no telemetry, no account and no automatic update. Its network traffic is limited to what a diagnosis needs:
+
+- pings to the destination entered by the user, to the devices on the path to it and, in a multi-target diagnosis, to the targets listed on screen;
+- reverse DNS lookups, sent to the DNS server configured on the computer, to show the names of the devices found.
+
+Reports and logs stay on the computer. They can contain IP and MAC addresses, Wi-Fi network names and the computer name: read them before sharing them.
+
+## Reporting a problem
+
+Open an [issue](https://github.com/Abriel-FR/PacketWatch/issues) if a file presented as PacketWatch looks suspicious.
