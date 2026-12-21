@@ -11,6 +11,9 @@
     <!-- Lot 9 : symboles intégrés aux dll/exe → numéros de ligne dans les piles du journal (%TEMP%\PacketWatch),
          même dans l'exe single-file, sans fichier .pdb à distribuer. -->
     <DebugType>embedded</DebugType>
+    <!-- Dépôt Git au format SHA-256 : SourceLink (SDK .NET 10.0.402) refuse ces empreintes et bloque la compilation. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <Version>0.4.0</Version>
     <Company>PacketWatch</Company>
     <Product>PacketWatch</Product>
