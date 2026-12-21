@@ -74,7 +74,7 @@ public static class HostText
                 $"{series}, preceded by a computer event ({window})"),
             _ when linked == n => Lang.T($"{series}, toutes précédées d'un événement du poste ({window})",
                 $"{series}, all preceded by a computer event ({window})"),
-            _ => Lang.T($"{linked} {(linked == 1 ? "sérieColonséries")} de pertes sur {n} précédée{(linked == 1 ? "Colons")} d'un événement du poste ({window})",
+            _ => Lang.T($"{linked} {(linked == 1 ? "série" : "séries")} de pertes sur {n} précédée{(linked == 1 ? "" : "s")} d'un événement du poste ({window})",
                 $"{linked} of {n} loss series preceded by a computer event ({window})"),
         };
     }
@@ -145,7 +145,7 @@ public static class HostText
 
     private static string Duration(TimeSpan t) => ReportFormat.Duration((int)Math.Clamp(t.TotalMilliseconds, 0, int.MaxValue));
 
-    private static string DurationSuffix(TimeSpan? t) => t is { } d ? $" ({Duration(d)})Colon";
+    private static string DurationSuffix(TimeSpan? t) => t is { } d ? $" ({Duration(d)})" : "";
 
     private static string Times(HostEvent e) => e.Count > 1 ? Lang.T($" · {e.Count} coupures", $" · {e.Count} link drops") : "";
 
