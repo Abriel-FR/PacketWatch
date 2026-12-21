@@ -239,6 +239,23 @@ td.nw{white-space:nowrap}
 .ev .i{grid-column:2;color:var(--bad);font-size:10.5px}
 .ev .i.ok{color:var(--muted)}
 
+/* Wi-Fi */
+.wf{min-width:760px}
+.wf .mt{margin:0}.wf tr.own td{background:rgba(88,166,255,.08)}.wf .more{color:var(--dim)}
+.wf .con{background:#1F3A26;color:#56D364;border-radius:3px;padding:1px 6px;font:500 10.5px var(--f-body)}
+.sb{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-right:4px}.sb i{width:3px}
+.occ{padding:12px;border-top:1px solid var(--line)}.occ h5{margin:0 0 8px;font:600 13.5px var(--f-body)}
+.occ p{margin:10px 0 0;font-size:12.5px;max-width:none;color:#C9D1D9}
+.occ2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}
+.cn{font-size:11.5px;color:var(--muted);min-height:36px}.cn b{color:var(--fg);font-weight:500}
+.cbs{display:flex;gap:3px}.cb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:92px;text-align:center;min-width:0}
+.cb i{border-radius:2px 2px 0 0}.cb small{font-size:10px;color:var(--muted);line-height:1.3}
+.cb em{font:500 9px/1 var(--f-mono);color:var(--muted);border-top:1px solid var(--line);padding-top:5px}
+#wifiBands svg,#wifiOverlap svg{display:block;width:100%;height:auto}
+#wifiBands text,#wifiOverlap text{font:500 12px var(--f-body);fill:var(--fg)}
+#wifiBands text.b{font-weight:600;font-size:14px}#wifiBands text.i{fill:#fff}
+#wifiBands text.w,#wifiOverlap text.w{font:500 11px var(--f-mono);fill:var(--muted);text-anchor:middle}
+
 /* classeur */
 .book{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}
 .sheet{font:500 12px var(--f-mono);padding:5px 12px;border:1px solid var(--line);border-bottom:2px solid var(--good);border-radius:5px 5px 0 0;background:var(--panel)}
@@ -328,6 +345,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <ol>
     <li><a href="#onglets">Onglets et choix de la carte</a></li>
     <li><a href="#proximite">Réseaux à proximité</a></li>
+    <li><a href="#wifi">Choisir la bonne fréquence Wi-Fi</a></li>
     <li><a href="#export">Exporter</a></li>
     <li><a href="#cli">Ligne de commande</a></li>
     <li><a href="#faq">Messages et FAQ</a></li>
@@ -795,7 +813,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <li>Pour chaque réseau : SSID, signal, bande et canal, sécurité (Ouvert en orange), largeur, norme, débit max annoncé, fabricant et modèle.</li>
         <li>Signal : −60 dBm ou mieux = bon ; −60 à −70 = moyen ; −70 à −80 = faible ; en dessous = très faible.</li>
         <li>Le réseau connecté est surligné, avec <span class="ui">Tester la passerelle</span>.</li>
-        <li><strong>Occupation des canaux</strong> : nombre de points d'accès par canal, le vôtre en bleu, et le canal le plus libre.</li>
+        <li><strong>Occupation des canaux</strong> : nombre de points d'accès par canal, le vôtre en bleu, et le canal le plus libre. Voir <a href="#wifi">Choisir la bonne fréquence Wi-Fi</a>.</li>
       </ul>
     </div>
   </div>
@@ -803,8 +821,61 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 </section>
 
 <!-- ================================================================ -->
-<section id="export">
+<section id="wifi">
   <div class="eyebrow">Outils · 3</div>
+  <h2>Choisir la bonne fréquence Wi-Fi</h2>
+  <p>Un Wi-Fi lent ou instable vient souvent d'un canal trop partagé, ou d'une bande mal adaptée à l'endroit. PacketWatch montre ce qui émet autour de vous ; le réglage se fait ensuite sur votre box ou votre borne. PacketWatch ne change rien lui-même.</p>
+
+  <h3>1. Regarder autour de soi</h3>
+  <p>Dans <strong>Réseaux à proximité</strong>, placez-vous à l'endroit où le Wi-Fi pose problème et cliquez sur <span class="ui">Actualiser</span> dans la partie Wi-Fi.</p>
+  <figure><div class="scroll"><div class="win wf" id="wifiMock"></div></div>
+  <figcaption><b>Fig. 6</b> · un immeuble : votre réseau (en bleu) partage le canal 6 avec quatre autres, alors que le canal 11 est presque libre</figcaption></figure>
+  <ul>
+    <li><strong>Signal</strong> : au-dessous de −70 dBm, rapprochez-vous de la box ou ajoutez une borne avant de chercher un meilleur canal.</li>
+    <li><strong>Hauteur d'une barre</strong> : nombre de points d'accès qui se chevauchent sur ce canal. <span class="k-host">Bleu</span> = votre canal, <span class="k-medium">jaune</span> = 2 réseaux, <span class="k-bad">orange</span> = 3 ou plus.</li>
+    <li><strong>Phrase du bas</strong> : elle indique le canal le moins encombré de votre bande. En 2,4 GHz, seuls les canaux 1, 6 et 11 sont proposés.</li>
+  </ul>
+  <div class="note-box"><b>Limites du relevé</b>PacketWatch compte les réseaux, pas leur trafic : un seul voisin très actif peut gêner plus que trois réseaux au repos. Il ne voit ni le Bluetooth ni les micro-ondes. Une carte Wi-Fi limitée au 2,4 GHz ne montre pas les réseaux 5 et 6 GHz, et le graphique ne couvre pas la bande 6 GHz.</div>
+
+  <h3>2. Choisir la bande</h3>
+  <p>Plus la fréquence est haute, plus le débit possible est élevé et moins le signal traverse les murs.</p>
+  <figure><div class="win" style="padding:14px"><div class="bands" id="wifiBands"></div></div>
+  <figcaption><b>Fig. 7</b> · portée comparée des trois bandes à travers les murs (illustration, pas une mesure)</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Autour de vous</th><th>Bande conseillée</th><th>Réglage de départ</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Immeuble</strong>, beaucoup de réseaux voisins</td><td>5 GHz, ou 6 GHz si la box et l'appareil sont compatibles</td><td>canal le moins occupé, largeur 40 MHz, voire 20 MHz si toute la bande est chargée</td></tr>
+      <tr><td><strong>Maison isolée</strong>, peu de voisins</td><td>5 GHz près de la box, 2,4 GHz pour les pièces éloignées</td><td>80 MHz en 5 GHz, 20 MHz en 2,4 GHz</td></tr>
+      <tr><td><strong>Pièce éloignée</strong>, murs épais, étage</td><td>2,4 GHz</td><td>canal 1, 6 ou 11, largeur 20 MHz ; une borne reliée par câble reste plus efficace</td></tr>
+      <tr><td><strong>Visio, jeu, télétravail</strong> dans la pièce de la box</td><td>5 ou 6 GHz</td><td>en 5 GHz, canaux 36 à 48 : pas de changement de canal imposé par un radar</td></tr>
+      <tr><td><strong>Objets connectés</strong>, imprimante, appareils anciens</td><td>2,4 GHz, souvent la seule qu'ils acceptent</td><td>canal 1, 6 ou 11, largeur 20 MHz</td></tr>
+      <tr><td><strong>Micro-ondes ou nombreux appareils Bluetooth</strong> à côté</td><td>5 GHz : ils émettent en 2,4 GHz</td><td>éloignez aussi la box de la cuisine</td></tr>
+      <tr><td><strong>Aéroport, port ou radar météo</strong> à proximité</td><td>5 GHz, canaux 36 à 48</td><td>évitez 52 à 144, partagés avec les radars</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3. Choisir le canal</h3>
+  <p>En 2,4 GHz, un réseau de 20 MHz déborde sur les canaux voisins. Seuls <strong>1, 6 et 11</strong> tiennent côte à côte sans se gêner. Se placer « entre deux », sur le canal 3 par exemple, revient à gêner deux groupes de réseaux et à être gêné par eux.</p>
+  <figure><div class="win" style="padding:14px"><div class="scroll"><div id="wifiOverlap" style="min-width:560px"></div></div></div>
+  <figcaption><b>Fig. 8</b> · en 2,4 GHz, les canaux 1, 6 et 11 ne se chevauchent pas ; le canal 3 empiète sur le 1 et le 6</figcaption></figure>
+  <p>En 5 GHz, les canaux de 20 MHz ne se chevauchent pas, mais une largeur de 80 MHz en occupe quatre d'un coup (36 à 48, par exemple). Plus large veut dire plus rapide, mais aussi plus de voisins sur votre route.</p>
+  <div class="note-box warn"><b>Canaux 52 à 144 : les radars sont prioritaires</b>Une box qui détecte un radar doit quitter le canal aussitôt (mécanisme DFS). Vous voyez alors une courte coupure, sans panne. Si elle se répète, passez sur 36 à 48. Choisissez toujours un canal que votre box propose : le graphique en affiche qui ne sont pas disponibles partout, comme 149 à 165.</div>
+
+  <h3>4. Vérifier le résultat</h3>
+  <ol>
+    <li><strong>Avant</strong> de toucher à la box, lancez un test vers elle avec la carte Wi-Fi (<span class="ui">Tester la passerelle</span>) pendant 5 à 10 minutes, puis exportez-le.</li>
+    <li>Changez la bande, le canal ou la largeur dans l'interface de la box. <strong>Un seul réglage à la fois</strong>. Le Wi-Fi se coupe quelques instants.</li>
+    <li><strong>Après</strong>, lancez le même test dans un nouvel onglet, au même endroit, et comparez perte, moyenne et gigue.</li>
+    <li>Refaites un relevé le soir : c'est souvent là que les voisins sont actifs.</li>
+  </ol>
+  <figure><div class="readings" id="wifiCompare" style="margin:0"></div>
+  <figcaption><b>Fig. 9</b> · le même test vers la box, avant et après le changement de canal</figcaption></figure>
+  <div class="note-box tip"><b>Toujours des pertes vers la box ?</b>Essayez avec un câble. Si tout devient vert, le Wi-Fi est bien en cause : distance, obstacle ou carte. Sinon, cherchez du côté de la box ou du poste (voir <a href="#poste">Poste</a>).</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="export">
+  <div class="eyebrow">Outils · 4</div>
   <h2>Exporter</h2>
   <p><span class="ui">Exporter les données</span> (barre d'état d'un test) ou <span class="ui">Exporter</span> (multi-cibles) ouvre la fenêtre d'export de l'onglet affiché, titrée « Exporter : destination · carte ». L'export fonctionne aussi test en cours : le fichier décrit l'instant du clic, et le test continue.</p>
   <div class="two">
@@ -848,7 +919,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
 <!-- ================================================================ -->
 <section id="cli">
-  <div class="eyebrow">Outils · 4</div>
+  <div class="eyebrow">Outils · 5</div>
   <h2>Ligne de commande et raccourcis</h2>
   <p>Un raccourci Windows avec la destination déjà renseignée lance le test d'un double-clic.</p>
 <pre class="cli"><span class="pr">&gt;</span> PacketWatch.exe <span class="a">192.168.1.254</span>
@@ -1030,6 +1101,60 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
      s:'Des <b class="k-muted">·</b> gris : ces équipements ne répondent jamais aux pings. Très courant chez les opérateurs, jamais compté comme une perte.'}
   ];
   $('paths').innerHTML=P.map(r=>'<article class="rd"><div class="sg" style="white-space:normal">'+r.h.join('')+'</div><div class="txt"><h4>'+r.t+' '+r.p+'</h4><p>'+r.s+'</p></div></article>').join('');
+
+  // ---------- choisir son Wi-Fi ----------
+  // Données fictives ; le comptage suit la règle de l'outil (chevauchement des bandes de fréquences).
+  (function(){
+    const nets=[
+      {s:'Box-Salon',r:-52,b:2,c:6,w:20,own:1,sec:'WPA2',std:'Wi-Fi 6'},
+      {s:'Voisin-A',r:-61,b:2,c:6,w:20,sec:'WPA2',std:'Wi-Fi 4'},{s:'Voisin-B',r:-68,b:2,c:6,w:20},{s:'Voisin-C',r:-74,b:2,c:6,w:20},
+      {s:'Voisin-D',r:-71,b:2,c:4,w:20},{s:'Voisin-E',r:-77,b:2,c:11,w:20},
+      {s:'Voisin-F',r:-66,b:2,c:1,w:20},{s:'Voisin-G',r:-72,b:2,c:1,w:20},{s:'Voisin-H',r:-79,b:2,c:1,w:20},
+      {s:'Box-Salon-5G',r:-58,b:5,c:36,w:80,sec:'WPA2/WPA3',std:'Wi-Fi 6'},{s:'Voisin-A-5G',r:-70,b:5,c:36,w:80,sec:'WPA2',std:'Wi-Fi 5'},
+      {s:'Voisin-F-5G',r:-76,b:5,c:44,w:80},{s:'Voisin-B-5G',r:-78,b:5,c:100,w:80}
+    ];
+    const CH={2:[1,2,3,4,5,6,7,8,9,10,11,12,13],5:[36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165]};
+    const f=(b,c)=>b===2?2407+5*c:5000+5*c;
+    const span=n=>{if(n.w<=20)return [f(n.b,n.c)-10,f(n.b,n.c)+10];
+      const base=n.c>=149?149:n.c>=100?100:36,k=n.w/20,first=base+Math.floor((n.c-base)/4/k)*k*4,lo=f(n.b,first)-10;return [lo,lo+n.w];};
+    const chart=(b,name,verdict)=>{
+      const bars=CH[b].map(c=>{const lo=f(b,c)-10,hi=f(b,c)+10,on=nets.filter(n=>n.b===b&&span(n)[0]<hi&&lo<span(n)[1]);
+        const own=nets.some(n=>n.own&&n.b===b&&span(n)[0]<=lo&&hi<=span(n)[1]);
+        const col=own?'var(--host)':on.length>=3?'var(--bad)':on.length===2?'var(--medium)':'var(--dim)';
+        return '<span class="cb"><small>'+(on.length||'')+'</small><i style="height:'+on.length*7+'px;background:'+col+'"></i><em>'+c+'</em></span>';}).join('');
+      return '<div><div class="cn"><b>'+name+'</b> · '+verdict+'</div><div class="cbs">'+bars+'</div></div>';};
+    const q=r=>r>=-60?['var(--good)',4]:r>=-70?['var(--medium)',3]:r>=-80?['var(--bad)',2]:['var(--lost)',1];
+    const sig=r=>{const [c,l]=q(r);return '<span class="sb">'+[4,7,10,14].map((h,i)=>'<i style="height:'+h+'px;background:'+(i<l?c:'var(--line)')+'"></i>').join('')+'</span> <span style="color:'+c+'">'+r+' dBm</span>';};
+    const shown=nets.filter(n=>n.std).sort((a,b)=>b.r-a.r);
+    $('wifiMock').innerHTML=
+      '<div class="win-title"><span>Wi-Fi à proximité</span><span>'+nets.length+' points d\'accès · analyse à 20:14:05</span><span class="btn" style="margin-left:auto">Actualiser</span></div>'+
+      '<table class="mt"><thead><tr><th>Signal</th><th>SSID</th><th>Sécurité</th><th>Bande · canal</th><th>Largeur</th><th>Norme</th></tr></thead><tbody>'+
+      shown.map(n=>'<tr'+(n.own?' class="own"':'')+'><td>'+sig(n.r)+'</td><td>'+n.s+(n.own?' <span class="con">Connecté</span>':'')+'</td><td>'+n.sec+'</td><td>'+(n.b===2?'2,4':'5')+' GHz · '+n.c+'</td><td>'+n.w+' MHz</td><td>'+n.std+'</td></tr>').join('')+
+      '<tr><td colspan="6" class="more">… '+(nets.length-shown.length)+' autres points d\'accès</td></tr></tbody></table>'+
+      '<div class="occ"><h5>Occupation des canaux</h5><div class="occ2">'+chart(2,'2,4 GHz','votre canal 6 est partagé avec 4 réseaux')+chart(5,'5 GHz','4 points d\'accès · canal 36 le plus encombré (3 réseaux qui se chevauchent)')+'</div>'+
+      '<p>Votre réseau (canal 6, 2,4 GHz) partage son canal avec 4 autres points d\'accès. Le canal 11 est le moins encombré (1 point d\'accès).</p></div>';
+
+    // Portée : trois faisceaux à travers les mêmes murs
+    const walls=[230,390,550];
+    const beam=(y,n,col,len,txt)=>'<defs><linearGradient id="wb'+y+'"><stop offset="0" stop-color="'+col+'" stop-opacity=".75"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'+
+      '<text x="0" y="'+(y+17)+'" class="b">'+n+'</text><rect x="90" y="'+y+'" width="'+len+'" height="26" rx="3" fill="url(#wb'+y+')"/><text x="98" y="'+(y+17)+'" class="i">'+txt+'</text>';
+    $('wifiBands').innerHTML='<svg viewBox="0 0 700 150" role="img" aria-label="Portée : 2,4 GHz traverse trois murs, 5 GHz deux, 6 GHz un seul">'+
+      beam(24,'2,4 GHz','#D29922',600,'lent, encombré')+beam(64,'5 GHz','#3FB950',400,'rapide')+beam(104,'6 GHz','#58A6FF',250,'très rapide')+
+      walls.map((x,i)=>'<rect x="'+x+'" y="14" width="6" height="126" fill="#6E7681"/><text x="'+(x+3)+'" y="9" class="w">mur '+(i+1)+'</text>').join('')+'</svg>';
+
+    // Chevauchement en 2,4 GHz : largeur réelle de 20 MHz, soit 4 numéros de canal
+    const X=c=>30+(c+1)*41, bell=(c,col,h,dash)=>{const x=X(c),w=82,y=122;
+      return '<path d="M'+(x-w)+' '+y+' L'+(x-w+14)+' '+(y-h)+' H'+(x+w-14)+' L'+(x+w)+' '+y+'" fill="'+col+'" fill-opacity=".2" stroke="'+col+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4"':'')+'/><text x="'+(c===1?x-32:x)+'" y="'+(y-h-7)+'" class="w" style="fill:'+col+';font-weight:700">canal '+c+'</text>';};
+    $('wifiOverlap').innerHTML='<svg viewBox="0 0 680 146" role="img" aria-label="Canaux 1, 6 et 11 côte à côte sans chevauchement, canal 3 à cheval sur 1 et 6">'+
+      bell(1,'#3FB950',64)+bell(6,'#3FB950',64)+bell(11,'#3FB950',64)+bell(3,'#F85149',96,1)+
+      '<line x1="20" x2="660" y1="122" y2="122" stroke="#30363D"/>'+CH[2].map(c=>'<text x="'+X(c)+'" y="139" class="w">'+c+'</text>').join('')+'</svg>';
+
+    const cmp=[
+      {t:'Avant : canal 6',p:pill('var(--lost)','forte'),rows:[['20:20:00','|14:3-2|21X2|18'],['20:20:12','|7:4|29-3:2|15'],['20:20:24','|33X3:3|21']],s:'Réponses lentes et pertes vers la box, à quelques mètres : le canal est disputé.'},
+      {t:'Après : canal 11',p:pill('var(--good)','stable'),rows:[['20:41:00','|60'],['20:41:12','|38:|21'],['20:41:24','|60']],s:'Même endroit, même carte, même destination : la box répond presque toujours en moins de 10 ms.'}
+    ];
+    $('wifiCompare').innerHTML=cmp.map(r=>'<article class="rd"><div class="sg">'+grid(r.rows)+'</div><div class="txt"><h4>'+r.t+' '+r.p+'</h4><p>'+r.s+'</p></div></article>').join('');
+  })();
 
   // ---------- voyants ----------
   const L=[['var(--good)','Connexion stable','aucune perte ni réponse lente sur 1 min'],['var(--medium)','Instabilité légère','1 perte sur 1 min'],['var(--lost)','Instabilité forte','série de 4 pertes sur 1 min · cause probable : lien réseau'],['var(--muted)','Coupure en cours','aucune réponse depuis 3 s']];
