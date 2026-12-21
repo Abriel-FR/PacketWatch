@@ -94,7 +94,7 @@ internal sealed class GridComposer(ISignalClassifier classifier)
                 if (level != SignalLevel.Pending) sb.Append("\x1b[").Append(Text.LevelCode(level)).Append('m');
                 current = level;
             }
-            sb.Append(SignalSymbols.ToChar(level));
+            sb.Append(Text.Symbol(level));
         }
 
         if (Terminal.Color && current is not null and not SignalLevel.Pending) sb.Append("\x1b[0m");

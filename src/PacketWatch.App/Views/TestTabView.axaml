@@ -198,15 +198,15 @@
       <TextBlock Text="{Binding GoodText}" VerticalAlignment="Center" />
     </StackPanel>
     <StackPanel Orientation="Horizontal">
-      <TextBlock Classes="symbol" Text=":" Foreground="{StaticResource SignalMediumBrush}" />
+      <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalMediumBrush}" />
       <TextBlock Text="{Binding MediumText}" VerticalAlignment="Center" />
     </StackPanel>
     <StackPanel Orientation="Horizontal">
-      <TextBlock Classes="symbol" Text="-" Foreground="{StaticResource SignalBadBrush}" />
+      <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalBadBrush}" />
       <TextBlock Text="{Binding BadText}" VerticalAlignment="Center" />
     </StackPanel>
     <StackPanel Orientation="Horizontal">
-      <TextBlock Classes="symbol" Text="X" Foreground="{StaticResource SignalLostBrush}" />
+      <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalLostBrush}" />
       <TextBlock Text="perdu" VerticalAlignment="Center" />
     </StackPanel>
     <StackPanel Orientation="Horizontal" IsVisible="{Binding IsPathEnabled}">

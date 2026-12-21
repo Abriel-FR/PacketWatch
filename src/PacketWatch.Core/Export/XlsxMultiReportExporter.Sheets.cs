@@ -228,10 +228,10 @@ public sealed partial class XlsxMultiReportExporter
         // Légende (profil de chaque cible : LAN ou Internet selon son adresse).
         (XlsxStyle Style, string Symbol, string Text)[] legend =
         [
-            (XlsxStyle.Good, SignalSymbols.Good.ToString(), "bon"),
-            (XlsxStyle.Medium, SignalSymbols.Medium.ToString(), "moyen"),
-            (XlsxStyle.Bad, SignalSymbols.Bad.ToString(), "mauvais"),
-            (XlsxStyle.Lost, SignalSymbols.Lost.ToString(), "perdu"),
+            (XlsxStyle.Good, SignalSymbols.Bar.ToString(), "bon"),
+            (XlsxStyle.Medium, SignalSymbols.Bar.ToString(), "moyen"),
+            (XlsxStyle.Bad, SignalSymbols.Bar.ToString(), "mauvais"),
+            (XlsxStyle.Lost, SignalSymbols.Bar.ToString(), "perdu"),
             (XlsxStyle.GapLabel, "", "pause / réseau"),
             (XlsxStyle.HostLabel, "", "événement du poste"),
         ];

@@ -250,7 +250,7 @@ public sealed class MultiReportTests : IDisposable
 
         var op = block + 3;
         var lost = SheetView.ColumnName(Col(30));                           // tour 90
-        Assert.Equal("X", s.Text(lost, op));
+        Assert.Equal("|", s.Text(lost, op));
         Assert.Equal((int)XlsxStyle.Lost, s[lost, op]!.Style);
         Assert.Equal((int)XlsxStyle.Good, s[lost, block + 1]!.Style);       // passerelle : pas de perte au même tour
     }

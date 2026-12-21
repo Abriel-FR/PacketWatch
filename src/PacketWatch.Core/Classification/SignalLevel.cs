@@ -13,23 +13,31 @@ public enum SignalLevel : byte
     Silent,
 }
 
-/// <summary>Correspondance catégorie → symbole de la grille (dossier §2).</summary>
+/// <summary>
+/// Correspondance catégorie → symbole. Avec couleur (grilles, Excel) : « | » partout, la couleur porte la catégorie.
+/// Sans couleur (résumé .txt, console sans ANSI) : <see cref="SignalSymbols.ToTextChar"/> garde un symbole par catégorie.
+/// </summary>
 public static class SignalSymbols
 {
-    public const char Good = '|';
-    public const char Medium = ':';
-    public const char Bad = '-';
-    public const char Lost = 'X';
+    /// <summary>Tout ping terminé : bon, moyen, mauvais ou perdu.</summary>
+    public const char Bar = '|';
     public const char Pending = ' ';
     public const char Silent = '·';
 
+    /// <summary>Symbole d'un affichage en couleurs.</summary>
     public static char ToChar(SignalLevel level) => level switch
     {
-        SignalLevel.Good => Good,
-        SignalLevel.Medium => Medium,
-        SignalLevel.Bad => Bad,
-        SignalLevel.Lost => Lost,
+        SignalLevel.Good or SignalLevel.Medium or SignalLevel.Bad or SignalLevel.Lost => Bar,
         SignalLevel.Silent => Silent,
         _ => Pending,
+    };
+
+    /// <summary>Symbole d'un texte sans couleur : distinct pour chaque catégorie.</summary>
+    public static char ToTextChar(SignalLevel level) => level switch
+    {
+        SignalLevel.Medium => ':',
+        SignalLevel.Bad => '-',
+        SignalLevel.Lost => 'X',
+        _ => ToChar(level),
     };
 }

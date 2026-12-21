@@ -98,12 +98,13 @@ internal sealed class LaneGridModel
         }
     }
 
-    /// <summary>Texte d'un couloir sur un bloc (tests et résumé).</summary>
+    /// <summary>Texte sans couleur d'un couloir sur un bloc (tests et résumé) : un symbole par catégorie.</summary>
     public string LineText(LaneSnapshot lane, int start, int length)
     {
         Span<char> chars = stackalloc char[length];
         Span<SignalLevel> levels = stackalloc SignalLevel[length];
         Fill(lane, start, chars, levels);
+        for (var i = 0; i < length; i++) chars[i] = SignalSymbols.ToTextChar(levels[i]);
         return new string(chars);
     }
 

@@ -409,9 +409,9 @@ public sealed class XlsxReportExporterTests : IDisposable
         var row = GridRows(s)[0];
 
         Assert.Equal(("|", (int)XlsxStyle.Good), (s.Text("B", row), s["B", row]!.Style));
-        Assert.Equal((":", (int)XlsxStyle.Medium), (s.Text("C", row), s["C", row]!.Style));
-        Assert.Equal(("-", (int)XlsxStyle.Bad), (s.Text("D", row), s["D", row]!.Style));
-        Assert.Equal(("X", (int)XlsxStyle.Lost), (s.Text("E", row), s["E", row]!.Style));
+        Assert.Equal(("|", (int)XlsxStyle.Medium), (s.Text("C", row), s["C", row]!.Style));
+        Assert.Equal(("|", (int)XlsxStyle.Bad), (s.Text("D", row), s["D", row]!.Style));
+        Assert.Equal(("|", (int)XlsxStyle.Lost), (s.Text("E", row), s["E", row]!.Style));
     }
 
     [Fact]
@@ -708,7 +708,7 @@ public sealed class XlsxReportExporterTests : IDisposable
             Assert.Single(rows);
             Assert.Equal(Local(2_000), Serial(s.Text("A", rows[0])!));
             Assert.Equal(21, s.RowCells(rows[0]).Count());
-            Assert.Equal(":", s.Text("B", rows[0]));
+            Assert.Equal(("|", (int)XlsxStyle.Medium), (s.Text("B", rows[0]), s["B", rows[0]]!.Style));
         }
 
         await Data_sheet_matches_csv(source, options);

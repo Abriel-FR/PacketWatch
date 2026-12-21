@@ -292,11 +292,11 @@
                      Foreground="{StaticResource MutedTextBrush}" FontSize="12" Margin="0,0,16,0" VerticalAlignment="Center" />
           <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalGoodBrush}" />
           <TextBlock Text="bon" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-          <TextBlock Classes="symbol" Text=":" Foreground="{StaticResource SignalMediumBrush}" />
+          <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalMediumBrush}" />
           <TextBlock Text="moyen" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-          <TextBlock Classes="symbol" Text="-" Foreground="{StaticResource SignalBadBrush}" />
+          <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalBadBrush}" />
           <TextBlock Text="mauvais" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
-          <TextBlock Classes="symbol" Text="X" Foreground="{StaticResource SignalLostBrush}" />
+          <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalLostBrush}" />
           <TextBlock Text="perdu" FontSize="12" Margin="0,0,12,0" VerticalAlignment="Center" />
           <StackPanel Orientation="Horizontal" IsVisible="{Binding IsHostMonitored}">
             <TextBlock Classes="symbol" Text="◆" FontSize="12" Foreground="{StaticResource HostEventBrush}" />
