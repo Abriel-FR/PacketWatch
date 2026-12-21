@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using PacketWatch.App.Controls;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
