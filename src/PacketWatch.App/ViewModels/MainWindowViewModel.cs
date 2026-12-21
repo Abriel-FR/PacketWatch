@@ -42,6 +42,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     internal const string TabLimitMessage = "6 onglets de test au plus : fermez un onglet pour en ouvrir un autre.";
     internal const string MultiTargetMenuText = "Nouveau diagnostic multi-cibles";
 
+    /// <summary>Page GitHub du guide utilisateur (bouton « ? »), avec son bouton de téléchargement.</summary>
+    internal const string GuideUrl = "https://github.com/Abriel-FR/PacketWatch/blob/main/docs/guide-utilisateur.html";
+
+    private readonly Action<string>? _openUri;
     private readonly TestTabServices _services;
     private readonly MultiTabServices _multiServices;
     private readonly IInterfaceCatalog _interfaces;
@@ -56,7 +60,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <c>null</c> désactive « Exporter les données ».</param>
     /// <param name="nearbyTargets">Lot 17 : relevé des cibles de « Réseaux à proximité » ; <c>null</c> → <see cref="NearbyDefaults.CreateTargetsProvider"/>.</param>
     /// <param name="wifiScanner">Lot 17 : analyse Wi-Fi ; <c>null</c> → <see cref="NearbyDefaults.CreateWifiScanner"/>.</param>
-    /// <param name="openUri">Ouvre un lien <c>ms-settings:</c> (fourni par l'App).</param>
+    /// <param name="openUri">Ouvre un lien <c>ms-settings:</c> ou <c>https:</c> (fourni par l'App).</param>
     /// <param name="interfaces">Lot 25 / 26 : cartes de la liste « Interface » et de <c>--interface</c> ; <c>null</c> → <see cref="MonitoringSessionFactoryDefaults.Interfaces"/>.</param>
     /// <param name="multiFactory">Lot 30 : fabrique des multi-cibles ; <c>null</c> → <see cref="MonitoringSessionFactoryDefaults.CreateMulti"/>.</param>
     /// <param name="pickFolder">Lot 32 : boîte native de choix d'un dossier (« Tout exporter… »), <c>null</c> si annulé ;
@@ -70,6 +74,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
                                Func<Task<string?>>? pickFolder = null, XlsxMultiReportExporter? multiReport = null)
     {
         _pickFolder = pickFolder;
+        _openUri = openUri;
         _interfaces = interfaces ?? MonitoringSessionFactoryDefaults.Interfaces;
         var intervals = ProbeOptions.AllowedIntervalsMs.Select(ms => new IntervalOption(ms)).ToArray();
         var targets = nearbyTargets ?? NearbyDefaults.CreateTargetsProvider();
@@ -89,6 +94,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         UpdateAddState();
         SelectedTab = NearbyTab;   // onglet d'accueil, ouvert au lancement (relevés lancés)
     }
+
+    /// <summary>Bouton « ? » : ouvre la page du guide utilisateur dans le navigateur.</summary>
+    [RelayCommand]
+    private void OpenGuide() => _openUri?.Invoke(GuideUrl);
 
     // ── Onglets ──────────────────────────────────────────────────────────
 

@@ -75,10 +75,10 @@ public sealed class App : Application
         return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
     }
 
-    /// <summary>Lot 17 : liens <c>ms-settings:</c> (Paramètres Wi-Fi, localisation). Windows uniquement ; échec journalisé.</summary>
+    /// <summary>Liens <c>ms-settings:</c> (lot 17, Windows uniquement) et <c>https:</c> (guide utilisateur) ; échec journalisé.</summary>
     private static void OpenUri(string uri)
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() && !uri.StartsWith("https:", StringComparison.Ordinal)) return;
         try
         {
             using var _ = Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
