@@ -158,7 +158,7 @@ public class XlsxWriterTests
 
     [Theory]
     [InlineData(XlsxStyle.Good, "FF3FB950")]
-    [InlineData(XlsxStyle.Medium, "FFD29922")]
+    [InlineData(XlsxStyle.Medium, "FFF2E03D")]
     [InlineData(XlsxStyle.Bad, "FFF0883E")]
     [InlineData(XlsxStyle.Lost, "FFF85149")]
     [InlineData(XlsxStyle.Silent, "FF6E7681")]

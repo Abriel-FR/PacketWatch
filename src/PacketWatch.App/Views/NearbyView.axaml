@@ -221,7 +221,7 @@
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
               <Viewbox Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0">
                 <Canvas Width="24" Height="24">
-                  <Path Stroke="#D29922" StrokeThickness="2" StrokeLineCap="Round"
+                  <Path Stroke="#F2E03D" StrokeThickness="2" StrokeLineCap="Round"
                         Data="M12,3 A9,9 0 1 1 11.99,3 Z M12,8 V13 M12,16.5 V16.6" />
                 </Canvas>
               </Viewbox>

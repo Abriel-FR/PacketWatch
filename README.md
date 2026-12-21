@@ -179,7 +179,7 @@ Ajoutez `-Runtime linux-x64` pour Linux.
 
 ## Signature du code (Code signing policy)
 
-Une demande de signature gratuite auprès de [SignPath Foundation](https://signpath.org/) est en préparation. En attendant, vérifiez votre téléchargement avec le fichier `SHA256SUMS.txt` joint à chaque release :
+Une signature gratuite par [SignPath Foundation](https://signpath.org/) est envisagée plus tard, quand le projet sera plus connu. En attendant, vérifiez votre téléchargement avec le fichier `SHA256SUMS.txt` joint à chaque release :
 
 ```powershell
 Get-FileHash .\PacketWatch-1.0.0-win-x64.exe -Algorithm SHA256

@@ -257,7 +257,7 @@
 
     <!-- Limite d'Excel : CSV (découpage possible) ou onglet « Données » (export refusé) -->
     <Border Grid.Row="4" Margin="20,0,20,12" Padding="12,8" CornerRadius="6" Name="LimitBanner"
-            Background="#1AD29922" BorderBrush="{StaticResource SignalMediumBrush}" BorderThickness="1"
+            Background="#1AF2E03D" BorderBrush="{StaticResource SignalMediumBrush}" BorderThickness="1"
             IsVisible="{Binding ExceedsLimit}">
       <StackPanel Spacing="6">
         <TextBlock TextWrapping="Wrap" Foreground="{StaticResource SignalMediumBrush}" Text="{Binding LimitText}" />

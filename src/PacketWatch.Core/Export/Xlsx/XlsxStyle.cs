@@ -57,11 +57,13 @@ public enum XlsxStyle
     HostLabel,
 }
 
-/// <summary>Couleurs de la légende (RVB sans « # »), identiques à <c>App.axaml</c>.</summary>
+/// <summary>Couleurs de la légende (RVB sans « # »), identiques à <c>App.axaml</c> (sauf <see cref="MediumOnWhite"/>).</summary>
 public static class XlsxColors
 {
     public const string Good = "3FB950";
-    public const string Medium = "D29922";
+    public const string Medium = "F2E03D";
+    /// <summary>Jaune foncé pour le texte « moyen » sur fond blanc : le jaune vif y serait illisible.</summary>
+    public const string MediumOnWhite = "D29922";
     public const string Bad = "F0883E";
     public const string Lost = "F85149";
     public const string Silent = "6E7681";
