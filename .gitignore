@@ -1,0 +1,52 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm64/
+publish/
+artifacts/
+*.nupkg
+*.snupkg
+
+# IDE / editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userprefs
+*.DotSettings.user
+
+# Tests / coverage
+TestResults/
+coverage*/
+*.coverage
+*.trx
+
+# Captures and samples written by tools/ (real MAC addresses, SSIDs, machine name)
+tools/*/out/
+
+# Kept local: tester sheet, PDF exports of the guide
+Recette Wi-Fi - *
+*.pdf
+
+# Archives and release packages
+*.zip
+*.7z
+
+# Secrets and signing material (never commit)
+*.pfx
+*.p12
+*.snk
+*.pem
+*.key
+.env
+*.env
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store

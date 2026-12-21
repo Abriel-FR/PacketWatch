@@ -1,0 +1,293 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:PacketWatch.App.ViewModels"
+        x:Class="PacketWatch.App.Views.ExportWindow"
+        x:DataType="vm:ExportViewModel"
+        Title="{Binding Title}"
+        Width="940" Height="800" MinWidth="640" MinHeight="560"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Icon="/Assets/PacketWatch.ico"
+        Background="{StaticResource PanelBrush}">
+
+  <!-- Fenêtre d'export (§V2.3.2, maquette Export.dc.html) ; V2.1 lot 22 : format Excel (par défaut) / CSV ;
+       V3 lot 32 : onglet affiché (test ou multi-cibles), titre « Exporter : destination · carte » -->
+  <Window.Styles>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#C9D1D9" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="TextBox.clock">
+      <Setter Property="Width" Value="92" />
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.preview">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#C9D1D9" />
+    </Style>
+    <Style Selector="TextBlock.preview.header">
+      <Setter Property="Foreground" Value="#58A6FF" />
+    </Style>
+    <Style Selector="TextBlock.preview.event">
+      <Setter Property="Foreground" Value="{StaticResource SignalBadBrush}" />
+    </Style>
+    <Style Selector="TextBlock.preview.loss">
+      <Setter Property="Foreground" Value="{StaticResource SignalLostBrush}" />
+    </Style>
+    <Style Selector="TextBlock.preview.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <!-- Choix du format : deux cartes cliquables -->
+    <Style Selector="RadioButton.format">
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="RadioButton.format:checked">
+      <Setter Property="BorderBrush" Value="#58A6FF" />
+      <Setter Property="Background" Value="#141F6FEB" />
+    </Style>
+    <Style Selector="TextBlock.sheet">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="#C9D1D9" />
+    </Style>
+    <Style Selector="TextBlock.sheet.off">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontWeight" Value="Normal" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto">
+
+    <!-- En-tête -->
+    <Border Grid.Row="0" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="20,14">
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <PathIcon Width="16" Height="16" Foreground="#58A6FF" VerticalAlignment="Center"
+                  Data="M11,3 H13 V13.2 L16.6,9.6 L18,11 L12,17 L6,11 L7.4,9.6 L11,13.2 Z M5,19 H19 V21 H5 Z" />
+        <StackPanel Spacing="2">
+          <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- Format du fichier -->
+    <StackPanel Grid.Row="1" Margin="20,14,20,0" Spacing="6">
+      <TextBlock Classes="section" Text="Format du fichier" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+        <RadioButton Grid.Column="0" Classes="format" GroupName="fileformat" IsChecked="{Binding IsExcel}"
+                     AutomationProperties.Name="Rapport Excel">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Rapport Excel (.xlsx)" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="{Binding ExcelCardText}" />
+          </StackPanel>
+        </RadioButton>
+        <RadioButton Grid.Column="1" Classes="format" GroupName="fileformat" IsChecked="{Binding IsCsv}"
+                     AutomationProperties.Name="CSV">
+          <StackPanel Spacing="2">
+            <TextBlock Text="CSV" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="{Binding CsvCardText}" />
+          </StackPanel>
+        </RadioButton>
+      </Grid>
+    </StackPanel>
+
+    <!-- Contenu, période, options du CSV -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="24" Margin="20,16">
+      <StackPanel Grid.Column="0" Spacing="10">
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowContent}">
+          <TextBlock Classes="section" Text="Contenu" />
+          <TextBlock Classes="muted" Text="· en Excel, seulement pour l'onglet « Données »" IsVisible="{Binding IsExcel}"
+                     Margin="0,0,0,4" />
+        </StackPanel>
+        <!-- Lot 32 : multi-cibles, contenu fixe -->
+        <StackPanel Spacing="2" IsVisible="{Binding IsMulti}">
+          <TextBlock Classes="section" Text="Contenu" />
+          <TextBlock Classes="muted" Text="{Binding MultiContentText}" TextWrapping="Wrap" />
+        </StackPanel>
+        <CheckBox IsChecked="{Binding IncludePings}" IsEnabled="{Binding IsContentEnabled}" IsVisible="{Binding ShowContent}">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Pings vers la destination" />
+            <TextBlock Classes="muted" Text="{Binding PingsCountText}" />
+          </StackPanel>
+        </CheckBox>
+        <CheckBox IsChecked="{Binding IncludePath}" IsVisible="{Binding ShowContent}">
+          <CheckBox.IsEnabled>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="IsPathAvailable" />
+              <Binding Path="IsContentEnabled" />
+            </MultiBinding>
+          </CheckBox.IsEnabled>
+          <StackPanel Spacing="2">
+            <TextBlock Text="Chemin réseau" />
+            <TextBlock Classes="muted" Text="{Binding PathCountText}" TextWrapping="Wrap" />
+          </StackPanel>
+        </CheckBox>
+        <CheckBox IsChecked="{Binding IncludeEvents}" IsEnabled="{Binding IsContentEnabled}" IsVisible="{Binding ShowContent}">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Événements" />
+            <TextBlock Classes="muted" Text="{Binding EventsCountText}" TextWrapping="Wrap" />
+          </StackPanel>
+        </CheckBox>
+        <CheckBox IsChecked="{Binding IncludeRawData}" IsVisible="{Binding IsExcel}" Name="RawDataBox">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Données brutes" />
+            <TextBlock Classes="muted" Text="{Binding RawDataText}" TextWrapping="Wrap" />
+          </StackPanel>
+        </CheckBox>
+        <CheckBox IsChecked="{Binding IncludeSummary}" IsVisible="{Binding ShowSummaryOption}" Name="SummaryBox">
+          <StackPanel Spacing="2">
+            <TextBlock Text="Joindre un résumé lisible (.txt)" />
+            <TextBlock Classes="muted" Text="en-tête, statistiques, grille en symboles, chemin réseau : à coller dans un ticket"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </CheckBox>
+      </StackPanel>
+
+      <StackPanel Grid.Column="1" Spacing="18">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="section" Text="Période" />
+          <RadioButton GroupName="period" Content="Tout le test" IsChecked="{Binding IsWholeTest}" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <RadioButton GroupName="period" Content="De" IsChecked="{Binding IsRange}" VerticalAlignment="Center" />
+            <TextBox Classes="clock" Text="{Binding FromText}" IsEnabled="{Binding IsRange}"
+                     AutomationProperties.Name="Début de la période" />
+            <TextBlock Classes="muted" Text="à" VerticalAlignment="Center" />
+            <TextBox Classes="clock" Text="{Binding ToText}" IsEnabled="{Binding IsRange}"
+                     AutomationProperties.Name="Fin de la période" />
+          </StackPanel>
+          <TextBlock Text="{Binding PeriodError}" Foreground="{StaticResource SignalLostBrush}" FontSize="12"
+                     IsVisible="{Binding PeriodError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+
+        <StackPanel Spacing="6" IsVisible="{Binding IsCsv}" Name="CsvOptions">
+          <TextBlock Classes="section" Text="Format du CSV" />
+          <RadioButton GroupName="format" IsChecked="{Binding IsFrench}">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Excel français" />
+              <TextBlock Classes="muted" Text="séparateur « ; », virgule décimale, UTF-8 avec BOM" />
+            </StackPanel>
+          </RadioButton>
+          <RadioButton GroupName="format" IsChecked="{Binding IsInternational}">
+            <StackPanel Spacing="2">
+              <TextBlock Text="International" />
+              <TextBlock Classes="muted" Text="séparateur « , », point décimal, dates ISO 8601 · pour Python, Power BI, Grafana"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </RadioButton>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- Aperçu (CSV) ou onglets du rapport (Excel) -->
+    <Grid Grid.Row="3" RowDefinitions="Auto,*,Auto" RowSpacing="8" Margin="20,0,20,12">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowPreview}">
+        <TextBlock Classes="section" Text="Aperçu" Margin="0" />
+        <TextBlock Classes="muted" Text="une ligne par mesure ou par événement · filtrer sur « type » et « saut » pour séparer test et chemin" />
+      </StackPanel>
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowSheets}">
+        <TextBlock Classes="section" Text="{Binding SheetsHeader}" Margin="0" />
+        <TextBlock Classes="muted" Text="un classeur, ouvert directement dans Excel (couleurs, dates à la milliseconde)"
+                   IsVisible="{Binding IsExcel}" />
+      </StackPanel>
+      <Border Grid.Row="1" Background="{StaticResource WindowBackgroundBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
+              BorderThickness="1" CornerRadius="6" Padding="12,10">
+        <Panel>
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding ShowPreview}">
+            <ItemsControl ItemsSource="{Binding Preview}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PreviewLine">
+                  <TextBlock Classes="preview" Text="{Binding Text}" LineHeight="20"
+                             Classes.header="{Binding IsHeader}" Classes.event="{Binding IsEvent}"
+                             Classes.loss="{Binding IsLoss}" Classes.muted="{Binding IsMuted}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding ShowSheets}">
+            <ItemsControl ItemsSource="{Binding ReportSheets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ReportSheetLine">
+                  <Grid ColumnDefinitions="170,*" Margin="0,3">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                      <Border Width="8" Height="8" CornerRadius="2" VerticalAlignment="Center"
+                              Background="{StaticResource SignalGoodBrush}" IsVisible="{Binding IsIncluded}" />
+                      <Border Width="8" Height="8" CornerRadius="2" VerticalAlignment="Center"
+                              BorderBrush="{StaticResource MutedTextBrush}" BorderThickness="1" IsVisible="{Binding !IsIncluded}" />
+                      <TextBlock Classes="sheet" Classes.off="{Binding !IsIncluded}" Text="{Binding Name}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Panel>
+      </Border>
+      <ItemsControl Grid.Row="2" ItemsSource="{Binding Columns}" IsVisible="{Binding ShowColumns}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="3" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ColumnHelp">
+            <TextBlock FontSize="11" Foreground="{StaticResource MutedTextBrush}" Margin="0,1,12,1" TextTrimming="CharacterEllipsis">
+              <Run Text="{Binding Name}" FontFamily="{StaticResource MonoFont}" Foreground="#C9D1D9" />
+              <Run Text="{Binding Description}" />
+            </TextBlock>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </Grid>
+
+    <!-- Limite d'Excel : CSV (découpage possible) ou onglet « Données » (export refusé) -->
+    <Border Grid.Row="4" Margin="20,0,20,12" Padding="12,8" CornerRadius="6" Name="LimitBanner"
+            Background="#1AD29922" BorderBrush="{StaticResource SignalMediumBrush}" BorderThickness="1"
+            IsVisible="{Binding ExceedsLimit}">
+      <StackPanel Spacing="6">
+        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource SignalMediumBrush}" Text="{Binding LimitText}" />
+        <CheckBox IsChecked="{Binding SplitFiles}" Content="{Binding SplitText}" IsVisible="{Binding ShowSplitOption}" />
+      </StackPanel>
+    </Border>
+
+    <!-- Export refusé au retour (le test ou le diagnostic a continué) -->
+    <TextBlock Grid.Row="5" Margin="20,0,20,12" TextWrapping="Wrap" FontSize="12"
+               Foreground="{StaticResource SignalLostBrush}" Text="{Binding ExportMessage}"
+               IsVisible="{Binding ExportMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <!-- Pied : nom, estimation, avancement, actions -->
+    <Border Grid.Row="6" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+          <TextBlock Text="{Binding FileNameText}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                     TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted" Text="{Binding EstimateText}" IsVisible="{Binding !IsExporting}"
+                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding EstimateText}" />
+          <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsExporting}">
+            <ProgressBar Width="180" Height="6" MinHeight="6" VerticalAlignment="Center" Minimum="0" Maximum="100"
+                         Value="{Binding ProgressValue}" IsIndeterminate="{Binding IsProgressIndeterminate}" />
+            <TextBlock Classes="muted" Text="{Binding ProgressText}" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+        <Button Grid.Column="1" Content="Annuler" Command="{Binding CancelCommand}" MinWidth="90" />
+        <Button Grid.Column="2" Content="Exporter…" Command="{Binding ExportCommand}" MinWidth="110"
+                Classes="accent" IsDefault="True" Name="ExportButton" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

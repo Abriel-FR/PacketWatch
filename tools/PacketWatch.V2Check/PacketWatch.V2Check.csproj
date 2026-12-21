@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Lot 11 : sondage des API V2 (ping à TTL, voisins, Wi-Fi). Outil jetable, hors solution livrée.
+       Sorties : tools/PacketWatch.V2Check/out/ -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>PacketWatch.V2Check</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="out/**" />
+    <None Remove="out/**" />
+  </ItemGroup>
+
+</Project>

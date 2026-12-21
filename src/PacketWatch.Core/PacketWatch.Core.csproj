@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Moteur réseau : aucune dépendance graphique ni tierce (dossier §4.1). -->
+  <PropertyGroup>
+    <RootNamespace>PacketWatch.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PacketWatch.Core.Tests" />
+  </ItemGroup>
+  <!-- Lot 16a : base des fabricants (registre IEEE MA-L), générée sur le poste par
+       « dotnet run tools/MacVendors/GenerateMacVendors.cs ». Absente : compilation normale, fabricants inconnus. -->
+  <ItemGroup Condition="Exists('Nearby\Resources\mac-vendors.bin.gz')">
+    <EmbeddedResource Include="Nearby\Resources\mac-vendors.bin.gz" LogicalName="PacketWatch.Core.mac-vendors.bin.gz" />
+  </ItemGroup>
+</Project>

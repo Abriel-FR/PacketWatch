@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Lot 2 : outil de validation du Routing. Non livré, remplacé par le prototype console au lot 5. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PacketWatch.Core\PacketWatch.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591 : commentaire XML manquant — toléré (membres évidents non documentés) -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Lot 9 : symboles intégrés aux dll/exe → numéros de ligne dans les piles du journal (%TEMP%\PacketWatch),
+         même dans l'exe single-file, sans fichier .pdb à distribuer. -->
+    <DebugType>embedded</DebugType>
+    <Version>0.4.0</Version>
+    <Company>PacketWatch</Company>
+    <Product>PacketWatch</Product>
+  </PropertyGroup>
+</Project>

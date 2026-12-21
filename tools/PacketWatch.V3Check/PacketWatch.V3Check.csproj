@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Lot 24 : sondage des API V3 (ping natif lié à une adresse source, cartes, relevé du poste). Outil jetable, hors solution livrée.
+       Sorties : tools/PacketWatch.V3Check/out/ -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>PacketWatch.V3Check</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="out/**" />
+    <None Remove="out/**" />
+  </ItemGroup>
+
+</Project>

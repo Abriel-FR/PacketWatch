@@ -1,0 +1,764 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using PacketWatch.App.Diagnostics;
+using PacketWatch.Core.Classification;
+using PacketWatch.Core.Export;
+using PacketWatch.Core.Host;
+using PacketWatch.Core.NetworkPath;
+using PacketWatch.Core.Probing;
+using PacketWatch.Core.Routing;
+using PacketWatch.Core.Session;
+using PacketWatch.Core.Statistics;
+
+namespace PacketWatch.App.ViewModels;
+
+/// <summary>
+/// Lot 26 (plan V3 §A1) : un onglet de test — destination, intervalle, carte, session, grille, statistiques, chemin,
+/// indicateur, export et état « non exporté ». Reprend tel quel le comportement de l'ancien onglet « Test » de
+/// <see cref="MainWindowViewModel"/> (§6.1, §6.3) ; seule la confirmation « Effacer et démarrer » disparaît
+/// (un nouveau test s'ouvre dans un nouvel onglet). Les événements de la session ne servent que de signal :
+/// l'état est relu sur le thread UI, une seule fois par lot d'événements (rafraîchissement coalescé).
+/// </summary>
+public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
+{
+    private const string None = DisplayFormat.None;
+    private const string ExportIdleLabel = "Exporter les données";
+    internal const string NewTestTitle = "Nouveau test";
+    internal const string AutomaticName = "Automatique";
+    internal const string LinuxInterfaceTooltip = "Choix de la carte non disponible sous Linux";
+    private static readonly TimeSpan ExportFeedbackDuration = TimeSpan.FromSeconds(2.5);
+
+    private readonly TestTabServices _services;
+    private readonly ISignalClassifier _classifier = SignalClassifier.Instance;
+    private readonly StabilityThresholds _thresholds = StabilityThresholds.Default;
+
+    private IMonitoringSession? _session;   // test affiché
+    private IMonitoringSession? _starting;  // test en cours de démarrage (l'ancien reste affiché)
+    private SourceInterface? _card;         // carte choisie ; null = automatique (route)
+    private bool _stopping;
+    private bool _disposed;
+    private bool _refreshingInterfaces;
+    private int _refreshPending;
+    private int _exportStamp;
+    private bool _exportOpen;
+
+    internal TestTabViewModel(TestTabServices services, string? destination, SourceInterface? card, int intervalMs)
+    {
+        _services = services;
+        Intervals = services.Intervals;
+        SelectedInterval = Intervals.FirstOrDefault(i => i.Milliseconds == intervalMs)
+                           ?? Intervals.First(i => i.Milliseconds == ProbeOptions.DefaultIntervalMs);
+        Destination = destination?.Trim() ?? "";
+        Path = new PathPanelViewModel(services.PostToUi, services.Shared.PathVisibility);
+        Host = new HostPanelViewModel(services.PostToUi, services.Shared.HostRefreshInterval, services.Shared.IsWindows);
+        Host.CorrelationChanged += OnCorrelationChanged;
+        Side = new SidePanelViewModel(Path, Host, services.Shared);
+        IsPathEnabled = services.Shared.PathEnabled;
+        SupportsInterfaceSelection = services.Interfaces.SupportsSelection;
+        InterfaceListTooltip = SupportsInterfaceSelection
+            ? "Carte réseau utilisée pour ce test (modifiable test arrêté)"
+            : LinuxInterfaceTooltip;
+        LoadInterfaces(SupportsInterfaceSelection ? card : null);
+        IntervalTooltip = BuildIntervalTooltip();
+        Refresh();
+    }
+
+    /// <summary>Réglages communs à tous les onglets (largeur du panneau chemin, format d'export…).</summary>
+    public TestTabShared Shared => _services.Shared;
+
+    public override bool IsClosable => true;
+
+    /// <summary>Demande de focus sur la destination (onglet ouvert par « + »), consommée par la vue.</summary>
+    public bool WantsFocus { get; internal set; }
+
+    /// <summary>Démarrage demandé par l'utilisateur (« Démarrer ») : la fenêtre efface les avertissements de lancement.</summary>
+    internal event EventHandler? StartRequested;
+
+    // ── Barre de contrôle ────────────────────────────────────────────────
+
+    public IReadOnlyList<IntervalOption> Intervals { get; }
+
+    [ObservableProperty] public partial string Destination { get; set; } = "";
+    [ObservableProperty] public partial IntervalOption SelectedInterval { get; set; }
+    [ObservableProperty] public partial string? DestinationError { get; set; }
+    [ObservableProperty] public partial string IntervalTooltip { get; set; } = "";
+
+    /// <summary>Destination, intervalle et carte modifiables : aucun test actif ni en démarrage.</summary>
+    [ObservableProperty] public partial bool CanEditSettings { get; set; }
+    [ObservableProperty] public partial bool IsPaused { get; set; }
+
+    /// <summary>Test en démarrage, en cours ou en pause (croix → confirmation).</summary>
+    [ObservableProperty] public partial bool IsActive { get; private set; }
+
+    // ── Liste « Interface » (plan V3 §A1) ─────────────────────────────────
+
+    /// <summary>« Automatique (route) » puis les cartes actives (<see cref="IInterfaceCatalog"/>).</summary>
+    public ObservableCollection<InterfaceChoice> Interfaces { get; } = [];
+
+    [ObservableProperty] public partial InterfaceChoice? SelectedInterfaceChoice { get; set; }
+
+    /// <summary>Faux sous Linux : liste grisée.</summary>
+    public bool SupportsInterfaceSelection { get; }
+
+    /// <summary>Liste modifiable : plateforme compatible et test arrêté.</summary>
+    [ObservableProperty] public partial bool CanChooseInterface { get; private set; }
+
+    public string InterfaceListTooltip { get; }
+
+    /// <summary>Carte imposée au prochain démarrage ; <c>null</c> = automatique.</summary>
+    public SourceInterface? SourceInterface => _card;
+
+    // ── Informations de connexion ───────────────────────────────────────
+
+    [ObservableProperty] public partial string TargetText { get; set; } = None;
+    [ObservableProperty] public partial string SourceText { get; set; } = None;
+    [ObservableProperty] public partial string InterfaceText { get; set; } = None;
+    [ObservableProperty] public partial string? InterfaceTooltip { get; set; }
+    [ObservableProperty] public partial string StartedText { get; set; } = None;
+
+    // ── Légende ──────────────────────────────────────────────────────────
+
+    [ObservableProperty] public partial string ProfileText { get; set; } = "";
+    [ObservableProperty] public partial string GoodText { get; set; } = "bon";
+    [ObservableProperty] public partial string MediumText { get; set; } = "moyen";
+    [ObservableProperty] public partial string BadText { get; set; } = "mauvais";
+
+    // ── Statistiques ─────────────────────────────────────────────────────
+
+    [ObservableProperty] public partial string SentText { get; set; } = None;
+    [ObservableProperty] public partial string ReceivedText { get; set; } = None;
+    [ObservableProperty] public partial string LostText { get; set; } = None;
+    [ObservableProperty] public partial string LossPercentText { get; set; } = None;
+    [ObservableProperty] public partial string MinText { get; set; } = None;
+    [ObservableProperty] public partial string AvgText { get; set; } = None;
+    [ObservableProperty] public partial string MaxText { get; set; } = None;
+    [ObservableProperty] public partial string WorstStreakText { get; set; } = None;
+
+    /// <summary>Lot 28 : « 2,4 ms » ; « — » avant deux réponses.</summary>
+    [ObservableProperty] public partial string JitterText { get; set; } = None;
+
+    // ── Barre d'état ─────────────────────────────────────────────────────
+
+    [ObservableProperty] public partial string StabilityText { get; set; } = "";
+
+    /// <summary>Précision chiffrée à côté du voyant (« · 2 pertes sur 1 min ») ; vide si rien à préciser.</summary>
+    [ObservableProperty] public partial string StabilityDetail { get; set; } = "";
+
+    /// <summary>Infobulle du voyant : chiffres de la fenêtre glissante et règles (§6.5).</summary>
+    [ObservableProperty] public partial string? StabilityTooltip { get; set; }
+
+    [ObservableProperty] public partial string StatusText { get; set; } = "";
+    [ObservableProperty] public partial string? LastError { get; set; }
+
+    /// <summary>Infobulle de la dernière erreur : le message, plus l'emplacement du journal technique (§7).</summary>
+    [ObservableProperty] public partial string? LastErrorTooltip { get; set; }
+
+    /// <summary>Avertissement propre à l'onglet (carte introuvable…) : affiché sans bloquer, effacé au prochain démarrage manuel.</summary>
+    [ObservableProperty] public partial string? Notice { get; set; }
+    [ObservableProperty] public partial string? NoticeTooltip { get; set; }
+
+    /// <summary>Confirmation du dernier export (« Export enregistré : … ») ; affichée sans erreur ni avertissement.</summary>
+    [ObservableProperty] public partial string? Info { get; set; }
+    [ObservableProperty] public partial string? InfoTooltip { get; set; }
+
+    [ObservableProperty] public partial string ExportLabel { get; set; } = ExportIdleLabel;
+
+    // ── Grille de signal (lot 7) et chemin réseau (lot 14) ───────────────
+
+    /// <summary>Test affiché par <c>SignalGrid</c> ; suit <c>_session</c>.</summary>
+    [ObservableProperty] public partial IMonitoringSession? DisplayedSession { get; private set; }
+
+    /// <summary>Panneau « Chemin réseau » à droite de la grille.</summary>
+    public PathPanelViewModel Path { get; }
+
+    /// <summary>Lot 28 : segment « Poste » du panneau de droite.</summary>
+    public HostPanelViewModel Host { get; }
+
+    /// <summary>Lot 28 : panneau de droite à deux segments « Chemin réseau | Poste ».</summary>
+    public SidePanelViewModel Side { get; }
+
+    /// <summary>Légende « · saut muet (chemin) » : relevé du chemin actif pour ce lancement.</summary>
+    [ObservableProperty] public partial bool IsPathEnabled { get; private set; }
+
+    // ── Identité de l'onglet ─────────────────────────────────────────────
+
+    /// <summary>Destination du test affiché (ou saisie si aucun test).</summary>
+    public string TestDestination => (_starting ?? _session)?.Options.Destination.Trim() ?? Destination.Trim();
+
+    /// <summary>Carte du test affiché (ou choisie si aucun test) ; <c>null</c> = automatique.</summary>
+    public SourceInterface? TestCard => _starting is not null || _session is not null
+        ? (_starting ?? _session)!.Options.SourceInterface
+        : _card;
+
+    /// <summary>Même destination (sans casse) et même carte (Id ; automatique = automatique) : « Tester » bascule sur cet onglet.</summary>
+    public bool Matches(string destination, SourceInterface? card) =>
+        string.Equals(TestDestination, destination.Trim(), StringComparison.OrdinalIgnoreCase)
+        && string.Equals(TestCard?.Id, card?.Id, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Fermeture à confirmer : test en cours (ou en démarrage), ou résultats ni exportés ni copiés.</summary>
+    public bool NeedsCloseConfirmation => !_disposed && (IsActive || _session is { Info: not null, IsSaved: false });
+
+    /// <summary>Cible du test actif (« Test en cours » dans Réseaux à proximité) ; <c>null</c> sinon.</summary>
+    internal System.Net.IPAddress? ActiveTarget => HasActiveTest ? _session?.Info?.TargetAddress : null;
+
+    // ── Liste « Interface » ──────────────────────────────────────────────
+
+    /// <summary>Relit les cartes actives (ouverture de la liste) ; la carte choisie reste sélectionnée, marquée « absente » si elle a disparu.</summary>
+    [RelayCommand]
+    private void RefreshInterfaces()
+    {
+        if (_disposed || !CanChooseInterface) return;
+        LoadInterfaces(_card);
+    }
+
+    private void LoadInterfaces(SourceInterface? keep)
+    {
+        _refreshingInterfaces = true;
+        try
+        {
+            var choices = new List<InterfaceChoice> { InterfaceChoice.Automatic };
+            InterfaceChoice? selected = null;
+            if (SupportsInterfaceSelection)
+            {
+                IReadOnlyList<SourceInterface> cards;
+                try { cards = _services.Interfaces.GetActive(); }
+                catch (Exception ex)
+                {
+                    Trace.TraceError("PacketWatch UI : liste des cartes : {0}", ex);
+                    cards = [];
+                }
+
+                foreach (var card in cards)
+                {
+                    var choice = InterfaceChoice.For(card);
+                    choices.Add(choice);
+                    if (keep is not null && string.Equals(card.Id, keep.Id, StringComparison.OrdinalIgnoreCase)) selected = choice;
+                }
+
+                if (keep is not null && selected is null)
+                {
+                    selected = InterfaceChoice.For(keep, missing: true);
+                    choices.Add(selected);
+                }
+            }
+
+            Interfaces.Clear();
+            foreach (var c in choices) Interfaces.Add(c);
+            selected ??= InterfaceChoice.Automatic;
+            SelectedInterfaceChoice = selected;
+            _card = selected.Card;
+        }
+        finally
+        {
+            _refreshingInterfaces = false;
+        }
+
+        OnPropertyChanged(nameof(SourceInterface));
+    }
+
+    partial void OnSelectedInterfaceChoiceChanged(InterfaceChoice? value)
+    {
+        if (_refreshingInterfaces || _disposed) return;
+        if (value is null)
+        {
+            // Liste vidée par le contrôle : la carte choisie reste celle d'avant.
+            return;
+        }
+
+        _card = value.Card;
+        OnPropertyChanged(nameof(SourceInterface));
+        UpdateTitle(DisplayedState);
+    }
+
+    partial void OnDestinationChanged(string value)
+    {
+        if (_session is null && _starting is null) UpdateTitle(DisplayedState);
+    }
+
+    private string BuildIntervalTooltip()
+    {
+        var shared = _services.Shared;
+        var extras = new List<string>();
+        if (shared.TimeoutMs != ProbeOptions.DefaultTimeoutMs) extras.Add($"timeout {shared.TimeoutMs} ms");
+        if (shared.Family == AddressFamilyPreference.IPv4Only) extras.Add("IPv4 forcé");
+        if (shared.Family == AddressFamilyPreference.IPv6Only) extras.Add("IPv6 forcé");
+        if (!shared.PathEnabled) extras.Add("chemin réseau désactivé");
+        if (!shared.HostEnabled) extras.Add("relevé du poste désactivé");
+        if (shared.PingDotNet) extras.Add("envoi .NET forcé");
+        return extras.Count == 0
+            ? "Intervalle entre deux pings"
+            : $"Intervalle entre deux pings · {string.Join(" · ", extras)} (ligne de commande)";
+    }
+
+    // ── Commandes ────────────────────────────────────────────────────────
+
+    private SessionState DisplayedState => _session?.State ?? SessionState.Idle;
+    private bool HasActiveTest => DisplayedState is SessionState.Running or SessionState.Paused;
+
+    private bool CanStart() => !_disposed && _starting is null && !HasActiveTest;
+    private bool CanTogglePause() => !_stopping && HasActiveTest;
+    private bool CanStop() => !_stopping && (_starting is not null || HasActiveTest);
+    private bool CanExport() => !_disposed && !_exportOpen && _services.ShowExport is not null && _session?.Info is not null;
+
+    /// <summary>« Exporter » de la confirmation de fermeture disponible.</summary>
+    public bool CanExportNow => CanExport();
+
+    /// <summary>
+    /// « Démarrer » : lance le test de l'onglet. Un test terminé dans cet onglet est remplacé sans confirmation
+    /// (lot 26 : pour garder un test, en ouvrir un autre avec « + »).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanStart))]
+    private async Task StartAsync()
+    {
+        DestinationError = null;
+        Notice = NoticeTooltip = null;   // les avertissements ne concernent plus ce nouveau test
+        StartRequested?.Invoke(this, EventArgs.Empty);
+        await BeginStartAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanTogglePause))]
+    private void TogglePause()
+    {
+        if (_session is not { } s) return;
+        if (s.State == SessionState.Running) s.Pause();
+        else if (s.State == SessionState.Paused) s.Resume();
+        Refresh();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStop))]
+    private async Task StopAsync()
+    {
+        if (_starting is { } starting)
+        {
+            await starting.StopAsync();   // annule la résolution : StartAsync retourne Cancelled
+            return;
+        }
+        if (_session is not { } s) return;
+
+        _stopping = true;
+        Refresh();
+        try
+        {
+            await s.StopAsync();          // attend les pings en vol (≤ timeout + 1 s)
+        }
+        catch (Exception ex)
+        {
+            ReportUnexpected(ex);
+        }
+        finally
+        {
+            _stopping = false;
+            Refresh();
+        }
+    }
+
+    /// <summary>
+    /// §V2.3 : instantané du test, fenêtre d'export (format commun à tous les onglets), puis <c>MarkSaved()</c>
+    /// si l'export a réussi. Le test continue pendant l'export.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private Task ExportAsync() => ExportAndReportAsync();
+
+    /// <summary>Export de l'onglet ; vrai si un fichier a été enregistré (confirmation de fermeture « Exporter »).</summary>
+    internal async Task<bool> ExportAndReportAsync()
+    {
+        if (_session is not { Info: not null } s || _services.ShowExport is null || _exportOpen || _disposed) return false;
+
+        ExportResult? result;
+        _exportOpen = true;
+        UpdateCommands();
+        try
+        {
+            var source = _services.Exporter.Capture(s);
+            if (source is null) return false;
+            var vm = new ExportViewModel(_services.Exporter, source,
+                exported => ResultsReport.Build(s, _classifier, _thresholds, exported.Path),
+                () => _services.Exporter.Capture(s), _services.Report, _services.NearbyCapture, _services.Shared.ExportFormat,
+                Title);
+            try
+            {
+                result = await _services.ShowExport(vm);
+            }
+            finally
+            {
+                _services.Shared.ExportFormat = vm.FileFormat;   // mémorisé même si la fenêtre est fermée sans exporter
+                vm.Abandon();
+            }
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : export : {0}", ex);
+            LastError = $"{DateTime.Now:HH:mm:ss} — Export impossible : erreur inattendue.";
+            return false;
+        }
+        finally
+        {
+            _exportOpen = false;
+            UpdateCommands();
+        }
+
+        if (result is null || _disposed) return false;   // annulé
+        if (!result.Success)
+        {
+            if (result.Detail is not null) Trace.TraceError("PacketWatch UI : export ({0}) : {1}", result.Error, result.Detail);
+            LastError = $"{DateTime.Now:HH:mm:ss} — {MainWindowViewModel.ExportErrorMessage(result.Error)}";
+            return false;
+        }
+
+        MarkExported(s, result);
+        return true;
+    }
+
+    /// <summary>Lot 32 : export réussi (fenêtre ou « Tout exporter… ») : état « non exporté » levé, confirmation dans la barre d'état.</summary>
+    internal void MarkExported(IMonitoringSession s, ExportResult result)
+    {
+        try { s.MarkSaved(); }
+        catch (Exception ex) { Trace.TraceError("PacketWatch UI : {0}", ex); }
+        if (_disposed) return;
+        LastError = null;
+        Info = $"{DateTime.Now:HH:mm:ss} — {MainWindowViewModel.SavedMessage(result)}";
+        InfoTooltip = string.Join(Environment.NewLine, result.Files);
+        ExportLabel = "Exporté";
+        var stamp = ++_exportStamp;
+        _ = RestoreExportLabelAsync(stamp);
+    }
+
+    /// <summary>Lot 32 : test démarré (« Tout exporter… » le prend en compte).</summary>
+    internal bool HasExportData => !_disposed && _session?.Info is not null;
+
+    /// <summary>Test affiché (« Tout exporter… »).</summary>
+    internal IMonitoringSession? ExportSession => _disposed ? null : _session;
+
+    private async Task RestoreExportLabelAsync(int stamp)
+    {
+        try { await Task.Delay(ExportFeedbackDuration); }
+        catch (Exception ex) { Trace.TraceError("PacketWatch UI : {0}", ex); }
+        _services.PostToUi(() =>
+        {
+            if (stamp == _exportStamp) ExportLabel = ExportIdleLabel;
+        });
+    }
+
+    /// <summary>Démarrage sans effacer les avertissements (ouverture depuis la ligne de commande ou « Réseaux à proximité »).</summary>
+    internal Task StartNowAsync() => BeginStartAsync();
+
+    private async Task BeginStartAsync()
+    {
+        if (!CanStart()) return;
+        DestinationError = null;
+        LastError = null;
+        Info = InfoTooltip = null;
+
+        var shared = _services.Shared;
+        IMonitoringSession session;
+        try
+        {
+            session = _services.Factory.Create(new SessionOptions(Destination ?? "")
+            {
+                Probe = new ProbeOptions { IntervalMs = SelectedInterval.Milliseconds, TimeoutMs = shared.TimeoutMs },
+                Family = shared.Family,
+                Path = new PathOptions { Enabled = shared.PathEnabled },
+                Host = new HostOptions { Enabled = shared.HostEnabled },
+                SourceInterface = _card,
+            });
+        }
+        catch (Exception ex)
+        {
+            ReportUnexpected(ex);
+            return;
+        }
+
+        _starting = session;
+        Refresh();
+
+        StartError error;
+        try
+        {
+            error = await session.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            ReportUnexpected(ex);
+            error = StartError.InvalidState;
+        }
+        finally
+        {
+            _starting = null;
+        }
+
+        if (_disposed || error != StartError.None)
+        {
+            await DisposeQuietlyAsync(session);
+            if (!_disposed)
+            {
+                DestinationError = StartErrorMessage(error, session.Options.SourceInterface);
+                Refresh();
+            }
+            return;
+        }
+
+        // Succès : le nouveau test remplace l'ancien de cet onglet, qui n'est libéré qu'à ce moment
+        // (une saisie erronée ne fait donc rien perdre).
+        var previous = _session;
+        Detach(previous);
+        _session = session;
+        DisplayedSession = session;
+        Attach(session);
+        Path.Attach(session);
+        Host.Attach(session);
+        Refresh();
+        await DisposeQuietlyAsync(previous);
+    }
+
+    // ── Événements du Core (hors thread UI, sous le verrou de la session) ──
+
+    private void Attach(IMonitoringSession s)
+    {
+        s.ResultAvailable += OnSessionChanged;
+        s.StateChanged += OnSessionChanged;
+        s.MarkerAdded += OnSessionChanged;
+        s.ErrorOccurred += OnSessionError;
+    }
+
+    private void Detach(IMonitoringSession? s)
+    {
+        if (s is null) return;
+        s.ResultAvailable -= OnSessionChanged;
+        s.StateChanged -= OnSessionChanged;
+        s.MarkerAdded -= OnSessionChanged;
+        s.ErrorOccurred -= OnSessionError;
+    }
+
+    private void OnSessionChanged(object? sender, EventArgs e)
+    {
+        if (Interlocked.Exchange(ref _refreshPending, 1) == 1) return;   // un rafraîchissement est déjà planifié
+        _services.PostToUi(() =>
+        {
+            Volatile.Write(ref _refreshPending, 0);
+            if (!_disposed && ReferenceEquals(sender, _session)) Refresh();
+        });
+    }
+
+    private void OnSessionError(object? sender, SessionErrorEventArgs e)
+    {
+        var at = DateTime.Now;
+        _services.PostToUi(() =>
+        {
+            if (!_disposed) LastError = $"{at:HH:mm:ss} — {e.Message}";
+        });
+    }
+
+    // ── Rafraîchissement (thread UI) ───────────────────────────────────────
+
+    private void Refresh()
+    {
+        var s = _session;
+        var state = DisplayedState;
+
+        IsPaused = state == SessionState.Paused;
+        CanEditSettings = !_disposed && _starting is null && !HasActiveTest;
+        CanChooseInterface = CanEditSettings && SupportsInterfaceSelection;
+
+        StatusText = _starting is not null ? "Résolution de la destination…"
+            : _stopping ? "Arrêt en cours…"
+            : state switch
+            {
+                SessionState.Running => "Test en cours",
+                SessionState.Paused => "En pause",
+                SessionState.Stopped => "Test terminé",
+                _ => "Prêt",
+            };
+
+        ApplyInfo(s?.Info);
+        ApplyStatistics(s?.Info is null ? null : s.Statistics);
+        ApplyStability(s);
+        IsActive = _starting is not null || HasActiveTest;
+        UpdateTitle(state);
+
+        UpdateCommands();
+    }
+
+    /// <summary>Titre « destination · carte » (« Automatique » sans carte), pastille et infobulle de l'onglet.</summary>
+    private void UpdateTitle(SessionState state)
+    {
+        var destination = TestDestination;
+        var card = TestCard?.Name ?? AutomaticName;
+        Title = $"{(destination.Length == 0 ? NewTestTitle : destination)} · {card}";
+        HasState = _starting is not null || _session?.Info is not null;
+
+        var label = _starting is not null ? "résolution…"
+            : _stopping ? "arrêt…"
+            : _session?.Info is null ? "prêt"
+            : state switch
+            {
+                SessionState.Running => "en cours",
+                SessionState.Paused => "en pause",
+                _ => _session.IsSaved ? "terminé" : "terminé, non exporté",
+            };
+        TabTooltip = $"{Title} — {label}";
+    }
+
+    private void ApplyInfo(SessionInfo? info)
+    {
+        if (info is null)
+        {
+            TargetText = SourceText = InterfaceText = StartedText = None;
+            ProfileText = "";
+            InterfaceTooltip = null;
+            GoodText = "bon";
+            MediumText = "moyen";
+            BadText = "mauvais";
+            return;
+        }
+
+        TargetText = info.TargetAddress.ToString();
+        StartedText = DisplayFormat.StartedAt(info);
+
+        if (info.Route is { } route)
+        {
+            SourceText = route.SourceAddress.ToString();
+            InterfaceText = DisplayFormat.InterfaceLabel(route);
+            InterfaceTooltip = route.InterfaceDescription;
+        }
+        else
+        {
+            SourceText = "Réseau indisponible";
+            InterfaceText = None;
+            InterfaceTooltip = null;
+        }
+
+        var p = info.Profile;
+        ProfileText = $"Profil {p.DisplayName}";
+        GoodText = $"< {p.MediumFromMs} ms";
+        MediumText = $"{p.MediumFromMs}–{p.BadFromMs - 1} ms";
+        BadText = $"≥ {p.BadFromMs} ms";
+    }
+
+    private void ApplyStatistics(StatisticsSnapshot? st)
+    {
+        if (st is null)
+        {
+            SentText = ReceivedText = LostText = LossPercentText = MinText = AvgText = MaxText = WorstStreakText = JitterText = None;
+            return;
+        }
+
+        SentText = DisplayFormat.Count(st.Sent);
+        ReceivedText = DisplayFormat.Count(st.Received);
+        LostText = DisplayFormat.Count(st.Lost);
+        LossPercentText = DisplayFormat.Percent(st.LossPercent);
+        MinText = DisplayFormat.Rtt(st.MinRttMs);      // « < 1 ms » comme la grille (relevé de recette du lot 7)
+        AvgText = DisplayFormat.AvgRtt(st.AvgRttMs);
+        MaxText = DisplayFormat.Rtt(st.MaxRttMs);
+        WorstStreakText = DisplayFormat.WorstStreak(st, _session?.Info);
+        JitterText = DisplayFormat.Jitter(st.JitterMs);
+    }
+
+    /// <summary>Voyant (§6.5) : état du Core + précision chiffrée et infobulle recalculées sur la fenêtre de 60 s.</summary>
+    private void ApplyStability(IMonitoringSession? s)
+    {
+        if (s?.Info is not { } info)
+        {
+            Stability = StabilityState.Unknown;
+            StabilityText = "";
+            StabilityDetail = "";
+            StabilityTooltip = null;
+            return;
+        }
+
+        Stability = s.Stability;
+        StabilityText = DisplayFormat.StabilityLabel(Stability);
+
+        try
+        {
+            var intervalMs = s.Options.Probe.IntervalMs;
+            var window = StabilityExplainer.Analyze(s.Results, info.Profile, _classifier, _thresholds);
+            var correlation = Host.Correlation;   // lot 28 : cause probable du poste (texte inchangé sans cause)
+            var detail = StabilityExplainer.Detail(Stability, window, info.Profile, _thresholds, intervalMs, correlation);
+            StabilityDetail = detail.Length == 0 ? "" : "· " + detail;
+            StabilityTooltip = StabilityExplainer.Tooltip(Stability, window, info.Profile, _thresholds, intervalMs, s.State,
+                                                          correlation, s.Options.Host);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : indicateur : {0}", ex);
+            StabilityDetail = "";
+            StabilityTooltip = null;
+        }
+    }
+
+    /// <summary>Cause probable recalculée par le segment « Poste » (thread UI) : texte de l'indicateur mis à jour.</summary>
+    private void OnCorrelationChanged(object? sender, EventArgs e)
+    {
+        if (!_disposed) ApplyStability(_session);
+    }
+
+    private void UpdateCommands()
+    {
+        StartCommand.NotifyCanExecuteChanged();
+        TogglePauseCommand.NotifyCanExecuteChanged();
+        StopCommand.NotifyCanExecuteChanged();
+        ExportCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanExportNow));
+    }
+
+    // ── Libellés ───────────────────────────────────────────────────────────
+
+    private string? StartErrorMessage(StartError error, SourceInterface? card) =>
+        StartErrorText.Message(error, card?.Name, _services.Shared.Family, SelectedInterval.ToString(), _services.Shared.TimeoutMs);
+
+    partial void OnLastErrorChanged(string? value) =>
+        LastErrorTooltip = value is null ? null
+            : FileLog.IsEnabled ? $"{value}\n\nDétails techniques dans le journal :\n{FileLog.CurrentFile}"
+            : value;
+
+    /// <summary>Exception interceptée par le filet de sécurité du thread UI (§7) : message court dans la barre d'état.</summary>
+    internal void ReportUnhandledError()
+    {
+        if (_disposed) return;
+        LastError = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.";
+    }
+
+    private void ReportUnexpected(Exception ex)
+    {
+        Trace.TraceError("PacketWatch UI : {0}", ex);
+        LastError = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue, le test peut être relancé.";
+    }
+
+    private static async Task DisposeQuietlyAsync(IMonitoringSession? s)
+    {
+        if (s is null) return;
+        try { await s.DisposeAsync(); }
+        catch (Exception ex) { Trace.TraceError("PacketWatch UI : {0}", ex); }
+    }
+
+    /// <summary>Fermeture de l'onglet ou de la fenêtre : arrêt propre des sondes (§6.3). Idempotent.</summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        UpdateCommands();
+        IsActive = false;
+
+        var starting = _starting;
+        if (starting is not null)
+        {
+            try { await starting.StopAsync(); } catch (Exception ex) { Trace.TraceError("PacketWatch UI : {0}", ex); }
+            await DisposeQuietlyAsync(starting);
+        }
+
+        var session = _session;
+        _session = null;
+        Detach(session);
+        Path.Dispose();
+        Host.CorrelationChanged -= OnCorrelationChanged;
+        Host.Dispose();
+        Side.Dispose();
+        if (session is not null)
+        {
+            try { await session.StopAsync(); } catch (Exception ex) { Trace.TraceError("PacketWatch UI : {0}", ex); }
+        }
+        await DisposeQuietlyAsync(session);
+    }
+}

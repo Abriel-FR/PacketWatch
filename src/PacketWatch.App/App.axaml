@@ -1,0 +1,23 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PacketWatch.App.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- Couleurs des catégories : reprises par SignalGrid (lot 7) -->
+    <SolidColorBrush x:Key="SignalGoodBrush" Color="#3FB950" />
+    <SolidColorBrush x:Key="SignalMediumBrush" Color="#D29922" />
+    <SolidColorBrush x:Key="SignalBadBrush" Color="#F0883E" />
+    <SolidColorBrush x:Key="SignalLostBrush" Color="#F85149" />
+    <SolidColorBrush x:Key="SignalSilentBrush" Color="#6E7681" />
+    <SolidColorBrush x:Key="OutageBrush" Color="#8B949E" />
+    <SolidColorBrush x:Key="HostEventBrush" Color="#58A6FF" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#8B949E" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#161B22" />
+    <SolidColorBrush x:Key="PanelBorderBrush" Color="#30363D" />
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#0D1117" />
+    <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme />
+  </Application.Styles>
+</Application>

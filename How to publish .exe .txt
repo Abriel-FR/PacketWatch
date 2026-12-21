@@ -1,0 +1,25 @@
+PacketWatch 0.4.0 — publication
+
+En PowerShell, à la racine de PacketWatch :
+
+  Publication courante (tests + exe) :
+    powershell -ExecutionPolicy Bypass -File .\publish.ps1
+
+  Avec rafraîchissement du registre IEEE des fabricants (avant une diffusion) :
+    powershell -ExecutionPolicy Bypass -File .\publish.ps1 -RefreshVendors
+    (sans accès à l'IEEE : télécharger https://standards-oui.ieee.org/oui/oui.csv au navigateur, puis
+     -RefreshVendors -VendorsCsv C:\chemin\oui.csv)
+
+  Tests : 1372 attendus en 0.4.0 (« Tests : 1372/1372 réussis »). Le nombre est lu dans un rapport TRX, quelle que soit
+  la langue de Windows. Un nombre différent est signalé en jaune sans bloquer la publication : après ajout de tests,
+  passer -ExpectedTests <nombre> (ou modifier la valeur par défaut dans publish.ps1). Un test en échec bloque tout.
+
+  Autres options : -Runtime linux-x64, -SkipTests, -AllowNoVendors (publie sans base des fabricants).
+
+  Résultat : publish\0.4.0\win-x64\PacketWatch.exe + fiche publish\0.4.0\publication-win-x64.txt
+  (taille, écart avec la publication précédente — publish\0.3.0\win-x64\PacketWatch.exe —, SHA-256,
+  base des fabricants, tests). Les dossiers des versions précédentes ne sont pas touchés.
+  Version : Directory.Build.props (<Version>).
+
+Journal : %TEMP%\PacketWatch\PacketWatch-aaaammjj.log (bilan toutes les 10 min pendant un test, une ligne par export).
+Recette : RECETTE-V3.md (0.4.0) ; RECETTE-V2.md conservée (0.3.0).

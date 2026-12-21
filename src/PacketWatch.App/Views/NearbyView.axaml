@@ -1,0 +1,404 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PacketWatch.App.ViewModels"
+             x:Class="PacketWatch.App.Views.NearbyView"
+             x:DataType="vm:NearbyViewModel">
+
+  <!-- Onglet « Réseaux à proximité » (§V2.4, maquette Environnement.dc.html) -->
+  <UserControl.Styles>
+    <Style Selector="Border.section">
+      <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="14" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    </Style>
+    <Style Selector="Button.small">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="#1F2D3D" />
+      <Setter Property="BorderBrush" Value="#1F6FEB" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <!-- Filtre de bande : boutons accolés, le choix courant en bleu -->
+    <Style Selector="Button.seg">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="#21262D" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.seg.on">
+      <Setter Property="Background" Value="#1F2D3D" />
+    </Style>
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="#21262D" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge > TextBlock">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="#C9D1D9" />
+    </Style>
+    <Style Selector="Border.badge.connected">
+      <Setter Property="Background" Value="#1F3A26" />
+    </Style>
+    <Style Selector="Border.badge.connected > TextBlock">
+      <Setter Property="Foreground" Value="#56D364" />
+    </Style>
+    <!-- Carte d'une cible -->
+    <Style Selector="Border.target">
+      <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="Margin" Value="0,0,10,10" />
+    </Style>
+    <Style Selector="Border.target.current">
+      <Setter Property="BorderBrush" Value="#1F6FEB" />
+    </Style>
+    <Style Selector="Button.test">
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.test.current">
+      <Setter Property="Background" Value="#1F2D3D" />
+      <Setter Property="BorderBrush" Value="#1F6FEB" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.test.current:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#1F2D3D" />
+      <Setter Property="BorderBrush" Value="#1F6FEB" />
+      <Setter Property="Foreground" Value="#E6EDF3" />
+    </Style>
+    <!-- Tableau Wi-Fi -->
+    <Style Selector="Grid.wifirow > TextBlock">
+      <Setter Property="Margin" Value="8,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="Grid.wifihead > TextBlock">
+      <Setter Property="Margin" Value="8,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="Border.note">
+      <Setter Property="Background" Value="#1C2128" />
+      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="12,10" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="12" Margin="0,0,0,4">
+
+      <!-- En-tête -->
+      <Border Classes="section" Padding="14,12">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+          <TextBlock Text="Réseaux à proximité" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <SelectableTextBlock Grid.Column="1" Text="{Binding MachineText}" FontSize="12"
+                               Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Classes="muted" TextTrimming="CharacterEllipsis"
+                     Text="Informations uniquement · un clic sur « Tester » lance le test dans l'onglet Test" />
+        </Grid>
+      </Border>
+
+      <!-- Cibles à tester (§V2.4.1) -->
+      <Border Classes="section">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="10">
+            <TextBlock Classes="h2" Text="Cibles à tester" />
+            <TextBlock Grid.Column="1" Classes="muted" TextTrimming="CharacterEllipsis"
+                       Text="Déduites de la configuration réseau et des équipements vus récemment par la machine" />
+            <ProgressBar Grid.Column="2" IsIndeterminate="True" Width="60" MinWidth="0" Height="3" VerticalAlignment="Center"
+                         IsVisible="{Binding IsLoadingTargets}" />
+            <TextBlock Grid.Column="3" Classes="muted" Text="{Binding TargetsTimeText}" />
+            <Button Grid.Column="4" Classes="small" Content="Actualiser" Command="{Binding RefreshTargetsCommand}"
+                    ToolTip.Tip="Relit la configuration réseau et les équipements voisins (sans balayage Wi-Fi)" />
+          </Grid>
+          <TextBlock Classes="muted" Text="{Binding TargetsStatus}"
+                     IsVisible="{Binding TargetsStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <ItemsControl ItemsSource="{Binding Targets}" Margin="0,0,-10,-10">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemWidth="270" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:NearbyTargetViewModel">
+                <Border Classes="target" Classes.current="{Binding IsCurrent}">
+                  <StackPanel Spacing="6">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                      <Border Classes="badge">
+                        <TextBlock Text="{Binding RoleText}" />
+                      </Border>
+                      <TextBlock Grid.Column="2" Text="{Binding ProfileText}" FontSize="11"
+                                 Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                    <!-- Titre : nom d'hôte s'il est connu (police normale), sinon l'adresse IP (police à chasse fixe) -->
+                    <SelectableTextBlock Text="{Binding TitleText}" FontSize="14" FontWeight="SemiBold"
+                                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TitleText}"
+                                         IsVisible="{Binding HasHostName}" />
+                    <SelectableTextBlock Text="{Binding TitleText}" FontFamily="{StaticResource MonoFont}" FontSize="14"
+                                         IsVisible="{Binding !HasHostName}" />
+                    <!-- Sous-titre : « IP · fabricant » si nommé, sinon « Nom inconnu · fabricant » -->
+                    <SelectableTextBlock Text="{Binding SubtitleText}" FontSize="12" Foreground="#C9D1D9"
+                                         FontFamily="{StaticResource MonoFont}" TextTrimming="CharacterEllipsis"
+                                         ToolTip.Tip="{Binding SubtitleText}" IsVisible="{Binding HasHostName}" />
+                    <TextBlock Text="{Binding SubtitleText}" FontSize="12" Foreground="#C9D1D9"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SubtitleText}"
+                               IsVisible="{Binding !HasHostName}" />
+                    <TextBlock Text="{Binding DetailText}" FontSize="11" Foreground="{StaticResource MutedTextBrush}"
+                               TextWrapping="Wrap" />
+                    <Button Classes="test" Classes.current="{Binding IsCurrent}" Margin="0,2,0,0"
+                            Content="{Binding ActionText}" IsEnabled="{Binding CanTest}"
+                            Command="{Binding $parent[ItemsControl].((vm:NearbyViewModel)DataContext).TestTargetCommand}"
+                            CommandParameter="{Binding}"
+                            ToolTip.Tip="Ouvre un onglet de test sur cette adresse (ou revient à l'onglet déjà ouvert)" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Wi-Fi à proximité (§V2.4.2) -->
+      <Border Classes="section">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+            <TextBlock Classes="h2" Text="Wi-Fi à proximité" />
+            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding WifiHeaderText}" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsScanning}">
+              <ProgressBar IsIndeterminate="True" Width="60" MinWidth="0" Height="3" VerticalAlignment="Center" />
+              <TextBlock Classes="muted" Text="{Binding ScanningText}" />
+            </StackPanel>
+            <Border Grid.Column="4" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
+                    CornerRadius="4" ClipToBounds="True" IsVisible="{Binding ShowFilter}">
+              <StackPanel Orientation="Horizontal">
+                <Button Classes="seg" Classes.on="{Binding IsFilterAll}" Content="Toutes"
+                        Command="{Binding SetFilterCommand}" CommandParameter="all" />
+                <Button Classes="seg" Classes.on="{Binding IsFilter24}" Content="2,4 GHz"
+                        Command="{Binding SetFilterCommand}" CommandParameter="2.4" />
+                <Button Classes="seg" Classes.on="{Binding IsFilter5}" Content="5 GHz"
+                        Command="{Binding SetFilterCommand}" CommandParameter="5" />
+                <Button Classes="seg" Classes.on="{Binding IsFilter6}" Content="6 GHz"
+                        Command="{Binding SetFilterCommand}" CommandParameter="6" />
+              </StackPanel>
+            </Border>
+            <Button Grid.Column="5" Classes="small" Content="Actualiser" Command="{Binding RefreshWifiCommand}"
+                    ToolTip.Tip="Lance un balayage Wi-Fi (quelques secondes) puis relit la liste" />
+          </Grid>
+
+          <!-- Indisponibilité : message propre, jamais une erreur -->
+          <Border Classes="note" IsVisible="{Binding HasWifiMessage}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+              <Viewbox Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0">
+                <Canvas Width="24" Height="24">
+                  <Path Stroke="#D29922" StrokeThickness="2" StrokeLineCap="Round"
+                        Data="M12,3 A9,9 0 1 1 11.99,3 Z M12,8 V13 M12,16.5 V16.6" />
+                </Canvas>
+              </Viewbox>
+              <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Text="{Binding WifiMessageTitle}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding WifiMessageDetail}" FontSize="12" Foreground="#C9D1D9" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ConnectionText}" FontSize="12" Foreground="#C9D1D9" TextWrapping="Wrap"
+                           IsVisible="{Binding ConnectionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                  <Button Classes="small" Content="Paramètres de localisation de Windows"
+                          Command="{Binding OpenLocationSettingsCommand}" IsVisible="{Binding ShowLocationLink}" />
+                  <Button Classes="small primary" Content="Tester la passerelle"
+                          Command="{Binding TestGatewayCommand}" IsVisible="{Binding CanTestConnectionGateway}" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <TextBlock Classes="muted" Text="{Binding WifiEmptyText}"
+                     IsVisible="{Binding WifiEmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+          <!-- Tableau (colonnes alignées par SharedSizeGroup), défilement horizontal si la fenêtre est étroite -->
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                        IsVisible="{Binding ShowWifiTable}">
+            <StackPanel Grid.IsSharedSizeScope="True">
+              <Grid Classes="wifihead" Height="28">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cSig" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cSsid" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cSec" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cBand" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cWidth" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cStd" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cRate" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cVendor" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cModel" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cMac" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="cAct" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="Signal" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="SSID" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="Sécurité" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="Bande · canal" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="4" Text="Largeur" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="5" Text="Norme" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="6" Text="Débit max" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                <TextBlock Grid.Column="7" Text="Fabricant" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="8" Text="Modèle" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="9" Text="Adresse MAC (BSSID)" VerticalAlignment="Center" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding WifiRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:WifiRowViewModel">
+                    <Border BorderBrush="#21262D" BorderThickness="0,1,0,0" Background="{Binding RowBackground}">
+                      <Grid Classes="wifirow" MinHeight="40">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cSig" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cSsid" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cSec" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cBand" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cWidth" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cStd" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cRate" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cVendor" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cModel" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cMac" />
+                          <ColumnDefinition Width="Auto" SharedSizeGroup="cAct" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center" Spacing="6">
+                          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Height="14">
+                            <Border Width="3" Height="4" VerticalAlignment="Bottom" Background="{Binding Bar1}" />
+                            <Border Width="3" Height="7" VerticalAlignment="Bottom" Background="{Binding Bar2}" />
+                            <Border Width="3" Height="10" VerticalAlignment="Bottom" Background="{Binding Bar3}" />
+                            <Border Width="3" Height="14" VerticalAlignment="Bottom" Background="{Binding Bar4}" />
+                          </StackPanel>
+                          <TextBlock Classes="mono" Text="{Binding SignalText}" Foreground="{Binding SignalBrush}"
+                                     FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0" Spacing="6" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding SsidText}" Foreground="{Binding SsidBrush}" FontWeight="Medium"
+                                     FontSize="12" VerticalAlignment="Center" />
+                          <Border Classes="badge connected" IsVisible="{Binding IsConnected}">
+                            <TextBlock Text="Connecté" />
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding SecurityText}" Foreground="{Binding SecurityBrush}" />
+                        <TextBlock Grid.Column="3" Text="{Binding BandText}" />
+                        <TextBlock Grid.Column="4" Text="{Binding WidthText}" />
+                        <TextBlock Grid.Column="5" Text="{Binding StandardText}" />
+                        <TextBlock Grid.Column="6" Classes="mono" Text="{Binding RateText}" HorizontalAlignment="Right" />
+                        <TextBlock Grid.Column="7" Text="{Binding VendorText}" MaxWidth="220" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding VendorText}" />
+                        <TextBlock Grid.Column="8" Text="{Binding ModelText}" Foreground="{Binding ModelBrush}" />
+                        <SelectableTextBlock Grid.Column="9" Text="{Binding BssidText}" FontFamily="{StaticResource MonoFont}"
+                                             FontSize="12" Foreground="#C9D1D9" Margin="8,0" VerticalAlignment="Center" />
+                        <Button Grid.Column="10" Classes="small primary" Margin="8,6" Content="Tester la passerelle"
+                                IsVisible="{Binding CanTestGateway}"
+                                Command="{Binding $parent[ItemsControl].((vm:NearbyViewModel)DataContext).TestGatewayCommand}"
+                                ToolTip.Tip="Lance le test sur la passerelle de ce réseau" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </ScrollViewer>
+
+          <!-- Note permanente -->
+          <Border Classes="note" IsVisible="{Binding ShowWindowsNote}">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <Viewbox Width="16" Height="16" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24">
+                  <Path Stroke="#58A6FF" StrokeThickness="2" StrokeLineCap="Round"
+                        Data="M12,3 A9,9 0 1 1 11.99,3 Z M12,11 V16 M12,8 V8.1" />
+                </Canvas>
+              </Viewbox>
+              <TextBlock Grid.Column="1" FontSize="12" LineHeight="18" TextWrapping="Wrap" VerticalAlignment="Center"
+                         Text="Seul le réseau connecté peut être testé. Pour un autre Wi-Fi, connectez la machine depuis Windows : PacketWatch ne change jamais de réseau de lui-même. Modèle lu dans l'annonce WPS du point d'accès quand elle existe." />
+              <Button Grid.Column="2" Classes="small" Content="Paramètres Wi-Fi de Windows"
+                      Command="{Binding OpenWifiSettingsCommand}" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <!-- Occupation des canaux -->
+      <Border Classes="section" IsVisible="{Binding ShowChannels}">
+        <StackPanel Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Classes="h2" Text="Occupation des canaux" />
+            <TextBlock Classes="muted" Text="Nombre de points d'accès qui se chevauchent sur chaque canal · votre réseau en bleu" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Bands}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <UniformGrid Rows="1" ColumnSpacing="24" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ChannelBandViewModel">
+                <StackPanel Spacing="6">
+                  <TextBlock FontSize="12" TextWrapping="Wrap">
+                    <Run Text="{Binding Name}" Foreground="#C9D1D9" />
+                    <Run Text="·" Foreground="{StaticResource MutedTextBrush}" />
+                    <Run Text="{Binding Verdict}" Foreground="{StaticResource MutedTextBrush}" />
+                  </TextBlock>
+                  <ItemsControl ItemsSource="{Binding Bars}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ChannelBarViewModel">
+                        <Grid RowDefinitions="84,Auto" Margin="2,0">
+                          <Border Grid.Row="0" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1"
+                                  Margin="-2,0" />
+                          <StackPanel Grid.Row="0" VerticalAlignment="Bottom" Spacing="3" Margin="0,0,0,1">
+                            <TextBlock Text="{Binding CountText}" FontSize="10" HorizontalAlignment="Center"
+                                       Foreground="{StaticResource MutedTextBrush}" />
+                            <Border Height="{Binding BarHeight}" MaxWidth="26" Background="{Binding Brush}"
+                                    CornerRadius="2,2,0,0" />
+                          </StackPanel>
+                          <TextBlock Grid.Row="1" Text="{Binding ChannelText}" FontSize="10" Margin="0,4,0,0"
+                                     HorizontalAlignment="Center" FontFamily="{StaticResource MonoFont}"
+                                     Foreground="{StaticResource MutedTextBrush}" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="{Binding ChannelSummary}" FontSize="12" Foreground="#C9D1D9" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

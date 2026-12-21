@@ -1,0 +1,304 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PacketWatch.App.ViewModels"
+             xmlns:v="using:PacketWatch.App.Views"
+             xmlns:controls="using:PacketWatch.App.Controls"
+             x:Class="PacketWatch.App.Views.TestTabView"
+             x:DataType="vm:TestTabViewModel">
+  <!-- Lot 26 : contenu d'un onglet de test (ancien onglet « Test » de la fenêtre principale, lots 7 à 25).
+       Styles (panel, label, value, symbol, action, séparateur) : ceux de MainWindow. -->
+  <UserControl.Styles>
+    <!-- Lot 28 : segments « Chemin réseau | Poste » (maquette planche 1) -->
+    <Style Selector="Border.segments">
+      <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="2" />
+    </Style>
+    <Style Selector="Button.segment">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="Button.segment.selected">
+      <Setter Property="Background" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="Foreground" Value="#E6EDF3" />
+    </Style>
+    <Style Selector="Button.segment:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Border.hostBadge">
+      <Setter Property="Background" Value="{StaticResource HostEventBrush}" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.hostBadge TextBlock">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{StaticResource WindowBackgroundBrush}" />
+    </Style>
+  </UserControl.Styles>
+<Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto" RowSpacing="8">
+
+  <!-- 1. Barre de contrôle -->
+  <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto">
+    <StackPanel Grid.Column="0" Spacing="2">
+      <TextBox x:Name="DestinationBox"
+               Text="{Binding Destination}"
+               PlaceholderText="Destination : IP ou nom d'hôte (ex. 8.8.8.8)"
+               IsEnabled="{Binding CanEditSettings}"
+               FontFamily="{StaticResource MonoFont}" />
+      <TextBlock Text="{Binding DestinationError}"
+                 IsVisible="{Binding DestinationError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 Foreground="{StaticResource SignalLostBrush}" FontSize="12" Margin="2,0,0,0" />
+    </StackPanel>
+    <!-- Lot 26 : liste « Interface : Automatique (route) ▾ » (modifiable test arrêté ; grisée sous Linux) -->
+    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0"
+                Background="Transparent" ToolTip.Tip="{Binding InterfaceListTooltip}" ToolTip.ShowOnDisabled="True">
+      <TextBlock Classes="label" Text="Interface :" />
+      <ComboBox x:Name="InterfaceBox" MinWidth="200" MaxWidth="340"
+                ItemsSource="{Binding Interfaces}"
+                SelectedItem="{Binding SelectedInterfaceChoice}"
+                IsEnabled="{Binding CanChooseInterface}"
+                ToolTip.Tip="{Binding InterfaceListTooltip}" ToolTip.ShowOnDisabled="True">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:InterfaceChoice">
+            <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Tooltip}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+    <ComboBox Grid.Column="2" VerticalAlignment="Top" Margin="8,0,0,0" MinWidth="104"
+              ItemsSource="{Binding Intervals}"
+              SelectedItem="{Binding SelectedInterval}"
+              IsEnabled="{Binding CanEditSettings}"
+              ToolTip.Tip="{Binding IntervalTooltip}" />
+    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top">
+      <Button Classes="action accent" Command="{Binding StartCommand}" IsDefault="True">
+        <StackPanel Orientation="Horizontal">
+          <PathIcon Data="M0,0 L10,6 L0,12 Z" />
+          <TextBlock Text="Démarrer" />
+        </StackPanel>
+      </Button>
+      <Button Classes="action" Command="{Binding TogglePauseCommand}">
+        <StackPanel Orientation="Horizontal">
+          <PathIcon Data="M0,0 H3.5 V12 H0 Z M6.5,0 H10 V12 H6.5 Z" IsVisible="{Binding !IsPaused}" />
+          <PathIcon Data="M0,0 L10,6 L0,12 Z" IsVisible="{Binding IsPaused}" />
+          <TextBlock Text="Pause" IsVisible="{Binding !IsPaused}" />
+          <TextBlock Text="Reprendre" IsVisible="{Binding IsPaused}" />
+        </StackPanel>
+      </Button>
+      <Button Classes="action" Command="{Binding StopCommand}">
+        <StackPanel Orientation="Horizontal">
+          <PathIcon Data="M0,0 H10 V10 H0 Z" />
+          <TextBlock Text="Arrêter" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Grid>
+
+  <!-- 2. Informations de connexion -->
+  <Border Grid.Row="1" Classes="panel">
+    <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4">
+      <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="IP cible" />
+      <SelectableTextBlock Grid.Row="0" Grid.Column="1" FontFamily="{StaticResource MonoFont}" Text="{Binding TargetText}" />
+      <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Text="IP source" Margin="16,0,8,0" />
+      <SelectableTextBlock Grid.Row="0" Grid.Column="3" FontFamily="{StaticResource MonoFont}" Text="{Binding SourceText}" />
+      <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="Démarré" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding StartedText}" />
+      <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Interface" Margin="16,0,8,0"
+                 Background="Transparent" ToolTip.Tip="{Binding InterfaceTooltip}" ToolTip.ShowDelay="250" />
+      <TextBlock Grid.Row="1" Grid.Column="3" Classes="value" Text="{Binding InterfaceText}"
+                 TextTrimming="CharacterEllipsis" Background="Transparent" Cursor="Help"
+                 ToolTip.Tip="{Binding InterfaceTooltip}" ToolTip.ShowDelay="250" />
+    </Grid>
+  </Border>
+
+  <!-- 3. Grille de signal (lot 7) et chemin réseau à droite (lot 14, §V2.2.2) ; masqué : la grille reprend la largeur.
+       Lot 19 : séparateur à la souris (double-clic = 600 px) ; largeurs des colonnes gérées par TestTabView.axaml.cs
+       (PathPanelLayout : grille ≥ 360 px, panneau ≥ 30 tours ; lot 26 : largeur et « Masquer » communs à tous les onglets). -->
+  <Grid Grid.Row="2" x:Name="SignalArea">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" MinWidth="360" />
+      <ColumnDefinition Width="12" />
+      <ColumnDefinition Width="600" />
+    </Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Classes="panel" x:Name="SignalGridHost" Padding="2,4,2,4">
+      <controls:SignalGrid Session="{Binding DisplayedSession}"
+                           FontFamily="{StaticResource MonoFont}"
+                           FontSize="14" />
+    </Border>
+    <GridSplitter Grid.Column="1" x:Name="PathSplitter" Classes="path"
+                  ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                  Cursor="SizeWestEast" Focusable="False"
+                  IsVisible="{Binding Side.IsShown}"
+                  ToolTip.Tip="Glisser pour élargir le panneau · double-clic : largeur par défaut"
+                  ToolTip.ShowDelay="800" />
+    <!-- Lot 28 : panneau de droite à deux segments « Chemin réseau | Poste » (segment, largeur et « Masquer » communs) -->
+    <Border Grid.Column="2" Classes="panel" Padding="14,12"
+            IsVisible="{Binding Side.IsShown}">
+      <Grid RowDefinitions="Auto,*" RowSpacing="12">
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+          <Border Grid.Column="0" Classes="segments">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="segment" Classes.selected="{Binding Side.IsPathSegment}"
+                      Command="{Binding Side.SelectPathCommand}" IsEnabled="{Binding Side.CanSelectPath}"
+                      ToolTip.Tip="{Binding Side.PathSegmentTooltip}" ToolTip.ShowOnDisabled="True"
+                      Content="Chemin réseau" />
+              <Button Classes="segment" Classes.selected="{Binding Side.IsHostSegment}"
+                      Command="{Binding Side.SelectHostCommand}"
+                      ToolTip.Tip="État de la carte réseau et événements du poste pendant le test">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="Poste" VerticalAlignment="Center" />
+                  <Border Classes="hostBadge" IsVisible="{Binding Side.HasBadge}">
+                    <TextBlock Text="{Binding Side.Badge}" />
+                  </Border>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Border>
+          <TextBlock Grid.Column="2" Text="relevé chaque seconde" FontSize="12" VerticalAlignment="Center"
+                     Foreground="{StaticResource MutedTextBrush}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="Side.IsHostSegment" />
+                <Binding Path="Host.IsMonitored" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <Button Grid.Column="3" Height="28" Width="28" Padding="0" FontSize="12"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  Command="{Binding Side.HideCommand}" IsVisible="{Binding Side.IsHostSegment}"
+                  ToolTip.Tip="Masquer le panneau">
+            <PathIcon Width="10" Height="10" Data="M2,0 L8,6 L2,12 L0.6,10.6 L5.2,6 L0.6,1.4 Z" />
+          </Button>
+        </Grid>
+        <Panel Grid.Row="1" IsVisible="{Binding Side.IsPathSegment}">
+          <v:PathPanel DataContext="{Binding Path}" />
+        </Panel>
+        <Panel Grid.Row="1" IsVisible="{Binding Side.IsHostSegment}">
+          <v:HostPanel DataContext="{Binding Host}" />
+        </Panel>
+      </Grid>
+    </Border>
+  </Grid>
+
+  <!-- 4. Légende -->
+  <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="18" Margin="4,0">
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Classes="symbol" Text="|" Foreground="{StaticResource SignalGoodBrush}" />
+      <TextBlock Text="{Binding GoodText}" VerticalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Classes="symbol" Text=":" Foreground="{StaticResource SignalMediumBrush}" />
+      <TextBlock Text="{Binding MediumText}" VerticalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Classes="symbol" Text="-" Foreground="{StaticResource SignalBadBrush}" />
+      <TextBlock Text="{Binding BadText}" VerticalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Classes="symbol" Text="X" Foreground="{StaticResource SignalLostBrush}" />
+      <TextBlock Text="perdu" VerticalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding IsPathEnabled}">
+      <TextBlock Classes="symbol" Text="·" Foreground="{StaticResource SignalSilentBrush}" />
+      <TextBlock Text="saut muet (chemin)" VerticalAlignment="Center" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" IsVisible="{Binding Host.IsMonitored}">
+      <TextBlock Classes="symbol" Text="◆" FontSize="12" Foreground="{StaticResource HostEventBrush}" />
+      <TextBlock Text="événement du poste" VerticalAlignment="Center" />
+    </StackPanel>
+    <TextBlock Classes="label" Text="{Binding ProfileText}" />
+    <Button Classes="action" Margin="0" Padding="10,2" MinWidth="0" VerticalAlignment="Center"
+            Command="{Binding Side.ShowCommand}" IsVisible="{Binding Side.CanShow}"
+            ToolTip.Tip="Afficher le panneau de droite (chemin réseau, poste)">
+      <StackPanel Orientation="Horizontal">
+        <PathIcon Data="M8,0 L9.4,1.4 L4.8,6 L9.4,10.6 L8,12 L2,6 Z" />
+        <TextBlock Text="{Binding Side.ShowLabel}" />
+      </StackPanel>
+    </Button>
+  </StackPanel>
+
+  <!-- 5. Statistiques -->
+  <Border Grid.Row="4" Classes="panel">
+    <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,*,Auto,*" RowDefinitions="Auto,Auto" RowSpacing="4">
+      <TextBlock Grid.Row="0" Grid.Column="0" Classes="label" Text="Envoyés" />
+      <TextBlock Grid.Row="0" Grid.Column="1" Classes="value" Text="{Binding SentText}" />
+      <TextBlock Grid.Row="0" Grid.Column="2" Classes="label" Text="Réponses" />
+      <TextBlock Grid.Row="0" Grid.Column="3" Classes="value" Text="{Binding ReceivedText}" />
+      <TextBlock Grid.Row="0" Grid.Column="4" Classes="label" Text="Perdus" />
+      <TextBlock Grid.Row="0" Grid.Column="5" Classes="value" Text="{Binding LostText}" />
+      <TextBlock Grid.Row="0" Grid.Column="6" Classes="label" Text="Perte" />
+      <TextBlock Grid.Row="0" Grid.Column="7" Classes="value" Text="{Binding LossPercentText}" />
+      <TextBlock Grid.Row="1" Grid.Column="0" Classes="label" Text="Min" />
+      <TextBlock Grid.Row="1" Grid.Column="1" Classes="value" Text="{Binding MinText}" />
+      <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="Moy" />
+      <TextBlock Grid.Row="1" Grid.Column="3" Classes="value" Text="{Binding AvgText}" />
+      <TextBlock Grid.Row="1" Grid.Column="4" Classes="label" Text="Max" />
+      <TextBlock Grid.Row="1" Grid.Column="5" Classes="value" Text="{Binding MaxText}" />
+      <TextBlock Grid.Row="1" Grid.Column="6" Classes="label" Text="Pire série" />
+      <TextBlock Grid.Row="1" Grid.Column="7" Classes="value" Text="{Binding WorstStreakText}" />
+      <!-- Lot 28 : gigue (moyenne des écarts entre RTT successifs reçus) -->
+      <TextBlock Grid.Row="1" Grid.Column="8" Classes="label" Text="Gigue"
+                 Background="Transparent" ToolTip.Tip="Moyenne des écarts entre deux latences successives reçues" />
+      <TextBlock Grid.Row="1" Grid.Column="9" Classes="value" Text="{Binding JitterText}" />
+    </Grid>
+  </Border>
+
+  <!-- 6. Barre d'état : indicateur (§6.5), messages, Exporter les données (§V2.3, remplace « Copier ») -->
+  <Grid Grid.Row="5" ColumnDefinitions="Auto,*,Auto,Auto" Margin="4,0">
+    <!-- Voyant : fond transparent pour que toute la zone porte l'infobulle (règle du lot 6) -->
+    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                Background="Transparent" Cursor="Help"
+                ToolTip.Tip="{Binding StabilityTooltip}" ToolTip.ShowDelay="250">
+      <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center"
+               Fill="{Binding Stability, Converter={x:Static v:StabilityBrushConverter.Instance}}" />
+      <TextBlock Text="{Binding StabilityText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <TextBlock Text="{Binding StabilityDetail}" Foreground="{StaticResource MutedTextBrush}"
+                 Margin="6,0,0,0" MaxWidth="340" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+    </StackPanel>
+
+    <!-- Dernière erreur, sinon avertissement de l'onglet (carte introuvable…) -->
+    <TextBlock Grid.Column="1" Text="{Binding LastError}" Foreground="{StaticResource SignalBadBrush}"
+               TextTrimming="CharacterEllipsis" Margin="16,0" VerticalAlignment="Center"
+               Background="Transparent" Cursor="Help"
+               ToolTip.Tip="{Binding LastErrorTooltip}" ToolTip.ShowDelay="250"
+               IsVisible="{Binding LastError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <TextBlock Grid.Column="1" Text="{Binding Notice}" Foreground="{StaticResource SignalMediumBrush}"
+               TextTrimming="CharacterEllipsis" Margin="16,0" VerticalAlignment="Center"
+               Background="Transparent" Cursor="Help"
+               ToolTip.Tip="{Binding NoticeTooltip}" ToolTip.ShowDelay="250"
+               IsVisible="{Binding LastError, Converter={x:Static ObjectConverters.IsNull}}" />
+    <!-- Confirmation d'export, si ni erreur ni avertissement -->
+    <TextBlock Grid.Column="1" Text="{Binding Info}" Foreground="{StaticResource MutedTextBrush}"
+               TextTrimming="CharacterEllipsis" Margin="16,0" VerticalAlignment="Center"
+               Background="Transparent" ToolTip.Tip="{Binding InfoTooltip}" ToolTip.ShowDelay="250">
+      <TextBlock.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="LastError" Converter="{x:Static ObjectConverters.IsNull}" />
+          <Binding Path="Notice" Converter="{x:Static ObjectConverters.IsNull}" />
+        </MultiBinding>
+      </TextBlock.IsVisible>
+    </TextBlock>
+
+    <TextBlock Grid.Column="2" Classes="label" Text="{Binding StatusText}" Margin="0" />
+
+    <Button Grid.Column="3" Classes="action" Margin="12,0,0,0" Command="{Binding ExportCommand}"
+            ToolTip.Tip="Exporte pings, chemin réseau et événements en CSV (Excel), avec un résumé .txt à coller dans un ticket">
+      <StackPanel Orientation="Horizontal">
+        <PathIcon Data="M5.25,0 H6.75 V7.2 L9.2,4.75 L10.25,5.8 L6,10.05 L1.75,5.8 L2.8,4.75 L5.25,7.2 Z M0,10.5 H12 V12 H0 Z" />
+        <TextBlock Text="{Binding ExportLabel}" />
+      </StackPanel>
+    </Button>
+  </Grid>
+</Grid>
+</UserControl>

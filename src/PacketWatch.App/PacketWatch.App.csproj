@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Interface Avalonia : aucune logique réseau (dossier §4.1). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>PacketWatch</AssemblyName>
+    <RootNamespace>PacketWatch.App</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+
+    <!-- Identité de l'exécutable (propriétés du fichier sous Windows) -->
+    <ApplicationIcon>Assets\PacketWatch.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>PacketWatch — Network Signal Monitor</AssemblyTitle>
+    <Description>Diagnostic de stabilité réseau : pertes, latences et micro-coupures en temps réel.</Description>
+    <Copyright>© 2026 PacketWatch</Copyright>
+    <NeutralLanguage>fr-FR</NeutralLanguage>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!--
+    Publication (dossier §8.1) : active dès qu'un runtime est demandé.
+      dotnet publish src/PacketWatch.App -c Release -r win-x64      (ou publish.ps1 à la racine)
+    Un seul PacketWatch.exe autonome : aucun .NET à installer sur le poste.
+    Pas d'élagage (trimming) ni d'AOT : évalués en V3 (§8.1).
+  -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Bibliothèques natives (Skia, HarfBuzz, ANGLE) incluses dans l'exe, extraites au premier lancement -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Compression des assemblies dans l'exe (mesure du lot 9 : voir ETAT.md) -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <SatelliteResourceLanguages>fr;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Aucun .pdb à côté de l'exe : nos symboles sont intégrés (Directory.Build.props), ceux de Skia/HarfBuzz
+       (plus de 100 Mo, natifs) ne servent pas sur le terrain. -->
+  <Target Name="PacketWatchRemoveSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <!-- Lot 17 : tests des ViewModels (libellés internes de « Réseaux à proximité ») -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="PacketWatch.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PacketWatch.Core\PacketWatch.Core.csproj" />
+  </ItemGroup>
+</Project>
