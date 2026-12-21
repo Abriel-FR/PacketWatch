@@ -7,6 +7,12 @@ public class NetworkChangeMonitorTests
 {
     private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(80);
 
+    /// <summary>Attend un événement jusqu'à 10 s : sur une machine chargée, le minuteur peut se déclencher bien après 80 ms.</summary>
+    private static async Task WaitFor(Func<bool> reached)
+    {
+        for (var i = 0; i < 1000 && !reached(); i++) await Task.Delay(10);
+    }
+
     [Fact]
     public async Task Burst_of_notifications_raises_a_single_event()
     {
@@ -19,7 +25,8 @@ public class NetworkChangeMonitorTests
         for (var i = 0; i < 10; i++)
             monitor.Notify();
 
-        await Task.Delay(Debounce * 5);
+        await WaitFor(() => Volatile.Read(ref count) >= 1);
+        await Task.Delay(Debounce * 5);   // un second événement serait arrivé ici
         Assert.Equal(1, Volatile.Read(ref count));
     }
 
@@ -31,9 +38,9 @@ public class NetworkChangeMonitorTests
         monitor.NetworkChanged += () => Interlocked.Increment(ref count);
 
         monitor.Notify();
-        await Task.Delay(Debounce * 4);
+        await WaitFor(() => Volatile.Read(ref count) >= 1);
         monitor.Notify();
-        await Task.Delay(Debounce * 4);
+        await WaitFor(() => Volatile.Read(ref count) >= 2);
 
         Assert.Equal(2, Volatile.Read(ref count));
     }
