@@ -2,6 +2,7 @@ using PacketWatch.App;
 using PacketWatch.App.Settings;
 using PacketWatch.App.ViewModels;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 
 namespace PacketWatch.Core.Tests.Settings;
 
@@ -36,7 +37,7 @@ public sealed class SettingsTests : IDisposable
         var store = new SettingsStore(_folder);
         var settings = new AppSettings
         {
-            IntervalMs = 500, ExportFormat = ExportFileFormat.Csv, PanelWidth = 720, PanelHidden = true,
+            Language = UiLanguage.English, IntervalMs = 500, ExportFormat = ExportFileFormat.Csv, PanelWidth = 720, PanelHidden = true,
             PanelSegment = SidePanelSegment.Host, WindowWidth = 1000, WindowHeight = 600, WindowMaximized = true,
         };
 

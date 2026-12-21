@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using PacketWatch.App.Controls;
 using PacketWatch.App.Settings;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
 using PacketWatch.Core.Session;
@@ -90,11 +91,15 @@ public sealed partial class TestTabShared : ObservableObject
         IntervalMs = _chosenIntervalMs = intervalMs;
     }
 
+    /// <summary>Langue enregistrée ; diffère de <see cref="Lang.Current"/> tant qu'un changement attend le prochain lancement.</summary>
+    public UiLanguage Language { get; internal set; } = Lang.Current;
+
     /// <summary>Applique les réglages enregistrés (avant la ligne de commande).</summary>
     internal void Restore(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
         IntervalMs = _chosenIntervalMs = settings.IntervalMs;
+        Language = settings.Language;
         ExportFormat = settings.ExportFormat;
         PathPanelWidth = settings.PanelWidth;
         PathVisibility.IsHidden = settings.PanelHidden;
@@ -108,6 +113,7 @@ public sealed partial class TestTabShared : ObservableObject
         return settings with
         {
             IntervalMs = _chosenIntervalMs,
+            Language = Language,
             ExportFormat = ExportFormat,
             PanelWidth = PathPanelWidth,
             PanelHidden = PathVisibility.IsHidden,

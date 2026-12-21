@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Probing;
@@ -46,6 +47,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     internal const string GuideUrl = "https://github.com/Abriel-FR/PacketWatch/blob/main/docs/guide-utilisateur.html";
 
     private readonly Action<string>? _openUri;
+    private readonly Action<UiLanguage>? _switchLanguage;
     private readonly TestTabServices _services;
     private readonly MultiTabServices _multiServices;
     private readonly IInterfaceCatalog _interfaces;
@@ -66,13 +68,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="pickFolder">Lot 32 : boîte native de choix d'un dossier (« Tout exporter… »), <c>null</c> si annulé ;
     /// <c>null</c> désactive « Tout exporter… ».</param>
     /// <param name="multiReport">Lot 32 : rapport multi-cibles ; <c>null</c> → <c>new XlsxMultiReportExporter()</c>.</param>
+    /// <param name="switchLanguage">Sprint 2 : rouvre la fenêtre dans la langue demandée (fourni par l'App).</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
                                Action<string>? openUri = null, IInterfaceCatalog? interfaces = null,
                                IMultiTargetSessionFactory? multiFactory = null,
-                               Func<Task<string?>>? pickFolder = null, XlsxMultiReportExporter? multiReport = null)
+                               Func<Task<string?>>? pickFolder = null, XlsxMultiReportExporter? multiReport = null,
+                               Action<UiLanguage>? switchLanguage = null)
     {
+        _switchLanguage = switchLanguage;
         _pickFolder = pickFolder;
         _openUri = openUri;
         _interfaces = interfaces ?? MonitoringSessionFactoryDefaults.Interfaces;
@@ -98,6 +103,38 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <summary>Bouton « ? » : ouvre la page du guide utilisateur dans le navigateur.</summary>
     [RelayCommand]
     private void OpenGuide() => _openUri?.Invoke(GuideUrl);
+
+    // ── Langue (sprint 2) ────────────────────────────────────────────────
+
+    /// <summary>Langue affichée : mot en évidence sur le bouton « ENG / FR ».</summary>
+    public bool IsEnglish { get; } = Lang.IsEnglish;
+
+    public string LanguageTooltip { get; } = Lang.T("Passer l'application en anglais", "Switch the application to French");
+
+    /// <summary>
+    /// Bouton « ENG / FR » : la fenêtre se rouvre aussitôt dans l'autre langue. Avec un onglet de test ouvert, rien n'est
+    /// interrompu : le choix est enregistré pour le prochain lancement (un second clic l'annule).
+    /// </summary>
+    [RelayCommand]
+    private void ToggleLanguage()
+    {
+        if (_disposed) return;
+        var displayed = IsEnglish ? UiLanguage.English : UiLanguage.French;
+        var other = IsEnglish ? UiLanguage.French : UiLanguage.English;
+        if (ActiveTabCount == 0)
+        {
+            Shared.Language = other;
+            _switchLanguage?.Invoke(other);
+            return;
+        }
+
+        Shared.Language = Shared.Language == displayed ? other : displayed;
+        NoticeTooltip = null;
+        Notice = Shared.Language == displayed
+            ? Lang.T("Changement de langue annulé.", "Language change canceled.")
+            : Lang.T("L'anglais sera utilisé au prochain lancement : vos onglets de test restent ouverts.",
+                     "French will be used at the next launch: your test tabs stay open.");
+    }
 
     // ── Onglets ──────────────────────────────────────────────────────────
 

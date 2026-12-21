@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:PacketWatch.App.Localization"
         xmlns:vm="using:PacketWatch.App.ViewModels"
         x:Class="PacketWatch.App.Views.ExportWindow"
         x:DataType="vm:ExportViewModel"
@@ -85,12 +86,12 @@
 
     <!-- Format du fichier -->
     <StackPanel Grid.Row="1" Margin="20,14,20,0" Spacing="6">
-      <TextBlock Classes="section" Text="Format du fichier" />
+      <TextBlock Classes="section" Text="{x:Static l:Ui.FileFormat}" />
       <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
         <RadioButton Grid.Column="0" Classes="format" GroupName="fileformat" IsChecked="{Binding IsExcel}"
-                     AutomationProperties.Name="Rapport Excel">
+                     AutomationProperties.Name="{x:Static l:Ui.ExcelReport}">
           <StackPanel Spacing="2">
-            <TextBlock Text="Rapport Excel (.xlsx)" FontWeight="SemiBold" />
+            <TextBlock Text="{x:Static l:Ui.ExcelReportXlsx}" FontWeight="SemiBold" />
             <TextBlock Classes="muted" TextWrapping="Wrap"
                        Text="{Binding ExcelCardText}" />
           </StackPanel>
@@ -110,18 +111,18 @@
     <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="24" Margin="20,16">
       <StackPanel Grid.Column="0" Spacing="10">
         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowContent}">
-          <TextBlock Classes="section" Text="Contenu" />
-          <TextBlock Classes="muted" Text="· en Excel, seulement pour l'onglet « Données »" IsVisible="{Binding IsExcel}"
+          <TextBlock Classes="section" Text="{x:Static l:Ui.Content}" />
+          <TextBlock Classes="muted" Text="{x:Static l:Ui.ContentExcelHint}" IsVisible="{Binding IsExcel}"
                      Margin="0,0,0,4" />
         </StackPanel>
         <!-- Lot 32 : multi-cibles, contenu fixe -->
         <StackPanel Spacing="2" IsVisible="{Binding IsMulti}">
-          <TextBlock Classes="section" Text="Contenu" />
+          <TextBlock Classes="section" Text="{x:Static l:Ui.Content}" />
           <TextBlock Classes="muted" Text="{Binding MultiContentText}" TextWrapping="Wrap" />
         </StackPanel>
         <CheckBox IsChecked="{Binding IncludePings}" IsEnabled="{Binding IsContentEnabled}" IsVisible="{Binding ShowContent}">
           <StackPanel Spacing="2">
-            <TextBlock Text="Pings vers la destination" />
+            <TextBlock Text="{x:Static l:Ui.PingsToDestination}" />
             <TextBlock Classes="muted" Text="{Binding PingsCountText}" />
           </StackPanel>
         </CheckBox>
@@ -133,26 +134,26 @@
             </MultiBinding>
           </CheckBox.IsEnabled>
           <StackPanel Spacing="2">
-            <TextBlock Text="Chemin réseau" />
+            <TextBlock Text="{x:Static l:Ui.NetworkPath}" />
             <TextBlock Classes="muted" Text="{Binding PathCountText}" TextWrapping="Wrap" />
           </StackPanel>
         </CheckBox>
         <CheckBox IsChecked="{Binding IncludeEvents}" IsEnabled="{Binding IsContentEnabled}" IsVisible="{Binding ShowContent}">
           <StackPanel Spacing="2">
-            <TextBlock Text="Événements" />
+            <TextBlock Text="{x:Static l:Ui.Events}" />
             <TextBlock Classes="muted" Text="{Binding EventsCountText}" TextWrapping="Wrap" />
           </StackPanel>
         </CheckBox>
         <CheckBox IsChecked="{Binding IncludeRawData}" IsVisible="{Binding IsExcel}" Name="RawDataBox">
           <StackPanel Spacing="2">
-            <TextBlock Text="Données brutes" />
+            <TextBlock Text="{x:Static l:Ui.RawData}" />
             <TextBlock Classes="muted" Text="{Binding RawDataText}" TextWrapping="Wrap" />
           </StackPanel>
         </CheckBox>
         <CheckBox IsChecked="{Binding IncludeSummary}" IsVisible="{Binding ShowSummaryOption}" Name="SummaryBox">
           <StackPanel Spacing="2">
-            <TextBlock Text="Joindre un résumé lisible (.txt)" />
-            <TextBlock Classes="muted" Text="en-tête, statistiques, grille en symboles, chemin réseau : à coller dans un ticket"
+            <TextBlock Text="{x:Static l:Ui.AttachSummary}" />
+            <TextBlock Classes="muted" Text="{x:Static l:Ui.AttachSummaryHint}"
                        TextWrapping="Wrap" />
           </StackPanel>
         </CheckBox>
@@ -160,32 +161,32 @@
 
       <StackPanel Grid.Column="1" Spacing="18">
         <StackPanel Spacing="6">
-          <TextBlock Classes="section" Text="Période" />
-          <RadioButton GroupName="period" Content="Tout le test" IsChecked="{Binding IsWholeTest}" />
+          <TextBlock Classes="section" Text="{x:Static l:Ui.Period}" />
+          <RadioButton GroupName="period" Content="{x:Static l:Ui.WholeTest}" IsChecked="{Binding IsWholeTest}" />
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <RadioButton GroupName="period" Content="De" IsChecked="{Binding IsRange}" VerticalAlignment="Center" />
+            <RadioButton GroupName="period" Content="{x:Static l:Ui.PeriodFrom}" IsChecked="{Binding IsRange}" VerticalAlignment="Center" />
             <TextBox Classes="clock" Text="{Binding FromText}" IsEnabled="{Binding IsRange}"
-                     AutomationProperties.Name="Début de la période" />
+                     AutomationProperties.Name="{x:Static l:Ui.PeriodStart}" />
             <TextBlock Classes="muted" Text="à" VerticalAlignment="Center" />
             <TextBox Classes="clock" Text="{Binding ToText}" IsEnabled="{Binding IsRange}"
-                     AutomationProperties.Name="Fin de la période" />
+                     AutomationProperties.Name="{x:Static l:Ui.PeriodEnd}" />
           </StackPanel>
           <TextBlock Text="{Binding PeriodError}" Foreground="{StaticResource SignalLostBrush}" FontSize="12"
                      IsVisible="{Binding PeriodError, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
 
         <StackPanel Spacing="6" IsVisible="{Binding IsCsv}" Name="CsvOptions">
-          <TextBlock Classes="section" Text="Format du CSV" />
+          <TextBlock Classes="section" Text="{x:Static l:Ui.CsvFormat}" />
           <RadioButton GroupName="format" IsChecked="{Binding IsFrench}">
             <StackPanel Spacing="2">
-              <TextBlock Text="Excel français" />
-              <TextBlock Classes="muted" Text="séparateur « ; », virgule décimale, UTF-8 avec BOM" />
+              <TextBlock Text="{x:Static l:Ui.CsvFrench}" />
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.CsvFrenchHint}" />
             </StackPanel>
           </RadioButton>
           <RadioButton GroupName="format" IsChecked="{Binding IsInternational}">
             <StackPanel Spacing="2">
               <TextBlock Text="International" />
-              <TextBlock Classes="muted" Text="séparateur « , », point décimal, dates ISO 8601 · pour Python, Power BI, Grafana"
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.CsvInternationalHint}"
                          TextWrapping="Wrap" />
             </StackPanel>
           </RadioButton>
@@ -196,12 +197,12 @@
     <!-- Aperçu (CSV) ou onglets du rapport (Excel) -->
     <Grid Grid.Row="3" RowDefinitions="Auto,*,Auto" RowSpacing="8" Margin="20,0,20,12">
       <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowPreview}">
-        <TextBlock Classes="section" Text="Aperçu" Margin="0" />
-        <TextBlock Classes="muted" Text="une ligne par mesure ou par événement · filtrer sur « type » et « saut » pour séparer test et chemin" />
+        <TextBlock Classes="section" Text="{x:Static l:Ui.Preview}" Margin="0" />
+        <TextBlock Classes="muted" Text="{x:Static l:Ui.CsvPreviewHint}" />
       </StackPanel>
       <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowSheets}">
         <TextBlock Classes="section" Text="{Binding SheetsHeader}" Margin="0" />
-        <TextBlock Classes="muted" Text="un classeur, ouvert directement dans Excel (couleurs, dates à la milliseconde)"
+        <TextBlock Classes="muted" Text="{x:Static l:Ui.ExcelPreviewHint}"
                    IsVisible="{Binding IsExcel}" />
       </StackPanel>
       <Border Grid.Row="1" Background="{StaticResource WindowBackgroundBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
@@ -284,8 +285,8 @@
             <TextBlock Classes="muted" Text="{Binding ProgressText}" VerticalAlignment="Center" />
           </StackPanel>
         </StackPanel>
-        <Button Grid.Column="1" Content="Annuler" Command="{Binding CancelCommand}" MinWidth="90" />
-        <Button Grid.Column="2" Content="Exporter…" Command="{Binding ExportCommand}" MinWidth="110"
+        <Button Grid.Column="1" Content="{x:Static l:Ui.Cancel}" Command="{Binding CancelCommand}" MinWidth="90" />
+        <Button Grid.Column="2" Content="{x:Static l:Ui.ExportEllipsis}" Command="{Binding ExportCommand}" MinWidth="110"
                 Classes="accent" IsDefault="True" Name="ExportButton" />
       </Grid>
     </Border>

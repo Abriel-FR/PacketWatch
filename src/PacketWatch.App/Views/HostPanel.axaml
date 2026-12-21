@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:PacketWatch.App.Localization"
              xmlns:vm="using:PacketWatch.App.ViewModels"
              x:Class="PacketWatch.App.Views.HostPanel"
              x:DataType="vm:HostPanelViewModel">
@@ -82,8 +83,8 @@
         <!-- Compteurs de la carte depuis le début du test (orange si > 0, absents masqués) -->
         <StackPanel IsVisible="{Binding HasCounters}">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
-            <TextBlock Text="Compteurs de la carte" FontWeight="SemiBold" FontSize="13" />
-            <TextBlock Classes="muted" Text="depuis le début du test" FontSize="13" />
+            <TextBlock Text="{x:Static l:Ui.CardCounters}" FontWeight="SemiBold" FontSize="13" />
+            <TextBlock Classes="muted" Text="{x:Static l:Ui.SinceTestStart}" FontSize="13" />
           </StackPanel>
           <ItemsControl ItemsSource="{Binding Counters}">
             <ItemsControl.ItemsPanel>
@@ -106,8 +107,8 @@
 
         <!-- Événements du poste -->
         <StackPanel Spacing="6">
-          <TextBlock Classes="title" Text="Événements" Margin="0" />
-          <TextBlock Classes="muted" FontSize="12" Text="Aucun événement depuis le début du test."
+          <TextBlock Classes="title" Text="{x:Static l:Ui.Events}" Margin="0" />
+          <TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Ui.NoEventYet}"
                      IsVisible="{Binding !HasEvents}" />
           <ItemsControl ItemsSource="{Binding Events}">
             <ItemsControl.ItemTemplate>

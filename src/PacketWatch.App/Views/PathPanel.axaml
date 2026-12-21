@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:PacketWatch.App.Localization"
              xmlns:vm="using:PacketWatch.App.ViewModels"
              xmlns:controls="using:PacketWatch.App.Controls"
              x:Class="PacketWatch.App.Views.PathPanel"
@@ -49,14 +50,14 @@
     <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
       <PathIcon Grid.Column="0" Width="14" Height="14" Foreground="{StaticResource MutedTextBrush}"
                 Data="M5,4 A2,2 0 1 1 5,8 A2,2 0 1 1 5,4 Z M19,16 A2,2 0 1 1 19,20 A2,2 0 1 1 19,16 Z M7,5.5 H13 A3.5,3.5 0 0 1 13,12.5 H11 A3.5,3.5 0 0 0 11,19.5 H17 V18 H11 A2,2 0 0 1 11,14 H13 A5,5 0 0 0 13,4 H7 Z" />
-      <TextBlock Grid.Column="1" Text="Chemin réseau" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
+      <TextBlock Grid.Column="1" Text="{x:Static l:Ui.NetworkPath}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
       <TextBlock Grid.Column="2" Classes="muted" Text="{Binding HeaderText}" FontSize="12"
                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                  Background="Transparent" ToolTip.Tip="{Binding HeaderTooltip}" ToolTip.ShowDelay="250" />
-      <Button Grid.Column="3" Classes="small" Content="Relancer" Command="{Binding RediscoverCommand}"
-              ToolTip.Tip="Nouvelle découverte complète du chemin" />
+      <Button Grid.Column="3" Classes="small" Content="{x:Static l:Ui.Rediscover}" Command="{Binding RediscoverCommand}"
+              ToolTip.Tip="{x:Static l:Ui.RediscoverTip}" />
       <Button Grid.Column="4" Classes="small" Width="28" Padding="0" Command="{Binding HideCommand}"
-              HorizontalContentAlignment="Center" ToolTip.Tip="Masquer le chemin réseau">
+              HorizontalContentAlignment="Center" ToolTip.Tip="{x:Static l:Ui.HidePathTip}">
         <PathIcon Width="10" Height="10" Data="M2,0 L8,6 L2,12 L0.6,10.6 L5.2,6 L0.6,1.4 Z" />
       </Button>
     </Grid>
@@ -65,19 +66,19 @@
     <!-- Marge droite = marge des lignes (6) + réserve de la barre de défilement (14) -->
     <Grid Grid.Row="1" ColumnDefinitions="22,*,Auto,52,48" ColumnSpacing="10" Margin="6,0,20,0">
       <TextBlock Grid.Column="0" Classes="muted" FontSize="11" Text="#" />
-      <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="Équipement" />
+      <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{x:Static l:Ui.Device}" />
       <!-- Même largeur que les mini-grilles : une mini-grille vide de hauteur nulle fixe la colonne (lot 19 : N tours) -->
       <Panel Grid.Column="2">
         <controls:PathMiniGrid Height="0" IsHitTestVisible="False" Columns="{Binding DisplayedRounds}"
                                FontFamily="{StaticResource MonoFont}" FontSize="13" />
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock Classes="muted mono" FontSize="11" Text="{Binding RangeText}" />
-          <TextBlock Grid.Column="1" Classes="muted mono" FontSize="11" Text="maint." />
+          <TextBlock Grid.Column="1" Classes="muted mono" FontSize="11" Text="{x:Static l:Ui.Now}" />
         </Grid>
       </Panel>
-      <TextBlock Grid.Column="3" Classes="muted" FontSize="11" Text="Moy." HorizontalAlignment="Right" />
-      <TextBlock Grid.Column="4" Classes="muted" FontSize="11" Text="Perte" HorizontalAlignment="Right"
-                 Background="Transparent" ToolTip.Tip="Perte sur la dernière minute (orange à partir de 5 %)" />
+      <TextBlock Grid.Column="3" Classes="muted" FontSize="11" Text="{x:Static l:Ui.AverageShort}" HorizontalAlignment="Right" />
+      <TextBlock Grid.Column="4" Classes="muted" FontSize="11" Text="{x:Static l:Ui.Loss}" HorizontalAlignment="Right"
+                 Background="Transparent" ToolTip.Tip="{x:Static l:Ui.PathLossTip}" />
     </Grid>
 
     <!-- Message à la place des sauts -->
@@ -106,7 +107,7 @@
                     </Border>
                     <Border Classes="badge" IsVisible="{Binding IsAlternating}"
                             ToolTip.Tip="{Binding AlternatingTooltip}" ToolTip.ShowDelay="0">
-                      <TextBlock Text="2 adresses" Foreground="{StaticResource SignalMediumBrush}" />
+                      <TextBlock Text="{x:Static l:Ui.TwoAddresses}" Foreground="{StaticResource SignalMediumBrush}" />
                     </Border>
                   </WrapPanel>
                   <TextBlock Classes="muted" FontSize="11" Text="{Binding Name}" TextTrimming="CharacterEllipsis"

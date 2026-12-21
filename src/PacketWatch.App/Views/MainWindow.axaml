@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:PacketWatch.App.Localization"
         xmlns:vm="using:PacketWatch.App.ViewModels"
         xmlns:v="using:PacketWatch.App.Views"
         xmlns:controls="using:PacketWatch.App.Controls"
@@ -137,12 +138,19 @@
       <Setter Property="Width" Value="12" />
       <Setter Property="Height" Value="12" />
     </Style>
+    <Style Selector="TextBlock.lang">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.lang.on">
+      <Setter Property="Foreground" Value="{StaticResource HostEventBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
   </Window.Styles>
 
   <Grid Margin="12,6,12,12" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="0">
     <!-- Barre des onglets : « Réseaux à proximité », un onglet par test, « + » ; filet dessous -->
     <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom" Background="{StaticResource PanelBorderBrush}" />
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
       <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding Tabs}">
           <ItemsControl.ItemsPanel>
@@ -174,7 +182,7 @@
                   <Button Classes="tabclose" IsVisible="{Binding IsClosable}"
                           Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CloseTabCommand}"
                           CommandParameter="{Binding}"
-                          ToolTip.Tip="Fermer l'onglet (arrête le test ou le diagnostic)">
+                          ToolTip.Tip="{x:Static l:Ui.CloseTabTip}">
                     <PathIcon Data="M0,1.4 L1.4,0 L5,3.6 L8.6,0 L10,1.4 L6.4,5 L10,8.6 L8.6,10 L5,6.4 L1.4,10 L0,8.6 L3.6,5 Z" />
                   </Button>
                   <Border Width="10" IsVisible="{Binding !IsClosable}" />
@@ -191,11 +199,11 @@
         <PathIcon Data="M5,0 H7 V5 H12 V7 H7 V12 H5 V7 H0 V5 H5 Z" />
         <Button.Flyout>
           <MenuFlyout Placement="BottomEdgeAlignedLeft">
-            <MenuItem Header="Nouveau test" Command="{Binding NewTestCommand}" />
+            <MenuItem Header="{x:Static l:Ui.NewTest}" Command="{Binding NewTestCommand}" />
             <MenuItem Header="{Binding MultiTargetText}" Command="{Binding NewMultiTargetCommand}" />
             <Separator />
             <!-- Lot 32 : un fichier par onglet ouvert, dans un dossier choisi -->
-            <MenuItem Header="Tout exporter…" Command="{Binding ExportAllCommand}" />
+            <MenuItem Header="{x:Static l:Ui.ExportAll}" Command="{Binding ExportAllCommand}" />
           </MenuFlyout>
         </Button.Flyout>
       </Button>
@@ -212,15 +220,26 @@
               Command="{Binding ExportAllCommand}" ToolTip.Tip="{Binding ExportAllTooltip}" ToolTip.ShowOnDisabled="True">
         <StackPanel Orientation="Horizontal">
           <PathIcon Data="M5.25,0 H6.75 V7.2 L9.2,4.75 L10.25,5.8 L6,10.05 L1.75,5.8 L2.8,4.75 L5.25,7.2 Z M0,10.5 H12 V12 H0 Z" />
-          <TextBlock Text="Tout exporter…" />
+          <TextBlock Text="{x:Static l:Ui.ExportAll}" />
+        </StackPanel>
+      </Button>
+
+      <!-- « ENG / FR » : langue affichée en évidence ; un clic passe à l'autre -->
+      <Button Grid.Column="4" Classes="action" MinWidth="34" Margin="6,0,0,4" VerticalAlignment="Center"
+              AutomationProperties.Name="{Binding LanguageTooltip}" Command="{Binding ToggleLanguageCommand}"
+              ToolTip.Tip="{Binding LanguageTooltip}">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Classes="lang" Classes.on="{Binding IsEnglish}" Text="ENG" />
+          <TextBlock Classes="lang" Text="/" />
+          <TextBlock Classes="lang" Classes.on="{Binding !IsEnglish}" Text="FR" />
         </StackPanel>
       </Button>
 
       <!-- « ? » : guide utilisateur sur GitHub, dans le navigateur -->
-      <Button Grid.Column="4" Classes="action" MinWidth="34" Margin="6,0,0,4" VerticalAlignment="Center"
+      <Button Grid.Column="5" Classes="action" MinWidth="34" Margin="6,0,0,4" VerticalAlignment="Center"
               HorizontalContentAlignment="Center" Content="?" FontWeight="SemiBold"
-              AutomationProperties.Name="Aide" Command="{Binding OpenGuideCommand}"
-              ToolTip.Tip="Aide : ouvre la page du guide utilisateur sur GitHub (à télécharger, puis à ouvrir dans un navigateur)" />
+              AutomationProperties.Name="{x:Static l:Ui.Help}" Command="{Binding OpenGuideCommand}"
+              ToolTip.Tip="{x:Static l:Ui.HelpTip}" />
     </Grid>
 
     <!-- Confirmation de fermeture d'un onglet : test en cours ou non exporté -->
@@ -228,10 +247,10 @@
             IsVisible="{Binding PendingClose, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto">
         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PendingCloseText}" />
-        <Button Grid.Column="1" Classes="action accent" Content="Exporter" Command="{Binding ConfirmCloseExportCommand}"
+        <Button Grid.Column="1" Classes="action accent" Content="{x:Static l:Ui.Export}" Command="{Binding ConfirmCloseExportCommand}"
                 IsVisible="{Binding PendingCloseCanExport}" />
-        <Button Grid.Column="2" Classes="action" Content="Fermer sans exporter" Command="{Binding ConfirmCloseDiscardCommand}" />
-        <Button Grid.Column="3" Classes="action" Content="Annuler" Command="{Binding CancelCloseCommand}" IsCancel="True" />
+        <Button Grid.Column="2" Classes="action" Content="{x:Static l:Ui.CloseWithoutExport}" Command="{Binding ConfirmCloseDiscardCommand}" />
+        <Button Grid.Column="3" Classes="action" Content="{x:Static l:Ui.Cancel}" Command="{Binding CancelCloseCommand}" IsCancel="True" />
       </Grid>
     </Border>
 
@@ -241,7 +260,7 @@
         <ProgressBar Width="200" Height="6" MinHeight="6" VerticalAlignment="Center" Minimum="0" Maximum="100"
                      Value="{Binding ExportAllProgressValue}" IsIndeterminate="{Binding IsExportAllIndeterminate}" />
         <TextBlock Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding ExportAllProgressText}" />
-        <Button Grid.Column="2" Classes="action" Content="Annuler" Command="{Binding CancelExportAllCommand}" />
+        <Button Grid.Column="2" Classes="action" Content="{x:Static l:Ui.Cancel}" Command="{Binding CancelExportAllCommand}" />
       </Grid>
     </Border>
     <Border Grid.Row="2" Classes="panel" Margin="0,10,0,0" Classes.failed="{Binding ExportAllHasFailures}">
