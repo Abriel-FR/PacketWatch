@@ -32,6 +32,7 @@ public class TestTabsTests
         public StubCatalog Catalog { get; }
         public List<ExportFileFormat> ExportProposed { get; } = [];
         public ExportResult? ExportOutcome { get; set; } = new(ExportError.None, ["/tmp/x.xlsx"], 20);
+        public List<string> OpenedUris { get; } = [];
         public MainWindowViewModel Vm { get; }
 
         public Harness(bool windows = true, INearbyTargetsProvider? targets = null, IWifiScanner? wifi = null)
@@ -42,7 +43,7 @@ public class TestTabsTests
                 ExportProposed.Add(vm.FileFormat);
                 vm.IsCsv = true;
                 return Task.FromResult<ExportResult?>(ExportOutcome);
-            }, targets ?? new SilentTargets(), wifi ?? new SilentWifi(), null, Catalog);
+            }, targets ?? new SilentTargets(), wifi ?? new SilentWifi(), OpenedUris.Add, Catalog);
         }
 
         public async Task<TestTabViewModel> StartedTab(string destination, SourceInterface? card = null)
@@ -156,6 +157,16 @@ public class TestTabsTests
         Assert.False(h.Vm.NearbyTab.IsClosable);
         Assert.Equal("Réseaux à proximité", h.Vm.NearbyTab.Title);
         Assert.Null(h.Vm.CurrentTest);
+        await h.Vm.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Help_button_opens_the_user_guide_on_github()
+    {
+        var h = new Harness();
+        h.Vm.OpenGuideCommand.Execute(null);
+
+        Assert.Equal(["https://github.com/Abriel-FR/PacketWatch/blob/main/docs/guide-utilisateur.html"], h.OpenedUris);
         await h.Vm.DisposeAsync();
     }
 

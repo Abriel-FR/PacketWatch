@@ -142,7 +142,7 @@
   <Grid Margin="12,6,12,12" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="0">
     <!-- Barre des onglets : « Réseaux à proximité », un onglet par test, « + » ; filet dessous -->
     <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom" Background="{StaticResource PanelBorderBrush}" />
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto">
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto">
       <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding Tabs}">
           <ItemsControl.ItemsPanel>
@@ -215,6 +215,12 @@
           <TextBlock Text="Tout exporter…" />
         </StackPanel>
       </Button>
+
+      <!-- « ? » : guide utilisateur sur GitHub, dans le navigateur -->
+      <Button Grid.Column="4" Classes="action" MinWidth="34" Margin="6,0,0,4" VerticalAlignment="Center"
+              HorizontalContentAlignment="Center" Content="?" FontWeight="SemiBold"
+              AutomationProperties.Name="Aide" Command="{Binding OpenGuideCommand}"
+              ToolTip.Tip="Aide : ouvre la page du guide utilisateur sur GitHub (à télécharger, puis à ouvrir dans un navigateur)" />
     </Grid>
 
     <!-- Confirmation de fermeture d'un onglet : test en cours ou non exporté -->
