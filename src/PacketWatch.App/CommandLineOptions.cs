@@ -22,7 +22,8 @@ public sealed record CommandLineOptions(
     bool NoPath = false,
     string? Interface = null,
     bool PingDotNet = false,
-    bool NoHost = false)
+    bool NoHost = false,
+    bool IntervalSpecified = false)
 {
     public const string Usage =
         """
@@ -30,7 +31,7 @@ public sealed record CommandLineOptions(
                         [--no-host] [--interface <nom|index>]
 
           destination   IPv4, IPv6 ou nom d'hôte : le test démarre immédiatement
-          --interval    Intervalle entre deux pings, en ms (défaut 200)
+          --interval    Intervalle entre deux pings, en ms (défaut 200, puis dernier choix)
           --timeout     Délai d'attente d'une réponse, en ms, de 1 à 60000 (défaut 1000)
           -4 / -6       Force la famille d'adresses (IPv4 / IPv6)
           --no-path     Désactive le relevé du chemin réseau pour ce lancement
@@ -47,6 +48,7 @@ public sealed record CommandLineOptions(
 
         string? destination = null;
         var interval = ProbeOptions.DefaultIntervalMs;
+        var intervalSpecified = false;
         var timeout = ProbeOptions.DefaultTimeoutMs;
         var family = AddressFamilyPreference.Any;
         var help = false;
@@ -109,6 +111,7 @@ public sealed record CommandLineOptions(
                     {
                         if (ProbeOptions.AllowedIntervalsMs.Contains(iv)) interval = iv;
                         else warnings.Add($"Intervalle {iv} ms non admis (100, 200, 500 ou 1000) : {interval} ms utilisé.");
+                        intervalSpecified = true;   // même refusée : l'intervalle annoncé doit être celui utilisé
                     }
                     break;
 
@@ -131,7 +134,8 @@ public sealed record CommandLineOptions(
             }
         }
 
-        return new CommandLineOptions(destination, interval, timeout, family, help, warnings, noPath, itf, pingDotNet, noHost);
+        return new CommandLineOptions(destination, interval, timeout, family, help, warnings, noPath, itf, pingDotNet, noHost,
+                                      intervalSpecified);
     }
 
     private static bool TryText(IReadOnlyList<string> args, ref int i, string? inline, string name,

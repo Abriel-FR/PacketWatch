@@ -191,6 +191,8 @@ Les règles de signature, les rôles et la politique de confidentialité sont d�
 
 Les exports, le journal (`%TEMP%\PacketWatch`) et les captures des outils de `tools` peuvent contenir des adresses IP et MAC, des noms de réseaux Wi-Fi et le nom du poste. Relisez-les avant de les joindre à une issue publique.
 
+Les réglages d'affichage (intervalle, format d'export, taille de la fenêtre et du panneau) sont conservés dans `%APPDATA%\PacketWatch\settings.json`, sous Linux dans `~/.config/PacketWatch`. Ce fichier ne contient ni adresse, ni nom de réseau. Supprimez-le pour revenir aux valeurs de départ.
+
 ## Licence
 
 PacketWatch est distribué sous licence [GPL-3.0](LICENSE). La base des fabricants est générée à partir du registre public de l'IEEE.

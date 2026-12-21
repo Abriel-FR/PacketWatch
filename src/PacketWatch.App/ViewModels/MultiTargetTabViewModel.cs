@@ -441,6 +441,7 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         LaneErrorText = null;
 
         var shared = _services.Shared;
+        shared.NoteInterval(SelectedInterval.Milliseconds);
         IMultiTargetSession session;
         try
         {
