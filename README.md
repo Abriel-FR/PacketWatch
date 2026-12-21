@@ -119,7 +119,7 @@ Le [guide utilisateur](docs/guide-utilisateur.html) explique la démarche pas à
 > Testez d'abord votre box. Si elle répond mal, le problème est chez vous (Wi-Fi, câble, carte). Si elle répond bien mais pas `8.8.8.8`, regardez du côté de l'accès Internet.
 
 > [!NOTE]
-> L'exécutable n'est pas signé : Windows SmartScreen peut afficher un avertissement au premier lancement.
+> L'exécutable n'est pas encore signé : Windows SmartScreen peut afficher un avertissement au premier lancement. Voir [Signature du code](#signature-du-code-code-signing-policy).
 
 Le [guide utilisateur](docs/guide-utilisateur.html) détaille chaque écran. GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
 
@@ -176,6 +176,16 @@ Ajoutez `-Runtime linux-x64` pour Linux.
 | `src/PacketWatch.App` | interface [Avalonia](https://avaloniaui.net) |
 | `tests/PacketWatch.Core.Tests` | tests xUnit |
 | `tools` | outils de vérification et générateurs de données |
+
+## Signature du code (Code signing policy)
+
+Une demande de signature gratuite auprès de [SignPath Foundation](https://signpath.org/) est en préparation. En attendant, vérifiez votre téléchargement avec le fichier `SHA256SUMS.txt` joint à chaque release :
+
+```powershell
+Get-FileHash .\PacketWatch-1.0.0-win-x64.exe -Algorithm SHA256
+```
+
+Les règles de signature, les rôles et la politique de confidentialité sont décrits dans [CODE_SIGNING.md](CODE_SIGNING.md) (en anglais).
 
 ## Données personnelles
 
