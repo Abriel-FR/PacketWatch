@@ -244,8 +244,11 @@ public sealed partial class ExportViewModel : ObservableObject
 
     // ── Options du CSV ───────────────────────────────────────────────────
 
-    [ObservableProperty] public partial bool IsFrench { get; set; } = true;
-    [ObservableProperty] public partial bool IsInternational { get; set; }
+    /// <summary>Format CSV proposé : « ; » pour un Excel français, « , » pour un Excel anglais.</summary>
+    internal static CsvFormat DefaultCsvFormat => Lang.IsEnglish ? CsvFormat.International : CsvFormat.FrenchExcel;
+
+    [ObservableProperty] public partial bool IsFrench { get; set; } = DefaultCsvFormat == CsvFormat.FrenchExcel;
+    [ObservableProperty] public partial bool IsInternational { get; set; } = DefaultCsvFormat == CsvFormat.International;
 
     // ── Aperçu, estimation, limite d'Excel ───────────────────────────────
 

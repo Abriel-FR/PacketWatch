@@ -20,7 +20,7 @@ public sealed record ExportAllSummary(int Saved, int Failed, int Skipped, bool C
 /// <summary>
 /// Lot 32 (plan V3 §A4) : « Tout exporter… » — un dossier choisi, un fichier par onglet de test ou multi-cibles ouvert ayant
 /// des données, noms proposés habituels (suffixe <c>_2</c>, <c>_3</c>… si le nom existe déjà), même format pour tous (dernier
-/// format choisi), réglages par défaut (Excel sans « Données », CSV français en un fichier), relevé « Réseaux à proximité »
+/// format choisi), réglages par défaut (Excel sans « Données », CSV en un fichier), relevé « Réseaux à proximité »
 /// pris une seule fois et partagé par tous les fichiers de test ; progression globale, annulation propre, bilan, une ligne de
 /// journal par fichier.
 /// </summary>
@@ -151,7 +151,7 @@ public sealed partial class MainWindowViewModel
         var options = new ExportOptions
         {
             FileFormat = format,
-            Format = CsvFormat.FrenchExcel,
+            Format = ExportViewModel.DefaultCsvFormat,
             IncludeRawData = false,
             IncludeSummary = false,
             SplitFiles = false,

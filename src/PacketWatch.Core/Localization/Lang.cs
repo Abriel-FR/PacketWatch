@@ -22,7 +22,7 @@ public static class Lang
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
     private static readonly CultureInfo English = CultureInfo.GetCultureInfo("en-US");
     private static readonly AsyncLocal<UiLanguage?> Scoped = new();
-    private static volatile UiLanguage _current = UiLanguage.French;
+    private static volatile UiLanguage _current = UiLanguage.English;
 
     /// <summary>Langue affichée.</summary>
     public static UiLanguage Current => Scoped.Value ?? _current;

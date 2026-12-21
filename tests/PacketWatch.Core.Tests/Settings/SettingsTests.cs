@@ -31,13 +31,20 @@ public sealed class SettingsTests : IDisposable
         Assert.False(Directory.Exists(_folder));
     }
 
+    [Theory]
+    [InlineData("""{ "intervalMs": 500 }""", UiLanguage.English)]
+    [InlineData("""{ "language": "French" }""", UiLanguage.French)]
+    [InlineData("""{ "language": "German" }""", UiLanguage.English)]
+    public void English_is_the_default_and_the_choice_is_kept(string content, UiLanguage expected) =>
+        Assert.Equal(expected, StoreWith(content).Load().Language);
+
     [Fact]
     public void Saved_settings_are_read_back_and_replaced()
     {
         var store = new SettingsStore(_folder);
         var settings = new AppSettings
         {
-            Language = UiLanguage.English, IntervalMs = 500, ExportFormat = ExportFileFormat.Csv, PanelWidth = 720, PanelHidden = true,
+            Language = UiLanguage.French, IntervalMs = 500, ExportFormat = ExportFileFormat.Csv, PanelWidth = 720, PanelHidden = true,
             PanelSegment = SidePanelSegment.Host, WindowWidth = 1000, WindowHeight = 600, WindowMaximized = true,
         };
 

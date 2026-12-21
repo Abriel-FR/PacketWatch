@@ -52,7 +52,7 @@ param(
 
     [switch] $SkipTests,
 
-    [int] $ExpectedTests = 1397
+    [int] $ExpectedTests = 1402
 )
 
 $ErrorActionPreference = 'Stop'
