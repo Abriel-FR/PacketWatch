@@ -38,8 +38,10 @@ public sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Fenêtre principale et son ViewModel, dans la langue courante.</summary>
-    /// <param name="startTest">Faux après un changement de langue : la destination de la ligne de commande n'est pas relancée.</param>
+    /// <summary>
+    /// Fenêtre principale et son ViewModel, dans la langue courante. <paramref name="startTest"/> est faux après un changement
+    /// de langue : la destination de la ligne de commande n'est pas relancée.
+    /// </summary>
     private MainWindow CreateWindow(IClassicDesktopStyleApplicationLifetime desktop, AppSettings settings, bool startTest)
     {
         // §6.4 : une option invalide est signalée dans la fenêtre, jamais bloquante.
