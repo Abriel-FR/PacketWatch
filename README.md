@@ -21,7 +21,7 @@
 
 « Internet rame », « la visio coupe », « ça marche chez les autres » : une commande `ping` donne des chiffres qui défilent, mais ne montre ni quand la connexion a décroché, ni à quel endroit.
 
-PacketWatch interroge une destination plusieurs fois par seconde et dessine chaque réponse sous forme d'un symbole coloré. Une coupure de deux secondes se voit d'un coup d'œil, avec son heure. L'outil aide ensuite à répondre aux deux questions suivantes : **où** les pertes commencent, et **pourquoi**.
+PacketWatch interroge une destination plusieurs fois par seconde et dessine chaque réponse sous forme d'un `|` coloré. Une coupure de deux secondes se voit d'un coup d'œil, avec son heure. L'outil aide ensuite à répondre aux deux questions suivantes : **où** les pertes commencent, et **pourquoi**.
 
 | Vous vous demandez… | PacketWatch répond avec |
 | --- | --- |
@@ -40,12 +40,12 @@ L'interface est en français. PacketWatch ne modifie rien sur le poste ni sur le
 
 <img src="docs/images/fenetre.png" alt="Fenêtre de test vers 8.8.8.8 : grille de signal, chemin réseau, statistiques et voyant de stabilité" width="100%">
 
-| Symbole | Signification | Réseau local | Internet |
+| Couleur | Signification | Réseau local | Internet |
 | :---: | --- | --- | --- |
 | 🟩 `\|` | bonne réponse | moins de 10 ms | moins de 50 ms |
-| 🟨 `:` | un peu lente | 10 à 49 ms | 50 à 149 ms |
-| 🟧 `-` | lente | 50 ms et plus | 150 ms et plus |
-| 🟥 `X` | ping perdu | sans réponse | sans réponse |
+| 🟨 `\|` | un peu lente | 10 à 49 ms | 50 à 149 ms |
+| 🟧 `\|` | lente | 50 ms et plus | 150 ms et plus |
+| 🟥 `\|` | ping perdu | sans réponse | sans réponse |
 
 Le voyant résume la dernière minute. Les statistiques couvrent tout le test : pertes, latences, gigue et pire série de pertes. Jusqu'à six tests tournent en parallèle, chacun dans son onglet et avec la carte réseau de votre choix.
 
