@@ -1,4 +1,5 @@
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.NetworkPath;
@@ -132,9 +133,9 @@ public static class ExportNames
         _ => origin.ToString().ToLowerInvariant(),
     };
 
-    public const string HostSheet = "Poste";
+    public static string HostSheet => Lang.T("Poste", "Computer");
 
-    public const string LanesSheet = "Couloirs";
+    public static string LanesSheet => Lang.T("Couloirs", "Lanes");
 }
 
 /// <summary>

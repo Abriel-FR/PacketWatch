@@ -1,16 +1,17 @@
 using PacketWatch.Core.Export.Xlsx;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Wifi;
 
 namespace PacketWatch.Core.Export;
 
 public sealed partial class XlsxReportExporter
 {
-    internal static readonly string[] TargetColumns = ["Rôle", "IP", "Nom", "Fabricant", "MAC", "Vu il y a", "Profil"];
+    internal static string[] TargetColumns => [Lang.T("Rôle", "Role"), "IP", Lang.T("Nom", "Name"), Lang.T("Fabricant", "Vendor"), "MAC", Lang.T("Vu il y a", "Seen ago"), Lang.T("Profil", "Profile")];
 
-    internal static readonly string[] WifiColumns =
+    internal static string[] WifiColumns =>
     [
-        "SSID", "BSSID", "Fabricant", "Modèle", "Sécurité", "Norme", "Bande", "Canal", "Largeur (MHz)", "Signal (dBm)",
-        "Débit max (Mbit/s)", "Connecté",
+        "SSID", "BSSID", Lang.T("Fabricant", "Vendor"), Lang.T("Modèle", "Model"), Lang.T("Sécurité", "Security"), Lang.T("Norme", "Standard"), Lang.T("Bande", "Band"), Lang.T("Canal", "Channel"), Lang.T("Largeur (MHz)", "Width (MHz)"), "Signal (dBm)",
+        Lang.T("Débit max (Mbit/s)", "Max rate (Mbit/s)"), Lang.T("Connecté", "Connected"),
     ];
 
     private static XlsxSheetOptions NearbyOptions() => new()
@@ -27,21 +28,23 @@ public sealed partial class XlsxReportExporter
     {
         var sheet = w.AddSheet(NearbySheet, NearbyOptions());
         var nearby = ctx.Source.Nearby;
-        sheet.BeginRow(22).String("Réseaux à proximité", XlsxStyle.Title);
-        sheet.BeginRow().String("Point de vue de PacketWatch sur cette machine pendant le test (information seulement).", XlsxStyle.Muted);
+        sheet.BeginRow(22).String(Lang.T("Réseaux à proximité", "Nearby networks"), XlsxStyle.Title);
+        sheet.BeginRow().String(Lang.T("Point de vue de PacketWatch sur cette machine pendant le test (information seulement).",
+            "What PacketWatch saw from this computer during the test (information only)."), XlsxStyle.Muted);
         sheet.SkipRows(1);
         counter.Add(3);
 
         // ── Cibles ──
         var targets = nearby?.Targets;
-        sheet.BeginRow(18).String("Cibles à tester", XlsxStyle.Bold);
-        if (targets is not null) sheet.String(CaptureText(ctx, targets.CapturedAt, "relevé"), XlsxStyle.Muted);
+        sheet.BeginRow(18).String(Lang.T("Cibles à tester", "Targets to test"), XlsxStyle.Bold);
+        if (targets is not null) sheet.String(CaptureText(ctx, targets.CapturedAt, Lang.T("relevé", "read")), XlsxStyle.Muted);
         counter.Add();
         if (targets is null)
         {
             sheet.BeginRow().String(nearby is null
-                ? "Relevé des cibles non fourni avec cet export."
-                : "Relevé des cibles indisponible" + (string.IsNullOrWhiteSpace(nearby.TargetsNote) ? "." : $" : {nearby.TargetsNote}"),
+                ? Lang.T("Relevé des cibles non fourni avec cet export.", "Target readings not provided with this export.")
+                : Lang.T("Relevé des cibles indisponible",
+                    "Target readings unavailable") + (string.IsNullOrWhiteSpace(nearby.TargetsNote) ? "." : Lang.T(" : ", ": ") + nearby.TargetsNote),
                 XlsxStyle.Muted);
             counter.Add();
         }
@@ -49,7 +52,8 @@ public sealed partial class XlsxReportExporter
         {
             if (targets.Route is { } route)
             {
-                sheet.BeginRow().String($"Interface examinée : {ReportFormat.InterfaceLabel(route)} · IP source {route.SourceAddress}", XlsxStyle.Muted);
+                sheet.BeginRow().String(Lang.T($"Interface examinée : {ReportFormat.InterfaceLabel(route)} · IP source {route.SourceAddress}",
+                    $"Interface examined: {ReportFormat.InterfaceLabel(route)} · source IP {route.SourceAddress}"), XlsxStyle.Muted);
                 counter.Add();
             }
 
@@ -61,9 +65,10 @@ public sealed partial class XlsxReportExporter
                 sheet.BeginRow()
                      .String(NearbyText.Role(t.Roles, t.Address))
                      .String(t.Address.ToString())
-                     .String(string.IsNullOrWhiteSpace(t.HostName) ? "Nom inconnu" : t.HostName,
+                     .String(string.IsNullOrWhiteSpace(t.HostName) ? Lang.T("Nom inconnu", "Unknown name") : t.HostName,
                              string.IsNullOrWhiteSpace(t.HostName) ? XlsxStyle.Muted : XlsxStyle.Default)
-                     .String(NearbyText.Vendor(t.Vendor) ?? (t.Mac is not null ? "fabricant inconnu" : null))
+                     .String(NearbyText.Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu",
+                         "unknown vendor") : null))
                      .String(t.Mac is null ? null : NearbyText.Mac(t.Mac))
                      .String(t.LastSeenAgo is { } ago ? NearbyText.Ago(ago) : null)
                      .String(t.Profile.DisplayName);
@@ -72,7 +77,7 @@ public sealed partial class XlsxReportExporter
 
             if (targets.Targets.Count == 0)
             {
-                sheet.BeginRow().String("Aucune cible relevée.", XlsxStyle.Muted);
+                sheet.BeginRow().String(Lang.T("Aucune cible relevée.", "No target found."), XlsxStyle.Muted);
                 counter.Add();
             }
         }
@@ -83,13 +88,14 @@ public sealed partial class XlsxReportExporter
         // ── Wi-Fi ──
         var wifi = nearby?.Wifi;
         sheet.BeginRow(18).String("Wi-Fi", XlsxStyle.Bold);
-        if (wifi is not null) sheet.String(CaptureText(ctx, wifi.CapturedAt, "analyse"), XlsxStyle.Muted);
+        if (wifi is not null) sheet.String(CaptureText(ctx, wifi.CapturedAt, Lang.T("analyse", "analyzed")), XlsxStyle.Muted);
         counter.Add();
         if (wifi is null)
         {
             sheet.BeginRow().String(nearby is null
-                ? "Analyse Wi-Fi non fournie avec cet export."
-                : "Analyse Wi-Fi indisponible" + (string.IsNullOrWhiteSpace(nearby.WifiNote) ? "." : $" : {nearby.WifiNote}"),
+                ? Lang.T("Analyse Wi-Fi non fournie avec cet export.", "Wi-Fi analysis not provided with this export.")
+                : Lang.T("Analyse Wi-Fi indisponible",
+                    "Wi-Fi analysis unavailable") + (string.IsNullOrWhiteSpace(nearby.WifiNote) ? "." : Lang.T(" : ", ": ") + nearby.WifiNote),
                 XlsxStyle.Muted);
             counter.Add();
             return;
@@ -102,8 +108,9 @@ public sealed partial class XlsxReportExporter
             counter.Add(2);
         }
 
-        sheet.BeginRow().String("Réseau connecté")
-             .String(wifi.Connection is { } c ? NearbyText.Connection(c) : "Aucun réseau Wi-Fi connecté.");
+        sheet.BeginRow().String(Lang.T("Réseau connecté", "Connected network"))
+             .String(wifi.Connection is { } c ? NearbyText.Connection(c) : Lang.T("Aucun réseau Wi-Fi connecté.",
+                 "No Wi-Fi network connected."));
         counter.Add();
         if (wifi.Availability != WifiAvailability.Available) return;
 
@@ -115,7 +122,8 @@ public sealed partial class XlsxReportExporter
         {
             var e = n.Elements;
             sheet.BeginRow()
-                 .String(n.IsHidden ? "(réseau masqué)" : n.Ssid, n.IsHidden ? XlsxStyle.Muted : n.IsConnected ? XlsxStyle.Bold : XlsxStyle.Default)
+                 .String(n.IsHidden ? Lang.T("(réseau masqué)",
+                     "(hidden network)") : n.Ssid, n.IsHidden ? XlsxStyle.Muted : n.IsConnected ? XlsxStyle.Bold : XlsxStyle.Default)
                  .String(NearbyText.Mac(n.Bssid))
                  .String(NearbyText.Vendor(n.Vendor))
                  .String(NearbyText.Model(e.Wps))
@@ -126,23 +134,24 @@ public sealed partial class XlsxReportExporter
                  .Number(e.ChannelWidthMhz > 0 ? e.ChannelWidthMhz : null)
                  .Number(n.RssiDbm, SignalStyle(n.Quality))
                  .Number(e.MaxRateMbps is { } r && r > 0 ? r : null, XlsxStyle.Decimal1)
-                 .String(n.IsConnected ? "oui" : null, XlsxStyle.Bold);
+                 .String(n.IsConnected ? Lang.T("oui", "yes") : null, XlsxStyle.Bold);
             counter.Add();
         }
 
         if (wifi.Networks.Count == 0)
         {
-            sheet.BeginRow().String("Aucun point d'accès vu.", XlsxStyle.Muted);
+            sheet.BeginRow().String(Lang.T("Aucun point d'accès vu.", "No access point seen."), XlsxStyle.Muted);
             counter.Add();
         }
 
         // ── Occupation des canaux ──
         sheet.SkipRows(1);
-        sheet.BeginRow(18).String("Occupation des canaux", XlsxStyle.Bold)
-             .String("points d'accès dont la bande chevauche chaque canal de 20 MHz (6 GHz exclu)", XlsxStyle.Muted);
-        sheet.BeginRow().String("Synthèse").String(WifiChannelAnalyzer.Summarize(wifi.Networks, wifi.Channels));
-        sheet.BeginRow(30).String("Bande", XlsxStyle.Header).String("Canal", XlsxStyle.Header)
-             .String("Points d'accès qui se chevauchent", XlsxStyle.Header).String("Canal du réseau connecté", XlsxStyle.Header);
+        sheet.BeginRow(18).String(Lang.T("Occupation des canaux", "Channel usage"), XlsxStyle.Bold)
+             .String(Lang.T("points d'accès dont la bande chevauche chaque canal de 20 MHz (6 GHz exclu)",
+                 "access points whose band overlaps each 20 MHz channel (6 GHz excluded)"), XlsxStyle.Muted);
+        sheet.BeginRow().String(Lang.T("Synthèse", "Summary")).String(WifiChannelAnalyzer.Summarize(wifi.Networks, wifi.Channels));
+        sheet.BeginRow(30).String(Lang.T("Bande", "Band"), XlsxStyle.Header).String(Lang.T("Canal", "Channel"), XlsxStyle.Header)
+             .String(Lang.T("Points d'accès qui se chevauchent", "Overlapping access points"), XlsxStyle.Header).String(Lang.T("Canal du réseau connecté", "Channel of the connected network"), XlsxStyle.Header);
         counter.Add(4);
         foreach (var ch in wifi.Channels.OrderBy(c => c.Band).ThenBy(c => c.Channel))
         {
@@ -150,7 +159,7 @@ public sealed partial class XlsxReportExporter
                  .String(WifiChannelAnalyzer.BandName(ch.Band))
                  .Number(ch.Channel)
                  .Number(ch.OverlappingCount, ch.OverlappingCount >= 3 ? XlsxStyle.BadText : ch.OverlappingCount == 2 ? XlsxStyle.MediumText : XlsxStyle.Default)
-                 .String(ch.IsConnectedChannel ? "oui" : null, XlsxStyle.Bold);
+                 .String(ch.IsConnectedChannel ? Lang.T("oui", "yes") : null, XlsxStyle.Bold);
             counter.Add();
         }
     }
@@ -162,8 +171,9 @@ public sealed partial class XlsxReportExporter
         var start = ctx.Source.Info.StartedAt;
         var end = start.AddMilliseconds(ctx.Source.CapturedOffsetMs);
         var during = at >= start && at <= end - TimeSpan.FromSeconds(2);
-        var day = local.Date == ctx.At(0).Date ? "" : local.ToString("dd/MM/yyyy ", ReportFormat.Culture);
-        return $"{what} à {day}{ReportFormat.Clock(local)} ({(during ? "pendant le test" : "au moment de l'export")})";
+        var day = local.Date == ctx.At(0).Date ? "" : local.ToString(ReportFormat.DatePattern + " ", ReportFormat.Culture);
+        return Lang.T($"{what} à {day}{ReportFormat.Clock(local)} ({(during ? "pendant le test" : "au moment de l'export")})",
+            $"{what} at {day}{ReportFormat.Clock(local)} ({(during ? "during the test" : "at export time")})");
     }
 
     private static XlsxStyle SignalStyle(WifiSignalQuality q) => q switch

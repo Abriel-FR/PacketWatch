@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.App.Controls;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.ViewModels;
@@ -68,8 +69,9 @@ public sealed partial class ExportViewModel : ObservableObject
         var info = source.Info;
         var start = info.StartedAt.ToLocalTime();
         _startClock = start.TimeOfDay;
-        Title = tabTitle is null ? TitleFor(info) : $"Exporter : {tabTitle}";
-        Subtitle = $"{info.Destination} · {RouteText(info)} · démarré le {start.ToString("dd/MM/yyyy", DisplayFormat.Culture)} à "
+        Title = tabTitle is null ? TitleFor(info) : Lang.T($"Exporter : {tabTitle}", $"Export: {tabTitle}");
+        Subtitle = Lang.T($"{info.Destination} · {RouteText(info)} · démarré le {start.ToString(ReportFormat.DatePattern, DisplayFormat.Culture)} à ",
+            $"{info.Destination} · {RouteText(info)} · started on {start.ToString(ReportFormat.DatePattern, DisplayFormat.Culture)} at ")
                    + $"{start.ToString("HH:mm:ss", DisplayFormat.Culture)} · {SignalGridText.Duration(source.CapturedOffsetMs)}";
         Columns = TestColumns;
 
@@ -108,10 +110,11 @@ public sealed partial class ExportViewModel : ObservableObject
         var info = source.Info;
         var start = info.StartedAt.ToLocalTime();
         _startClock = start.TimeOfDay;
-        Title = tabTitle is null ? TitleFor(info) : $"Exporter : {tabTitle}";
+        Title = tabTitle is null ? TitleFor(info) : Lang.T($"Exporter : {tabTitle}", $"Export: {tabTitle}");
         var lanes = source.Snapshot.Lanes.Count;
-        Subtitle = $"{info.Destination} · multi-cibles · {RouteText(info)} · {(lanes == 1 ? "1 cible" : $"{lanes} cibles")} · démarré le "
-                   + $"{start.ToString("dd/MM/yyyy", DisplayFormat.Culture)} à {start.ToString("HH:mm:ss", DisplayFormat.Culture)} · "
+        Subtitle = Lang.T($"{info.Destination} · multi-cibles · {RouteText(info)} · {(lanes == 1 ? "1 cible" : $"{lanes} cibles")} · démarré le ",
+            $"{info.Destination} · multi-target · {RouteText(info)} · {(lanes == 1 ? "1 target" : $"{lanes} targets")} · started on ")
+                   + $"{start.ToString(ReportFormat.DatePattern, DisplayFormat.Culture)} {Lang.T("à", "at")} {start.ToString("HH:mm:ss", DisplayFormat.Culture)} · "
                    + SignalGridText.Duration(source.CapturedOffsetMs);
         Columns = MultiColumns;
         IncludeSummary = false;
@@ -128,11 +131,12 @@ public sealed partial class ExportViewModel : ObservableObject
     internal static string TitleFor(SessionInfo info)
     {
         var destination = string.IsNullOrWhiteSpace(info.Destination) ? info.TargetAddress.ToString() : info.Destination.Trim();
-        return $"Exporter : {destination} · {info.SourceInterface?.Name ?? TestTabViewModel.AutomaticName}";
+        return Lang.T($"Exporter : {destination} · {info.SourceInterface?.Name ?? TestTabViewModel.AutomaticName}",
+            $"Export: {destination} · {info.SourceInterface?.Name ?? TestTabViewModel.AutomaticName}");
     }
 
     private static string RouteText(SessionInfo info) =>
-        info.Route is { } r ? $"{r.SourceAddress} via {DisplayFormat.InterfaceLabel(r)}" : "réseau indisponible";
+        info.Route is { } r ? $"{r.SourceAddress} via {DisplayFormat.InterfaceLabel(r)}" : Lang.T("réseau indisponible", "network unavailable");
 
     private SessionInfo Info => _multiSource?.Info ?? _source.Info;
 
@@ -170,21 +174,27 @@ public sealed partial class ExportViewModel : ObservableObject
     public bool ShowSheets => !ShowPreview;
 
     /// <summary>En-tête de la liste : « Onglets du rapport » ou « Contenu du fichier ».</summary>
-    public string SheetsHeader => IsExcel ? "Onglets du rapport" : "Contenu du fichier";
+    public string SheetsHeader => IsExcel ? Lang.T("Onglets du rapport", "Report sheets") : Lang.T("Contenu du fichier", "File content");
 
     /// <summary>Description de la carte « Rapport Excel ».</summary>
     public string ExcelCardText => IsMulti
-        ? "Récap et verdict, couloirs colorés en blocs de 60 tours, poste · données brutes en option"
-        : "Récap et grille colorée, chemin réseau et analyse, réseaux à proximité, poste · données brutes en option";
+        ? Lang.T("Récap et verdict, couloirs colorés en blocs de 60 tours, poste · données brutes en option",
+            "Summary and verdict, colored lanes in blocks of 60 rounds, computer · optional raw data")
+        : Lang.T("Récap et grille colorée, chemin réseau et analyse, réseaux à proximité, poste · données brutes en option",
+            "Summary and colored grid, network path and analysis, nearby networks, computer · optional raw data");
 
     /// <summary>Description de la carte « CSV ».</summary>
     public string CsvCardText => IsMulti
-        ? "une ligne par tour et par cible, puis les événements · pour Excel, Python, Power BI, Grafana"
-        : "une ligne par mesure ou événement · pour Excel, Python, Power BI, Grafana · résumé .txt en option";
+        ? Lang.T("une ligne par tour et par cible, puis les événements · pour Excel, Python, Power BI, Grafana",
+            "one row per round and per target, then the events · for Excel, Python, Power BI, Grafana")
+        : Lang.T("une ligne par mesure ou événement · pour Excel, Python, Power BI, Grafana · résumé .txt en option",
+            "one row per measurement or event · for Excel, Python, Power BI, Grafana · optional .txt summary");
 
     /// <summary>Multi-cibles : contenu fixe rappelé à la place des cases du test.</summary>
-    public string MultiContentText => "tous les couloirs (une ligne par tour et par cible) et tous les événements : pauses, "
-                                      + "réseau, route, ajouts et retraits de cibles, poste";
+    public string MultiContentText => Lang.T("tous les couloirs (une ligne par tour et par cible) et tous les événements : pauses, ",
+        "all lanes (one row per round and per target) and all events: pauses, ")
+                                      + Lang.T("réseau, route, ajouts et retraits de cibles, poste",
+                                          "network, route, targets added and removed, computer");
 
     /// <summary>Format choisi (relu par la fenêtre principale à la fermeture : mémorisé pendant la session).</summary>
     public ExportFileFormat FileFormat => IsExcel ? ExportFileFormat.Excel : ExportFileFormat.Csv;
@@ -273,36 +283,37 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>Colonnes décrites sous la liste (CSV, ou Excel avec « Données ») : celles du test ou du multi-cibles.</summary>
     public IReadOnlyList<ColumnHelp> Columns { get; }
 
-    private static readonly IReadOnlyList<ColumnHelp> MultiColumns =
+    private static IReadOnlyList<ColumnHelp> MultiColumns =>
     [
-        new("horodatage", "heure locale, à la ms"),
-        new("decalage_ms", "depuis le démarrage"),
+        new("horodatage", Lang.T("heure locale, à la ms", "local time, to the ms")),
+        new("decalage_ms", Lang.T("depuis le démarrage", "since the start")),
         new("type", "ping · evenement"),
-        new("tour", "n° du tour commun"),
-        new(ExportNames.TargetColumn, "couloir (Passerelle, Internet…)"),
-        new("ip", "adresse sondée"),
-        new("rtt_ms", "latence, vide si échec"),
-        new("categorie", "bon · moyen · mauvais · perdu"),
-        new("statut", "ok · timeout · injoignable…"),
-        new("evenement", "libellé, pour type = evenement"),
-        new(ExportNames.OriginColumn, "test · poste · coupure"),
+        new("tour", Lang.T("n° du tour commun", "number of the shared round")),
+        new(ExportNames.TargetColumn, Lang.T("couloir (Passerelle, Internet…)", "lane (Gateway, Internet…)")),
+        new("ip", Lang.T("adresse sondée", "address pinged")),
+        new("rtt_ms", Lang.T("latence, vide si échec", "latency, empty if failed")),
+        new("categorie", Lang.T("bon · moyen · mauvais · perdu", "bon (good) · moyen (fair) · mauvais (poor) · perdu (lost)")),
+        new("statut", Lang.T("ok · timeout · injoignable…", "ok · timeout · injoignable (unreachable)…")),
+        new("evenement", Lang.T("libellé, pour type = evenement", "label, for type = evenement")),
+        new(ExportNames.OriginColumn, Lang.T("test · poste · coupure", "test · poste (computer) · coupure (outage)")),
     ];
 
-    private static readonly IReadOnlyList<ColumnHelp> TestColumns =
+    private static IReadOnlyList<ColumnHelp> TestColumns =>
     [
-        new("horodatage", "heure locale, à la ms"),
-        new("decalage_ms", "depuis le démarrage"),
-        new("type", "ping · saut · evenement"),
-        new("saut", "n° du saut (vide pour ping)"),
-        new("ip", "cible ou équipement"),
-        new("nom", "nom DNS inverse"),
-        new("sequence", "n° d'envoi (tour pour un saut)"),
-        new("statut", "ok · timeout · injoignable · muet…"),
-        new("rtt_ms", "latence, vide si échec"),
-        new("categorie", "bon · moyen · mauvais · perdu"),
-        new("profil", "LAN ou Internet"),
-        new("evenement", "libellé, pour type = evenement"),
-        new(ExportNames.OriginColumn, "test · chemin · poste · coupure"),
+        new("horodatage", Lang.T("heure locale, à la ms", "local time, to the ms")),
+        new("decalage_ms", Lang.T("depuis le démarrage", "since the start")),
+        new("type", Lang.T("ping · saut · evenement", "ping · saut (hop) · evenement (event)")),
+        new("saut", Lang.T("n° du saut (vide pour ping)", "hop number (empty for ping)")),
+        new("ip", Lang.T("cible ou équipement", "target or device")),
+        new("nom", Lang.T("nom DNS inverse", "reverse DNS name")),
+        new("sequence", Lang.T("n° d'envoi (tour pour un saut)", "send number (round for a hop)")),
+        new("statut", Lang.T("ok · timeout · injoignable · muet…", "ok · timeout · injoignable (unreachable) · muet (silent)…")),
+        new("rtt_ms", Lang.T("latence, vide si échec", "latency, empty if failed")),
+        new("categorie", Lang.T("bon · moyen · mauvais · perdu", "bon (good) · moyen (fair) · mauvais (poor) · perdu (lost)")),
+        new("profil", Lang.T("LAN ou Internet", "LAN or Internet")),
+        new("evenement", Lang.T("libellé, pour type = evenement", "label, for type = evenement")),
+        new(ExportNames.OriginColumn, Lang.T("test · chemin · poste · coupure",
+            "test · chemin (path) · poste (computer) · coupure (outage)")),
     ];
 
     partial void OnIsExcelChanged(bool value)
@@ -396,9 +407,11 @@ public sealed partial class ExportViewModel : ObservableObject
         var hops = _source.Path?.Hops.Count ?? 0;
         PingsCountText = Measures(_estimate.PingRows);
         PathCountText = IsPathAvailable
-            ? $"{(hops == 1 ? "1 saut" : $"{hops} sauts")} · {Measures(_estimate.HopRows)} · une ligne par saut et par seconde"
-            : "relevé désactivé pour ce lancement (--no-path)";
-        EventsCountText = $"pause et reprise, changement d'interface ou de chemin, perte du réseau · {DisplayFormat.Count(_estimate.EventRows)}";
+            ? Lang.T($"{(hops == 1 ? "1 saut" : $"{hops} sauts")} · {Measures(_estimate.HopRows)} · une ligne par saut et par seconde",
+                $"{(hops == 1 ? "1 hop" : $"{hops} hops")} · {Measures(_estimate.HopRows)} · one row per hop and per second")
+            : Lang.T("relevé désactivé pour ce lancement (--no-path)", "readings disabled for this launch (--no-path)");
+        EventsCountText = Lang.T($"pause et reprise, changement d'interface ou de chemin, perte du réseau · {DisplayFormat.Count(_estimate.EventRows)}",
+            $"pause and resume, interface or path change, network loss · {DisplayFormat.Count(_estimate.EventRows)}");
 
         if (IsCsv) UpdateCsv();
         else UpdateExcel();
@@ -413,18 +426,22 @@ public sealed partial class ExportViewModel : ObservableObject
         ExceedsLimit = single.ExceedsExcelLimit;
         ShowSplitOption = true;
         var splitCount = ExceedsLimit ? _exporter.Estimate(_source, _options with { SplitFiles = true }).FileCount : 1;
-        SplitText = $"Découper en {splitCount} fichiers numérotés (_1.csv, _2.csv…)";
-        LimitText = "Plus de 1 048 576 lignes : Excel n'affichera pas tout le fichier. Réduisez la période ou découpez en plusieurs fichiers.";
+        SplitText = Lang.T($"Découper en {splitCount} fichiers numérotés (_1.csv, _2.csv…)",
+            $"Split into {splitCount} numbered files (_1.csv, _2.csv…)");
+        LimitText = Lang.T("Plus de 1 048 576 lignes : Excel n'affichera pas tout le fichier. Réduisez la période ou découpez en plusieurs fichiers.",
+            "More than 1,048,576 rows: Excel will not show the whole file. Shorten the period or split it into several files.");
 
         var name = _exporter.SuggestFileName(_source.Info);
         FileNameText = _estimate.FileCount > 1
             ? $"{System.IO.Path.GetFileNameWithoutExtension(name)}_1.csv … _{_estimate.FileCount}.csv"
             : name;
         EstimateText = _estimate.TotalRows == 0
-            ? "Aucune ligne à exporter avec ce contenu et cette période"
-            : $"{DisplayFormat.Count(_estimate.TotalRows)} lignes · environ {Size(_estimate.EstimatedBytes)}"
-              + (_estimate.FileCount > 1 ? $" · {_estimate.FileCount} fichiers" : "")
-              + (IncludeSummary ? " · + résumé .txt du même nom" : "");
+            ? Lang.T("Aucune ligne à exporter avec ce contenu et cette période",
+                "No row to export with this content and this period")
+            : Lang.T($"{DisplayFormat.Count(_estimate.TotalRows)} lignes · environ {Size(_estimate.EstimatedBytes)}",
+                $"{DisplayFormat.Count(_estimate.TotalRows)} rows · about {Size(_estimate.EstimatedBytes)}")
+              + (_estimate.FileCount > 1 ? Lang.T($" · {_estimate.FileCount} fichiers", $" · {_estimate.FileCount} files") : "")
+              + (IncludeSummary ? Lang.T(" · + résumé .txt du même nom", " · + .txt summary with the same name") : "");
     }
 
     private void UpdateExcel()
@@ -433,31 +450,39 @@ public sealed partial class ExportViewModel : ObservableObject
         var e = _reportEstimate;
         ShowSplitOption = false;
         ExceedsLimit = _options.IncludeRawData && e.DataRows > _report.DataRowLimit;
-        LimitText = $"L'onglet « Données » dépasserait la limite d'Excel ({DisplayFormat.Count(_report.DataRowLimit + 1L)} lignes) : "
-                    + $"{DisplayFormat.Count(e.DataRows)} lignes. Réduisez la période ou décochez « Données brutes ».";
+        LimitText = Lang.T($"L'onglet « Données » dépasserait la limite d'Excel ({DisplayFormat.Count(_report.DataRowLimit + 1L)} lignes) : ",
+            $"The “Data” sheet would exceed the Excel limit ({DisplayFormat.Count(_report.DataRowLimit + 1L)} rows): ")
+                    + Lang.T($"{DisplayFormat.Count(e.DataRows)} lignes. Réduisez la période ou décochez « Données brutes ».",
+                        $"{DisplayFormat.Count(e.DataRows)} rows. Shorten the period or clear “Raw data”.");
         RawDataText = _options.IncludeRawData
-            ? $"onglet « Données » : {Lines(e.DataRows)}, mêmes colonnes que le CSV · filtre sur « type » et « saut »"
-            : "onglet « Données » : une ligne par ping, saut et événement (mêmes colonnes que le CSV)";
+            ? Lang.T($"onglet « Données » : {Lines(e.DataRows)}, mêmes colonnes que le CSV · filtre sur « type » et « saut »",
+                $"“Data” sheet: {Lines(e.DataRows)}, same columns as the CSV · filter on “type” and “saut” (hop)")
+            : Lang.T("onglet « Données » : une ligne par ping, saut et événement (mêmes colonnes que le CSV)",
+                "“Data” sheet: one row per ping, hop and event (same columns as the CSV)");
 
         FileNameText = _report.SuggestFileName(_source.Info);
         EstimateText = e.GridRows == 0
-            ? "Aucun ping ni événement dans cette période"
-            : $"{Lines(e.GridRows)} de grille · {Count(e.EventRows, "événement", "événements")} · {Count(e.HopRows, "saut", "sauts")}"
-              + (_options.IncludeRawData ? $" · Données : {Lines(e.DataRows)}" : "")
-              + $" · environ {Size(e.EstimatedBytes)}";
+            ? Lang.T("Aucun ping ni événement dans cette période", "No ping or event in this period")
+            : Lang.T($"{Lines(e.GridRows)} de grille · {Count(e.EventRows, "événement", "événements")} · {Count(e.HopRows, "saut", "sauts")}",
+                $"{Lines(e.GridRows)} in the grid · {Count(e.EventRows, "event", "events")} · {Count(e.HopRows, "hop", "hops")}")
+              + (_options.IncludeRawData ? Lang.T($" · Données : {Lines(e.DataRows)}", $" · Data: {Lines(e.DataRows)}") : "")
+              + Lang.T($" · environ {Size(e.EstimatedBytes)}", $" · about {Size(e.EstimatedBytes)}");
 
         ReportSheets =
         [
             new(XlsxReportExporter.RecapSheet,
-                $"en-tête, mesures, indicateur · {Count(e.EventRows, "événement", "événements")} · grille de {Lines(e.GridRows)} (60 pings par ligne)"),
+                Lang.T($"en-tête, mesures, indicateur · {Count(e.EventRows, "événement", "événements")} · grille de {Lines(e.GridRows)} (60 pings par ligne)",
+                    $"header, measurements, indicator · {Count(e.EventRows, "event", "events")} · grid of {Lines(e.GridRows)} (60 pings per row)")),
             new(XlsxReportExporter.PathSheet,
-                !IsPathAvailable ? "relevé désactivé pour ce lancement (--no-path)"
-                : e.HopRows == 0 ? "aucun saut relevé"
-                : $"{Count(e.HopRows, "saut", "sauts")} · statistiques, analyse, changements de chemin"),
+                !IsPathAvailable ? Lang.T("relevé désactivé pour ce lancement (--no-path)",
+                    "readings disabled for this launch (--no-path)")
+                : e.HopRows == 0 ? Lang.T("aucun saut relevé", "no hop found")
+                : Lang.T($"{Count(e.HopRows, "saut", "sauts")} · statistiques, analyse, changements de chemin",
+                    $"{Count(e.HopRows, "hop", "hops")} · statistics, analysis, path changes")),
             new(XlsxReportExporter.NearbySheet, NearbyPlanText()),
             HostLine(_source.Host, _options),
             new(XlsxReportExporter.DataSheet,
-                _options.IncludeRawData ? $"{Lines(e.DataRows)} · mêmes colonnes que le CSV" : "non inclus · cocher « Données brutes »",
+                _options.IncludeRawData ? Lang.T($"{Lines(e.DataRows)} · mêmes colonnes que le CSV", $"{Lines(e.DataRows)} · same columns as the CSV") : Lang.T("non inclus · cocher « Données brutes »", "not included · check “Raw data”"),
                 _options.IncludeRawData),
         ];
     }
@@ -481,52 +506,62 @@ public sealed partial class ExportViewModel : ObservableObject
         var limit = _multiReport!.DataRowLimit;
         FileNameText = _multiReport.SuggestFileName(source.Info, FileFormat);
         var lanes = source.Snapshot.Lanes.Count;
-        var lanesText = lanes == 1 ? "1 cible" : $"{lanes} cibles";
+        var lanesText = lanes == 1 ? Lang.T("1 cible", "1 target") : Lang.T($"{lanes} cibles", $"{lanes} targets");
         if (IsCsv)
         {
             ShowSplitOption = true;
             var single = _options.SplitFiles ? SafeMultiEstimate(_options with { SplitFiles = false }) : e;
             ExceedsLimit = single.DataRows > limit;
             var files = ExceedsLimit ? Math.Max(2, SafeMultiEstimate(_options with { SplitFiles = true }).TotalRows - single.DataRows) : 1;
-            SplitText = $"Découper en {files} fichiers numérotés (_1.csv, _2.csv…)";
-            LimitText = "Plus de 1 048 576 lignes : Excel n'affichera pas tout le fichier. Réduisez la période ou découpez en plusieurs fichiers.";
+            SplitText = Lang.T($"Découper en {files} fichiers numérotés (_1.csv, _2.csv…)",
+                $"Split into {files} numbered files (_1.csv, _2.csv…)");
+            LimitText = Lang.T("Plus de 1 048 576 lignes : Excel n'affichera pas tout le fichier. Réduisez la période ou découpez en plusieurs fichiers.",
+                "More than 1,048,576 rows: Excel will not show the whole file. Shorten the period or split it into several files.");
             var fileCount = _options.SplitFiles && ExceedsLimit ? files : 1;
             if (fileCount > 1) FileNameText = $"{System.IO.Path.GetFileNameWithoutExtension(FileNameText)}_1.csv … _{fileCount}.csv";
             EstimateText = e.DataRows == 0
-                ? "Aucun tour ni événement dans cette période"
-                : $"{Lines(e.DataRows)} · {lanesText} · environ {Size(e.EstimatedBytes)}" + (fileCount > 1 ? $" · {fileCount} fichiers" : "");
+                ? Lang.T("Aucun tour ni événement dans cette période", "No round or event in this period")
+                : Lang.T($"{Lines(e.DataRows)} · {lanesText} · environ {Size(e.EstimatedBytes)}", $"{Lines(e.DataRows)} · {lanesText} · about {Size(e.EstimatedBytes)}") + (fileCount > 1 ? Lang.T($" · {fileCount} fichiers", $" · {fileCount} files") : "");
             ReportSheets =
             [
-                new("Fichier CSV", e.DataRows == 0 ? "aucune ligne"
-                    : $"{Lines(e.DataRows)} · une ligne par tour et par cible ({lanesText}), puis les événements · "
-                      + (IsInternational ? "séparateur « , », dates ISO 8601" : "séparateur « ; », dates jj/mm/aaaa")),
+                new(Lang.T("Fichier CSV", "CSV file"), e.DataRows == 0 ? Lang.T("aucune ligne", "no row")
+                    : Lang.T($"{Lines(e.DataRows)} · une ligne par tour et par cible ({lanesText}), puis les événements · ",
+                        $"{Lines(e.DataRows)} · one row per round and per target ({lanesText}), then the events · ")
+                      + (IsInternational ? Lang.T("séparateur « , », dates ISO 8601", "“,” separator, ISO 8601 dates") : Lang.T("séparateur « ; », dates jj/mm/aaaa", "“;” separator, dd/mm/yyyy dates"))),
             ];
             return;
         }
 
         ShowSplitOption = false;
         ExceedsLimit = _options.IncludeRawData && e.DataRows > limit;
-        LimitText = $"L'onglet « Données » dépasserait la limite d'Excel ({DisplayFormat.Count(limit + 1L)} lignes) : "
-                    + $"{DisplayFormat.Count(e.DataRows)} lignes. Réduisez la période ou décochez « Données brutes ».";
+        LimitText = Lang.T($"L'onglet « Données » dépasserait la limite d'Excel ({DisplayFormat.Count(limit + 1L)} lignes) : ",
+            $"The “Data” sheet would exceed the Excel limit ({DisplayFormat.Count(limit + 1L)} rows): ")
+                    + Lang.T($"{DisplayFormat.Count(e.DataRows)} lignes. Réduisez la période ou décochez « Données brutes ».",
+                        $"{DisplayFormat.Count(e.DataRows)} rows. Shorten the period or clear “Raw data”.");
         RawDataText = _options.IncludeRawData
-            ? $"onglet « Données » : {Lines(e.DataRows)}, une ligne par tour et par cible · mêmes colonnes que le CSV"
-            : "onglet « Données » : une ligne par tour et par cible, puis les événements (mêmes colonnes que le CSV)";
+            ? Lang.T($"onglet « Données » : {Lines(e.DataRows)}, une ligne par tour et par cible · mêmes colonnes que le CSV",
+                $"“Data” sheet: {Lines(e.DataRows)}, one row per round and per target · same columns as the CSV")
+            : Lang.T("onglet « Données » : une ligne par tour et par cible, puis les événements (mêmes colonnes que le CSV)",
+                "“Data” sheet: one row per round and per target, then the events (same columns as the CSV)");
         EstimateText = e.GridRows == 0 && e.EventRows == 0
-            ? "Aucun tour ni événement dans cette période"
-            : $"{Lines(e.GridRows)} de couloirs · {lanesText} · {Count(e.EventRows, "événement", "événements")}"
-              + (_options.IncludeRawData ? $" · Données : {Lines(e.DataRows)}" : "")
-              + $" · environ {Size(e.EstimatedBytes)}";
+            ? Lang.T("Aucun tour ni événement dans cette période", "No round or event in this period")
+            : Lang.T($"{Lines(e.GridRows)} de couloirs · {lanesText} · {Count(e.EventRows, "événement", "événements")}",
+                $"{Lines(e.GridRows)} in the lanes · {lanesText} · {Count(e.EventRows, "event", "events")}")
+              + (_options.IncludeRawData ? Lang.T($" · Données : {Lines(e.DataRows)}", $" · Data: {Lines(e.DataRows)}") : "")
+              + Lang.T($" · environ {Size(e.EstimatedBytes)}", $" · about {Size(e.EstimatedBytes)}");
         var blocks = source.Rounds <= 0 ? 0 : (source.Rounds + XlsxMultiReportExporter.BlockRounds - 1) / XlsxMultiReportExporter.BlockRounds;
         ReportSheets =
         [
             new(XlsxMultiReportExporter.RecapSheet,
-                $"diagnostic, verdict et chaîne · tableau des {lanesText} · {Count(e.EventRows, "événement", "événements")}"),
+                Lang.T($"diagnostic, verdict et chaîne · tableau des {lanesText} · {Count(e.EventRows, "événement", "événements")}",
+                    $"diagnostic, verdict and chain · table of the {lanesText} · {Count(e.EventRows, "event", "events")}")),
             new(XlsxMultiReportExporter.LanesSheet,
-                e.GridRows == 0 ? "aucun tour"
-                : $"{Lines(e.GridRows)} · blocs de {XlsxMultiReportExporter.BlockRounds} tours ({(blocks == 1 ? "1 bloc" : $"{DisplayFormat.Count(blocks)} blocs")} sur tout le diagnostic), une ligne par cible"),
+                e.GridRows == 0 ? Lang.T("aucun tour", "no round")
+                : Lang.T($"{Lines(e.GridRows)} · blocs de {XlsxMultiReportExporter.BlockRounds} tours ({(blocks == 1 ? "1 bloc" : $"{DisplayFormat.Count(blocks)} blocs")} sur tout le diagnostic), une ligne par cible",
+                    $"{Lines(e.GridRows)} · blocks of {XlsxMultiReportExporter.BlockRounds} rounds ({(blocks == 1 ? "1 block" : $"{DisplayFormat.Count(blocks)} blocks")} over the whole diagnostic), one row per target")),
             HostLine(source.Host, _options),
             new(XlsxMultiReportExporter.DataSheet,
-                _options.IncludeRawData ? $"{Lines(e.DataRows)} · mêmes colonnes que le CSV" : "non inclus · cocher « Données brutes »",
+                _options.IncludeRawData ? Lang.T($"{Lines(e.DataRows)} · mêmes colonnes que le CSV", $"{Lines(e.DataRows)} · same columns as the CSV") : Lang.T("non inclus · cocher « Données brutes »", "not included · check “Raw data”"),
                 _options.IncludeRawData),
         ];
     }
@@ -544,24 +579,27 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>Ligne « Poste » de la liste des onglets (lot 32) : relevé, « --no-host » ou « non fourni ».</summary>
     internal static ReportSheetLine HostLine(HostExportSnapshot? host, ExportOptions options)
     {
-        if (host is null) return new(ExportNames.HostSheet, "non fourni : relevé du poste indisponible pour cet onglet", false);
-        if (host.Disabled) return new(ExportNames.HostSheet, "relevé du poste désactivé (--no-host) : écrit en clair dans l'onglet");
-        if (!options.IncludeHost) return new(ExportNames.HostSheet, "non inclus", false);
+        if (host is null) return new(ExportNames.HostSheet, Lang.T("non fourni : relevé du poste indisponible pour cet onglet",
+            "not provided: computer readings are not available for this tab"), false);
+        if (host.Disabled) return new(ExportNames.HostSheet, Lang.T("relevé du poste désactivé (--no-host) : écrit en clair dans l'onglet",
+            "computer monitoring disabled (--no-host): stated in the sheet"));
+        if (!options.IncludeHost) return new(ExportNames.HostSheet, Lang.T("non inclus", "not included"), false);
         var events = host.Events.Count;
-        var cause = host.Correlation?.ProbableCause is not null ? " · cause probable" : "";
+        var cause = host.Correlation?.ProbableCause is not null ? Lang.T(" · cause probable", " · probable cause") : "";
         return new(ExportNames.HostSheet,
-            $"état au début et à l'export, compteurs de la carte · {Count(events, "événement", "événements")}{cause} · corrélation avec les pertes");
+            Lang.T($"état au début et à l'export, compteurs de la carte · {Count(events, "événement", "événements")}{cause} · corrélation avec les pertes",
+                $"status at the start and at export time, network card counters · {Count(events, "event", "events")}{cause} · correlation with losses"));
     }
 
     /// <summary>« cibles relevées à 08:20:11 (pendant le test) · Wi-Fi analysé au moment de l'export ».</summary>
     private string NearbyPlanText()
     {
-        if (_nearby is null) return "relevé non fourni avec cet export";
+        if (_nearby is null) return Lang.T("relevé non fourni avec cet export", "readings not provided with this export");
         var targets = _nearby.ReusableTargets(_source);
         var wifi = _nearby.ReusableWifi(_source);
-        var t = targets is null ? "cibles relevées au moment de l'export" : $"cibles relevées à {LocalClock(targets.CapturedAt)} (pendant le test)";
-        var w = wifi is null ? "Wi-Fi analysé au moment de l'export" : $"Wi-Fi analysé à {LocalClock(wifi.CapturedAt)} (pendant le test)";
-        var wait = targets is null || wifi is null ? " · quelques secondes au plus" : "";
+        var t = targets is null ? Lang.T("cibles relevées au moment de l'export", "targets read at export time") : Lang.T($"cibles relevées à {LocalClock(targets.CapturedAt)} (pendant le test)", $"targets read at {LocalClock(targets.CapturedAt)} (during the test)");
+        var w = wifi is null ? Lang.T("Wi-Fi analysé au moment de l'export", "Wi-Fi analyzed at export time") : Lang.T($"Wi-Fi analysé à {LocalClock(wifi.CapturedAt)} (pendant le test)", $"Wi-Fi analyzed at {LocalClock(wifi.CapturedAt)} (during the test)");
+        var wait = targets is null || wifi is null ? Lang.T(" · quelques secondes au plus", " · a few seconds at most") : "";
         return $"{t} · {w}{wait}";
     }
 
@@ -599,7 +637,7 @@ public sealed partial class ExportViewModel : ObservableObject
         error = null;
         if (!TryParseClock(FromText, out var a) || !TryParseClock(ToText, out var b))
         {
-            error = "Heures au format HH:mm:ss";
+            error = Lang.T("Heures au format HH:mm:ss", "Use the HH:mm:ss time format");
             return false;
         }
 
@@ -620,7 +658,7 @@ public sealed partial class ExportViewModel : ObservableObject
         t = Math.Clamp(t, 0, end + 1000);
         if (t <= f)
         {
-            error = "Période vide";
+            error = Lang.T("Période vide", "Empty period");
             return false;
         }
 
@@ -638,18 +676,18 @@ public sealed partial class ExportViewModel : ObservableObject
     private string Clock(int offsetMs) =>
         Info.StartedAt.ToLocalTime().AddMilliseconds(offsetMs).ToString("HH:mm:ss", DisplayFormat.Culture);
 
-    private static string Measures(long n) => n == 1 ? "1 mesure" : $"{DisplayFormat.Count(n)} mesures";
+    private static string Measures(long n) => n == 1 ? Lang.T("1 mesure", "1 measurement") : Lang.T($"{DisplayFormat.Count(n)} mesures", $"{DisplayFormat.Count(n)} measurements");
 
-    private static string Lines(long n) => n == 1 ? "1 ligne" : $"{DisplayFormat.Count(n)} lignes";
+    private static string Lines(long n) => n == 1 ? Lang.T("1 ligne", "1 row") : Lang.T($"{DisplayFormat.Count(n)} lignes", $"{DisplayFormat.Count(n)} rows");
 
     private static string Count(long n, string one, string many) => n == 1 ? $"1 {one}" : $"{DisplayFormat.Count(n)} {many}";
 
     internal static string Size(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} o",
-        < 1024 * 1024 => $"{Math.Max(1, bytes / 1024)} ko",
-        < 1024L * 1024 * 1024 => (bytes / (1024.0 * 1024)).ToString("0.0", DisplayFormat.Culture) + " Mo",
-        _ => (bytes / (1024.0 * 1024 * 1024)).ToString("0.00", DisplayFormat.Culture) + " Go",
+        < 1024 * 1024 => Lang.T($"{Math.Max(1, bytes / 1024)} ko", $"{Math.Max(1, bytes / 1024)} KB"),
+        < 1024L * 1024 * 1024 => (bytes / (1024.0 * 1024)).ToString("0.0", DisplayFormat.Culture) + Lang.T(" Mo", " MB"),
+        _ => (bytes / (1024.0 * 1024 * 1024)).ToString("0.00", DisplayFormat.Culture) + Lang.T(" Go", " GB"),
     };
 
     // ── Commandes ────────────────────────────────────────────────────────
@@ -730,7 +768,7 @@ public sealed partial class ExportViewModel : ObservableObject
             var percent = Math.Min(100, p.RowsWritten * 100 / p.TotalRows);
             IsProgressIndeterminate = false;
             ProgressValue = percent;
-            ProgressText = $"Export en cours… {percent} %";
+            ProgressText = Lang.T($"Export en cours… {percent} %", $"Exporting… {percent}%");
         });
 
         ExportResult result;
@@ -740,14 +778,14 @@ public sealed partial class ExportViewModel : ObservableObject
             if (nearbyTask is not null)
             {
                 IsProgressIndeterminate = true;
-                ProgressText = "Relevé des réseaux à proximité…";
+                ProgressText = Lang.T("Relevé des réseaux à proximité…", "Reading nearby networks…");
                 nearby = await nearbyTask;
                 source = source with { Nearby = nearby.Snapshot };
             }
 
             IsProgressIndeterminate = false;
             ProgressValue = 0;
-            ProgressText = "Export en cours…";
+            ProgressText = Lang.T("Export en cours…", "Exporting…");
             result = format == ExportFileFormat.Excel
                 ? await _report.ExportAsync(source, options, path, progress, token)
                 : await _exporter.ExportAsync(source, options, path, summary, progress, token);
@@ -775,7 +813,8 @@ public sealed partial class ExportViewModel : ObservableObject
             // avec le bandeau et la même proposition (réduire la période ou décocher « Données brutes »).
             _source = source with { Nearby = null };
             Update();
-            ExportMessage = "Export non effectué : le test a continué et l'onglet « Données » dépasse maintenant la limite d'Excel.";
+            ExportMessage = Lang.T("Export non effectué : le test a continué et l'onglet « Données » dépasse maintenant la limite d'Excel.",
+                "Export not done: the test kept running and the “Data” sheet now exceeds the Excel limit.");
             return;
         }
 
@@ -825,7 +864,7 @@ public sealed partial class ExportViewModel : ObservableObject
             var percent = Math.Min(100, p.RowsWritten * 100 / p.TotalRows);
             IsProgressIndeterminate = false;
             ProgressValue = percent;
-            ProgressText = $"Export en cours… {percent} %";
+            ProgressText = Lang.T($"Export en cours… {percent} %", $"Exporting… {percent}%");
         });
 
         ExportResult result;
@@ -833,7 +872,7 @@ public sealed partial class ExportViewModel : ObservableObject
         {
             IsProgressIndeterminate = false;
             ProgressValue = 0;
-            ProgressText = "Export en cours…";
+            ProgressText = Lang.T("Export en cours…", "Exporting…");
             result = await _multiReport.ExportAsync(source, options, path, progress, token);
         }
         catch (OperationCanceledException)
@@ -858,7 +897,8 @@ public sealed partial class ExportViewModel : ObservableObject
             // Le diagnostic a continué depuis l'ouverture : la fenêtre reste ouverte avec le bandeau recalculé.
             _multiSource = source;
             Update();
-            ExportMessage = "Export non effectué : le diagnostic a continué et l'onglet « Données » dépasse maintenant la limite d'Excel.";
+            ExportMessage = Lang.T("Export non effectué : le diagnostic a continué et l'onglet « Données » dépasse maintenant la limite d'Excel.",
+                "Export not done: the diagnostic kept running and the “Data” sheet now exceeds the Excel limit.");
             return;
         }
 
@@ -966,7 +1006,7 @@ public sealed partial class ExportViewModel : ObservableObject
         if (IsExporting)
         {
             _cts?.Cancel();
-            ProgressText = "Annulation…";
+            ProgressText = Lang.T("Annulation…", "Canceling…");
             return;
         }
 
@@ -978,7 +1018,7 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         if (!IsExporting) return false;
         _cts?.Cancel();
-        ProgressText = "Annulation…";
+        ProgressText = Lang.T("Annulation…", "Canceling…");
         return true;
     }
 

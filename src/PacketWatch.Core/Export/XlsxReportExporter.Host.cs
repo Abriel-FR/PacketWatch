@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using PacketWatch.Core.Export.Xlsx;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Routing;
 
 namespace PacketWatch.Core.Export;
@@ -12,13 +13,14 @@ internal sealed record HostSheetContext(HostExportSnapshot Host, TimeZoneInfo Zo
 public sealed partial class XlsxReportExporter
 {
     /// <summary>Texte de l'onglet « Poste » quand le relevé était désactivé.</summary>
-    public const string HostDisabledText = "Relevé du poste désactivé (--no-host)";
+    public static string HostDisabledText => Lang.T("Relevé du poste désactivé (--no-host)",
+        "Computer monitoring disabled (--no-host)");
 
     /// <summary>Colonnes du tableau des compteurs de la carte.</summary>
-    internal static readonly string[] CounterColumns = ["Compteur", "Début", "Fin", "Écart"];
+    internal static string[] CounterColumns => [Lang.T("Compteur", "Counter"), Lang.T("Début", "Start"), Lang.T("Fin", "End"), Lang.T("Écart", "Difference")];
 
     /// <summary>Colonnes de la liste des événements de l'onglet « Poste ».</summary>
-    internal static readonly string[] HostEventColumns = ["Heure", "Catégorie", "Événement", "Pertes"];
+    internal static string[] HostEventColumns => [Lang.T("Heure", "Time"), Lang.T("Catégorie", "Category"), Lang.T("Événement", "Event"), Lang.T("Pertes", "Losses")];
 
     private static XlsxSheetOptions HostSheetOptions() => new()
     {
@@ -41,41 +43,44 @@ public sealed partial class XlsxReportExporter
         var sheet = w.AddSheet(ExportNames.HostSheet, HostSheetOptions());
         var host = ctx.Host;
         var options = ctx.Options ?? new HostOptions();
-        sheet.BeginRow(22).String("PacketWatch — Relevé du poste", XlsxStyle.Title);
+        sheet.BeginRow(22).String(Lang.T("PacketWatch — Relevé du poste", "PacketWatch — Computer readings"), XlsxStyle.Title);
         counter.Add();
         if (host.Disabled)
         {
             sheet.SkipRows(1);
             sheet.BeginRow().String(HostDisabledText, XlsxStyle.Bold);
-            sheet.BeginRow().String("Aucun état, compteur ni événement du poste n'a été relevé pendant ce test.", XlsxStyle.Muted);
+            sheet.BeginRow().String(Lang.T("Aucun état, compteur ni événement du poste n'a été relevé pendant ce test.",
+                "No status, counter or event of this computer was recorded during this test."), XlsxStyle.Muted);
             counter.Add(3);
             return;
         }
 
-        sheet.BeginRow().String($"Carte relevée toutes les {Seconds(options.PollInterval)} · corrélation avec les pertes sur "
+        sheet.BeginRow().String(Lang.T($"Carte relevée toutes les {Seconds(options.PollInterval)} · corrélation avec les pertes sur ",
+            $"Network card read every {Seconds(options.PollInterval)} · correlation with losses over ")
                                 + $"{Seconds(options.CorrelationWindow)}", XlsxStyle.Muted);
         sheet.SkipRows(1);
         counter.Add(2);
 
         // ── État ──
-        HostSection(sheet, "État de la carte", counter);
-        sheet.BeginRow().String("", XlsxStyle.Header).String("Au début", XlsxStyle.Header).String("À l'export", XlsxStyle.Header);
+        HostSection(sheet, Lang.T("État de la carte", "Network card status"), counter);
+        sheet.BeginRow().String("", XlsxStyle.Header).String(Lang.T("Au début", "At the start"), XlsxStyle.Header).String(Lang.T("À l'export", "At export time"), XlsxStyle.Header);
         counter.Add();
         var a = host.AtStart;
         var b = host.AtExport;
-        StateRow(sheet, "Relevé à", a, b, s => Clock(ctx, s.CapturedAt), counter);
-        StateRow(sheet, "Carte", a, b, s => (s.InterfaceName ?? "carte absente") + " · " + MarkerLabels.KindName(s.Kind), counter);
-        StateRow(sheet, "Lien", a, b, s => s.IsUp ? "établi" + (HostText.Speed(s.SpeedBitsPerSecond) is { } sp ? " · " + sp : "") : "coupé",
+        StateRow(sheet, Lang.T("Relevé à", "Read at"), a, b, s => Clock(ctx, s.CapturedAt), counter);
+        StateRow(sheet, Lang.T("Carte", "Card"), a, b, s => (s.InterfaceName ?? Lang.T("carte absente", "card missing")) + " · " + MarkerLabels.KindName(s.Kind), counter);
+        StateRow(sheet, Lang.T("Lien", "Link"), a, b, s => s.IsUp ? Lang.T("établi", "up") + (HostText.Speed(s.SpeedBitsPerSecond) is { } sp ? " · " + sp : "") : Lang.T("coupé", "down"),
                  counter, s => s.IsUp ? XlsxStyle.Default : XlsxStyle.BadText);
-        StateRow(sheet, "Adresses", a, b, s => Join(s.Addresses), counter);
-        StateRow(sheet, "Passerelle", a, b, Gateway, counter);
+        StateRow(sheet, Lang.T("Adresses", "Addresses"), a, b, s => Join(s.Addresses), counter);
+        StateRow(sheet, Lang.T("Passerelle", "Gateway"), a, b, Gateway, counter);
         StateRow(sheet, "DNS", a, b, s => Join(s.DnsServers), counter);
-        StateRow(sheet, "DHCP", a, b, s => s.DhcpServer is { } d ? $"serveur {d}" : ReportFormat.None, counter);
-        StateRow(sheet, "VPN", a, b, s => s.VpnActive ? "actif" : "non", counter);
+        StateRow(sheet, "DHCP", a, b, s => s.DhcpServer is { } d ? Lang.T($"serveur {d}", $"server {d}") : ReportFormat.None, counter);
+        StateRow(sheet, "VPN", a, b, s => s.VpnActive ? Lang.T("actif", "active") : Lang.T("non", "no"), counter);
         StateRow(sheet, "Wi-Fi", a, b, Wifi, counter);
         if (a is null)
         {
-            sheet.BeginRow().SkipCells(1).String("État au début inconnu (premier relevé non disponible).", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T("État au début inconnu (premier relevé non disponible).",
+                "Status at the start unknown (first reading not available)."), XlsxStyle.Muted);
             counter.Add();
         }
 
@@ -83,7 +88,7 @@ public sealed partial class XlsxReportExporter
         counter.Add();
 
         // ── Compteurs ──
-        HostSection(sheet, "Compteurs de la carte", counter, "erreurs et rejets depuis le démarrage du système ; écart = pendant le test");
+        HostSection(sheet, Lang.T("Compteurs de la carte", "Network card counters"), counter, Lang.T("erreurs et rejets depuis le démarrage du système ; écart = pendant le test", "errors and discards since the system started; difference = during the test"));
         WriteCounters(sheet, a?.Counters, b?.Counters, counter);
         sheet.SkipRows(1);
         counter.Add();
@@ -91,13 +96,14 @@ public sealed partial class XlsxReportExporter
         // ── Événements ──
         var events = host.Events;
         var index = new HostEventIndex(host);
-        HostSection(sheet, "Événements du poste", counter, $"{events.Count} · pertes du test dans les {Seconds(options.CorrelationWindow)} qui suivent");
+        HostSection(sheet, Lang.T("Événements du poste", "Computer events"), counter, Lang.T($"{events.Count} · pertes du test dans les {Seconds(options.CorrelationWindow)} qui suivent", $"{events.Count} · test losses within the following {Seconds(options.CorrelationWindow)}"));
         sheet.BeginRow();
         foreach (var h in HostEventColumns) sheet.String(h, XlsxStyle.Header);
         counter.Add();
         if (events.Count == 0)
         {
-            sheet.BeginRow().SkipCells(1).String("Aucun événement du poste pendant le test.", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T("Aucun événement du poste pendant le test.",
+                "No computer event during the test."), XlsxStyle.Muted);
             counter.Add();
         }
 
@@ -111,7 +117,8 @@ public sealed partial class XlsxReportExporter
             }
             else
             {
-                sheet.String(e.Timestamp < ctx.StartedAt ? "— (avant le test)" : ReportFormat.None, XlsxStyle.Muted);
+                sheet.String(e.Timestamp < ctx.StartedAt ? Lang.T("— (avant le test)",
+                    "— (before the test)") : ReportFormat.None, XlsxStyle.Muted);
             }
 
             counter.Add();
@@ -119,7 +126,8 @@ public sealed partial class XlsxReportExporter
 
         if (events.Count > MaxListedEvents)
         {
-            sheet.BeginRow().SkipCells(1).String($"… et {events.Count - MaxListedEvents} autres événements.", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T($"… et {events.Count - MaxListedEvents} autres événements.",
+                $"… and {events.Count - MaxListedEvents} more events."), XlsxStyle.Muted);
             counter.Add();
         }
 
@@ -134,14 +142,15 @@ public sealed partial class XlsxReportExporter
     {
         (string Label, long? Start, long? End)[] rows =
         [
-            ("Reçus en erreur", start?.ReceivedErrors, end?.ReceivedErrors),
-            ("Reçus rejetés", start?.ReceivedDiscarded, end?.ReceivedDiscarded),
-            ("Envoyés en erreur", start?.SentErrors, end?.SentErrors),
-            ("Envoyés rejetés", start?.SentDiscarded, end?.SentDiscarded),
+            (Lang.T("Reçus en erreur", "Received with errors"), start?.ReceivedErrors, end?.ReceivedErrors),
+            (Lang.T("Reçus rejetés", "Received and discarded"), start?.ReceivedDiscarded, end?.ReceivedDiscarded),
+            (Lang.T("Envoyés en erreur", "Sent with errors"), start?.SentErrors, end?.SentErrors),
+            (Lang.T("Envoyés rejetés", "Sent and discarded"), start?.SentDiscarded, end?.SentDiscarded),
         ];
         if (rows.All(r => r.Start is null && r.End is null))
         {
-            sheet.BeginRow().SkipCells(1).String("Compteurs non disponibles sur cette carte.", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T("Compteurs non disponibles sur cette carte.",
+                "Counters not available on this network card."), XlsxStyle.Muted);
             counter.Add();
             return;
         }
@@ -177,32 +186,35 @@ public sealed partial class XlsxReportExporter
 
     private static void WriteCorrelation(XlsxSheet sheet, HostSheetContext ctx, HostOptions options, RowCounter counter)
     {
-        HostSection(sheet, "Corrélation avec les pertes", counter);
+        HostSection(sheet, Lang.T("Corrélation avec les pertes", "Correlation with losses"), counter);
         if (ctx.Host.Correlation is not { } c)
         {
-            sheet.BeginRow().SkipCells(1).String("Corrélation non calculée.", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T("Corrélation non calculée.", "Correlation not computed."), XlsxStyle.Muted);
             counter.Add();
             return;
         }
 
         var window = Seconds(options.CorrelationWindow);
-        sheet.BeginRow().String("Règle").String(
-            $"série de {options.MinLossSeries} pertes consécutives ou plus, liée si un événement du poste la précède de {window} au plus "
-            + $"(tolérance de détection {Seconds(options.DetectionTolerance)})", XlsxStyle.Muted);
-        sheet.BeginRow().String("Séries de pertes").Number(c.Series.Count, XlsxStyle.Integer);
-        sheet.BeginRow().String("Liées au poste").Number(c.LinkedCount, XlsxStyle.Integer)
+        sheet.BeginRow().String(Lang.T("Règle", "Rule")).String(
+            Lang.T($"série de {options.MinLossSeries} pertes consécutives ou plus, liée si un événement du poste la précède de {window} au plus ",
+                $"streak of {options.MinLossSeries} consecutive losses or more, linked if a computer event precedes it by {window} at most ")
+            + Lang.T($"(tolérance de détection {Seconds(options.DetectionTolerance)})",
+                $"(detection tolerance {Seconds(options.DetectionTolerance)})"), XlsxStyle.Muted);
+        sheet.BeginRow().String(Lang.T("Séries de pertes", "Loss series")).Number(c.Series.Count, XlsxStyle.Integer);
+        sheet.BeginRow().String(Lang.T("Liées au poste", "Linked to the computer")).Number(c.LinkedCount, XlsxStyle.Integer)
              .String(c.Series.Count == 0 ? "" : ReportFormat.Percent(c.LinkedPercent), XlsxStyle.Muted);
-        sheet.BeginRow().String("Bilan").String(HostText.CorrelationSummary(c, options) ?? "Aucune série de pertes.");
+        sheet.BeginRow().String(Lang.T("Bilan", "Result")).String(HostText.CorrelationSummary(c, options) ?? Lang.T("Aucune série de pertes.", "No loss series."));
         var cause = HostText.ProbableCause(c);
-        sheet.BeginRow().String("Cause probable").String(
-            cause ?? $"aucune (au moins {options.MinSeriesForCause} séries, dont {options.LinkedSeriesPercent.ToString("0.##", ReportFormat.Culture)} % liées)",
+        sheet.BeginRow().String(Lang.T("Cause probable", "Probable cause")).String(
+            cause ?? Lang.T($"aucune (au moins {options.MinSeriesForCause} séries, dont {options.LinkedSeriesPercent.ToString("0.##", ReportFormat.Culture)} % liées)",
+                $"none (at least {options.MinSeriesForCause} series, {options.LinkedSeriesPercent.ToString("0.##", ReportFormat.Culture)}% of them linked)"),
             cause is null ? XlsxStyle.Muted : XlsxStyle.BadText);
         counter.Add(5);
         if (c.Series.Count == 0) return;
 
         sheet.SkipRows(1);
-        sheet.BeginRow().String("Début de la série", XlsxStyle.Header).String("Pertes consécutives", XlsxStyle.Header)
-             .String("Événement lié", XlsxStyle.Header);
+        sheet.BeginRow().String(Lang.T("Début de la série", "Start of the series"), XlsxStyle.Header).String(Lang.T("Pertes consécutives", "Consecutive losses"), XlsxStyle.Header)
+             .String(Lang.T("Événement lié", "Linked event"), XlsxStyle.Header);
         counter.Add(2);
         for (var i = 0; i < c.Series.Count && i < MaxListedEvents; i++)
         {
@@ -214,7 +226,7 @@ public sealed partial class XlsxReportExporter
             }
             else
             {
-                sheet.String("aucun", XlsxStyle.Muted);
+                sheet.String(Lang.T("aucun", "none"), XlsxStyle.Muted);
             }
 
             counter.Add();
@@ -222,7 +234,8 @@ public sealed partial class XlsxReportExporter
 
         if (c.Series.Count > MaxListedEvents)
         {
-            sheet.BeginRow().SkipCells(1).String($"… et {c.Series.Count - MaxListedEvents} autres séries.", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T($"… et {c.Series.Count - MaxListedEvents} autres séries.",
+                $"… and {c.Series.Count - MaxListedEvents} more series."), XlsxStyle.Muted);
             counter.Add();
         }
     }
@@ -239,7 +252,7 @@ public sealed partial class XlsxReportExporter
         {
             if (s is null)
             {
-                sheet.String("inconnu", XlsxStyle.Muted);
+                sheet.String(Lang.T("inconnu", "unknown"), XlsxStyle.Muted);
                 return;
             }
 
@@ -261,11 +274,11 @@ public sealed partial class XlsxReportExporter
 
     private static string Wifi(HostSnapshot s)
     {
-        if (s.Kind != InterfaceKind.WiFi) return "— (carte non Wi-Fi)";
-        if (s.Wifi is not { } w) return "illisible";
+        if (s.Kind != InterfaceKind.WiFi) return Lang.T("— (carte non Wi-Fi)", "— (not a Wi-Fi card)");
+        if (s.Wifi is not { } w) return Lang.T("illisible", "unreadable");
         var parts = new List<string>(3) { HostText.Wifi(w) };
         if (w.RssiDbm is { } rssi) parts.Add(HostText.Dbm(rssi));
-        if (w.Channel is { } ch) parts.Add("canal " + ch.ToString(CultureInfo.InvariantCulture));
+        if (w.Channel is { } ch) parts.Add(Lang.T("canal ", "channel ") + ch.ToString(CultureInfo.InvariantCulture));
         return string.Join(" · ", parts);
     }
 

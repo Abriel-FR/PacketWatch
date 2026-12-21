@@ -7,6 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Export.Xlsx;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
@@ -396,6 +397,23 @@ public sealed class XlsxReportExporterTests : IDisposable
         });
         Assert.Equal(["+0 s", "+2 s", "+4 s", "+6 s", "+8 s", "+10 s"],
             s.RowCells(s.Row("Début de ligne")).Skip(1).Select(c => c.Value));
+    }
+
+    [Fact]
+    public async Task English_report_has_no_french_text_left()
+    {
+        using var _ = Lang.Scope(UiLanguage.English);
+        var (result, path) = await ExportAsync(Sample().Build());
+        Assert.True(result.Success, result.Detail);
+        using var reader = new XlsxTestReader(path);
+
+        Assert.Equal("Summary", reader.Sheets()[0].Name);
+        for (var i = 1; i <= reader.Sheets().Count; i++)
+        {
+            Assert.DoesNotMatch("[éèêëàâçùûôîÉÀÊ]| : | %", reader.Sheets()[i - 1].Name);
+            Assert.All(reader.Cells(i).Values.Where(c => c.Value is not null),
+                c => Assert.DoesNotMatch("[éèêëàâçùûôîÉÀÊ]| : | %", c.Value!));
+        }
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System.Net;
 using System.Runtime.CompilerServices;
 using System.Text;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
@@ -327,7 +328,8 @@ public sealed class CsvExporter : ICsvExporter
             var estimate = Estimate(source, options);
             if (estimate.TotalRows == 0)
             {
-                return new ExportResult(ExportError.NothingToExport, [], 0, "Aucune ligne dans la période ou le contenu choisis.");
+                return new ExportResult(ExportError.NothingToExport, [], 0, Lang.T("Aucune ligne dans la période ou le contenu choisis.",
+                    "No row in the chosen period or content."));
             }
 
             var fullPath = System.IO.Path.GetFullPath(csvPath);

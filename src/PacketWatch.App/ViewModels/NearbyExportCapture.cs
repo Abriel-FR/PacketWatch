@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Wifi;
 
@@ -145,8 +146,10 @@ public sealed class NearbyExportCapture
     internal static string? Note(NearbyCaptureOrigin origin, TimeSpan timeout) => origin switch
     {
         NearbyCaptureOrigin.TimedOut =>
-            $"délai de {timeout.TotalSeconds.ToString("0.#", DisplayFormat.Culture)} s dépassé au moment de l'export",
-        NearbyCaptureOrigin.Failed => "erreur au moment de l'export (détail dans le journal)",
+            Lang.T($"délai de {timeout.TotalSeconds.ToString("0.#", DisplayFormat.Culture)} s dépassé au moment de l'export",
+                $"the {timeout.TotalSeconds.ToString("0.#", DisplayFormat.Culture)} s limit was exceeded at export time"),
+        NearbyCaptureOrigin.Failed => Lang.T("erreur au moment de l'export (détail dans le journal)",
+            "error at export time (details in the log)"),
         _ => null,
     };
 
