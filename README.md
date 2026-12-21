@@ -84,9 +84,25 @@ Chaque événement apparaît en bleu dans la grille. Quand ils expliquent la plu
 </tr>
 </table>
 
+### Choisir le bon Wi-Fi
+
+L'onglet **Réseaux à proximité** montre les réseaux Wi-Fi autour de vous, les canaux qu'ils occupent et le plus libre de votre bande (Windows, avec une carte Wi-Fi).
+
+<img src="docs/images/wifi.png" alt="Wi-Fi à proximité : le canal 6 est partagé avec quatre autres réseaux, le canal 11 est presque libre" width="100%">
+
+| Autour de vous | Réglage de départ sur la box |
+| --- | --- |
+| Immeuble, beaucoup de voisins | 5 GHz (ou 6 GHz), canal le moins occupé, largeur 40 MHz ou 20 MHz |
+| Maison isolée | 5 GHz en 80 MHz près de la box, 2,4 GHz pour les pièces éloignées |
+| Pièce éloignée, objets connectés | 2,4 GHz, canal 1, 6 ou 11, largeur 20 MHz |
+| Visio ou jeu dans la pièce de la box | 5 GHz, canaux 36 à 48, ou 6 GHz |
+| Micro-ondes, nombreux appareils Bluetooth | 5 GHz |
+
+Le [guide utilisateur](docs/guide-utilisateur.html) explique la démarche pas à pas : regarder, choisir la bande, choisir le canal, puis vérifier avec un test avant / après.
+
 ### Et aussi
 
-- **Réseaux à proximité** : cibles à tester en un clic, réseaux Wi-Fi captés, canaux les plus occupés.
+- **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins).
 - **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
 - **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
 
