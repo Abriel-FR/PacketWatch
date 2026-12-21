@@ -1,6 +1,6 @@
 # Code signing policy
 
-**Status: application to SignPath Foundation in preparation. PacketWatch releases are not signed yet.**
+**Status: application to SignPath Foundation planned for later, once the project is better known. PacketWatch releases are not signed yet.**
 
 Once the application is accepted: free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 

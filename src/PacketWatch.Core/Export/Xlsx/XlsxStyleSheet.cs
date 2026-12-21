@@ -32,7 +32,7 @@ internal static class XlsxStyleSheet
         new(true, 11, XlsxColors.Ink),      // 4 symbole sur fond clair
         new(true, 11, XlsxColors.White),    // 5 symbole sur fond sombre
         new(true, 11, XlsxColors.Good),     // 6
-        new(true, 11, XlsxColors.Medium),   // 7
+        new(true, 11, XlsxColors.MediumOnWhite), // 7
         new(true, 11, XlsxColors.Bad),      // 8
         new(true, 11, XlsxColors.Lost),     // 9
     ];

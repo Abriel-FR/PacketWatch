@@ -14,7 +14,7 @@
   --fg:#E6EDF3;
   --muted:#8B949E;
   --dim:#6E7681;
-  --good:#3FB950; --medium:#D29922; --bad:#F0883E; --lost:#F85149; --host:#58A6FF;
+  --good:#3FB950; --medium:#F2E03D; --bad:#F0883E; --lost:#F85149; --host:#58A6FF;
   --lost-bg:rgba(248,81,73,.18);
   --warn-bg:#2D1F12; --warn-line:#9E6A03;
   --ok-bg:#12261A; --ok-line:#2EA043;
@@ -1139,7 +1139,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     const beam=(y,n,col,len,txt)=>'<defs><linearGradient id="wb'+y+'"><stop offset="0" stop-color="'+col+'" stop-opacity=".75"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'+
       '<text x="0" y="'+(y+17)+'" class="b">'+n+'</text><rect x="90" y="'+y+'" width="'+len+'" height="26" rx="3" fill="url(#wb'+y+')"/><text x="98" y="'+(y+17)+'" class="i">'+txt+'</text>';
     $('wifiBands').innerHTML='<svg viewBox="0 0 700 150" role="img" aria-label="Portée : 2,4 GHz traverse trois murs, 5 GHz deux, 6 GHz un seul">'+
-      beam(24,'2,4 GHz','#D29922',600,'lent, encombré')+beam(64,'5 GHz','#3FB950',400,'rapide')+beam(104,'6 GHz','#58A6FF',250,'très rapide')+
+      beam(24,'2,4 GHz','#F2E03D',600,'lent, encombré')+beam(64,'5 GHz','#3FB950',400,'rapide')+beam(104,'6 GHz','#58A6FF',250,'très rapide')+
       walls.map((x,i)=>'<rect x="'+x+'" y="14" width="6" height="126" fill="#6E7681"/><text x="'+(x+3)+'" y="9" class="w">mur '+(i+1)+'</text>').join('')+'</svg>';
 
     // Chevauchement en 2,4 GHz : largeur réelle de 20 MHz, soit 4 numéros de canal

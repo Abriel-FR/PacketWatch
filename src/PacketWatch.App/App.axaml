@@ -5,7 +5,7 @@
   <Application.Resources>
     <!-- Couleurs des catégories : reprises par SignalGrid (lot 7) -->
     <SolidColorBrush x:Key="SignalGoodBrush" Color="#3FB950" />
-    <SolidColorBrush x:Key="SignalMediumBrush" Color="#D29922" />
+    <SolidColorBrush x:Key="SignalMediumBrush" Color="#F2E03D" />
     <SolidColorBrush x:Key="SignalBadBrush" Color="#F0883E" />
     <SolidColorBrush x:Key="SignalLostBrush" Color="#F85149" />
     <SolidColorBrush x:Key="SignalSilentBrush" Color="#6E7681" />

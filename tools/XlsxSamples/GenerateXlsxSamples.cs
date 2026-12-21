@@ -153,7 +153,7 @@ void WriteStyles(XlsxSheet s)
     Row(s, "Time", x => x.Date(start, XlsxStyle.Time), "08:15:32");
     Row(s, "Duration", x => x.Duration(new TimeSpan(1, 2, 3, 4)), "26:03:04");
     Row(s, "Good", x => x.String("|", XlsxStyle.Good), "fond vert #3FB950, centré");
-    Row(s, "Medium", x => x.String(":", XlsxStyle.Medium), "fond jaune #D29922");
+    Row(s, "Medium", x => x.String(":", XlsxStyle.Medium), "fond jaune #F2E03D");
     Row(s, "Bad", x => x.String("-", XlsxStyle.Bad), "fond orange #F0883E");
     Row(s, "Lost", x => x.String("X", XlsxStyle.Lost), "fond rouge #F85149");
     Row(s, "Silent", x => x.String("·", XlsxStyle.Silent), "fond gris #6E7681, texte blanc");

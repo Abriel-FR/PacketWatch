@@ -534,7 +534,7 @@ internal sealed class GridBrushes
         return new GridBrushes
         {
             Good = good,
-            Medium = Get("SignalMediumBrush", "#D29922"),
+            Medium = Get("SignalMediumBrush", "#F2E03D"),
             Bad = Get("SignalBadBrush", "#F0883E"),
             Lost = lost,
             Silent = Get("SignalSilentBrush", "#6E7681"),

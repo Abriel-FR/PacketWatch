@@ -531,7 +531,7 @@ public sealed record ChannelBarViewModel(string ChannelText, string CountText, d
 internal static class NearbyBrushes
 {
     public static readonly IBrush Good = new ImmutableSolidColorBrush(Color.Parse("#3FB950"));
-    public static readonly IBrush Medium = new ImmutableSolidColorBrush(Color.Parse("#D29922"));
+    public static readonly IBrush Medium = new ImmutableSolidColorBrush(Color.Parse("#F2E03D"));
     public static readonly IBrush Bad = new ImmutableSolidColorBrush(Color.Parse("#F0883E"));
     public static readonly IBrush Lost = new ImmutableSolidColorBrush(Color.Parse("#F85149"));
     public static readonly IBrush Off = new ImmutableSolidColorBrush(Color.Parse("#30363D"));
