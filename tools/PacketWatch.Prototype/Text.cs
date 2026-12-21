@@ -106,5 +106,8 @@ internal static class Text
         $"{Sym(SignalLevel.Bad)} ≥ {p.BadFromMs} ms   " +
         $"{Sym(SignalLevel.Lost)} perdu";
 
-    private static string Sym(SignalLevel level) => Terminal.Paint(SignalSymbols.ToChar(level).ToString(), LevelCode(level));
+    /// <summary>« | » coloré ; un symbole par catégorie si la console n'affiche pas les couleurs.</summary>
+    public static char Symbol(SignalLevel level) => Terminal.Color ? SignalSymbols.ToChar(level) : SignalSymbols.ToTextChar(level);
+
+    private static string Sym(SignalLevel level) => Terminal.Paint(Symbol(level).ToString(), LevelCode(level));
 }

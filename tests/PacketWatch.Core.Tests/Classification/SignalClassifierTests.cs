@@ -97,8 +97,8 @@ public class SignalClassifierTests
     [InlineData(SignalLevel.Bad, '-')]
     [InlineData(SignalLevel.Lost, 'X')]
     [InlineData(SignalLevel.Pending, ' ')]
-    public void Symbols_MatchLegend(SignalLevel level, char expected) =>
-        Assert.Equal(expected, SignalSymbols.ToChar(level));
+    public void TextSymbols_StayDistinctWithoutColor(SignalLevel level, char expected) =>
+        Assert.Equal(expected, SignalSymbols.ToTextChar(level));
 
     private static ThresholdProfile Profile(ThresholdProfileKind kind) =>
         kind == ThresholdProfileKind.Lan ? ThresholdProfile.Lan : ThresholdProfile.Internet;

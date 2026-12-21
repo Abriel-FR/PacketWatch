@@ -110,7 +110,7 @@ internal static class ResultsReport
                 {
                     if (i > 0 && i % SignalGridLayout.GroupSize == 0) sb.Append(' ');
                     var level = classifier.Classify(buffer[i], profile);
-                    sb.Append(level == SignalLevel.Pending ? PendingSymbol : SignalSymbols.ToChar(level));
+                    sb.Append(level == SignalLevel.Pending ? PendingSymbol : SignalSymbols.ToTextChar(level));
                 }
                 sb.Append(nl);
             }

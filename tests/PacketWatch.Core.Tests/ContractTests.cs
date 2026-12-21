@@ -9,9 +9,9 @@ public class ContractTests
 {
     [Theory]
     [InlineData(SignalLevel.Good, '|')]
-    [InlineData(SignalLevel.Medium, ':')]
-    [InlineData(SignalLevel.Bad, '-')]
-    [InlineData(SignalLevel.Lost, 'X')]
+    [InlineData(SignalLevel.Medium, '|')]
+    [InlineData(SignalLevel.Bad, '|')]
+    [InlineData(SignalLevel.Lost, '|')]
     [InlineData(SignalLevel.Pending, ' ')]
     public void Symbols_match_legend(SignalLevel level, char expected) =>
         Assert.Equal(expected, SignalSymbols.ToChar(level));

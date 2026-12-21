@@ -200,10 +200,10 @@ public sealed partial class XlsxReportExporter
         var profile = ctx.Profile;
         (XlsxStyle Style, string Symbol, string Text)[] legend =
         [
-            (XlsxStyle.Good, SignalSymbols.Good.ToString(), $"bon < {profile.MediumFromMs} ms"),
-            (XlsxStyle.Medium, SignalSymbols.Medium.ToString(), $"moyen < {profile.BadFromMs} ms"),
-            (XlsxStyle.Bad, SignalSymbols.Bad.ToString(), $"mauvais ≥ {profile.BadFromMs} ms"),
-            (XlsxStyle.Lost, SignalSymbols.Lost.ToString(), "perdu"),
+            (XlsxStyle.Good, SignalSymbols.Bar.ToString(), $"bon < {profile.MediumFromMs} ms"),
+            (XlsxStyle.Medium, SignalSymbols.Bar.ToString(), $"moyen < {profile.BadFromMs} ms"),
+            (XlsxStyle.Bad, SignalSymbols.Bar.ToString(), $"mauvais ≥ {profile.BadFromMs} ms"),
+            (XlsxStyle.Lost, SignalSymbols.Bar.ToString(), "perdu"),
             (XlsxStyle.GapLabel, "", "pause / événement"),
             (XlsxStyle.Default, "", "case vide : en attente"),
         ];
