@@ -50,7 +50,7 @@ public sealed partial class XlsxReportExporter
         var now = TimeZoneInfo.ConvertTime(_time.GetUtcNow(), ctx.Zone);
 
         sheet.BeginRow(22).String("PacketWatch — Rapport de test", XlsxStyle.Title);
-        sheet.BeginRow().String($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Fr)} · PacketWatch {_version}"
+        sheet.BeginRow().String($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}"
                                 + (ctx.Machine.Length > 0 ? $" · poste {ctx.Machine}" : ""), XlsxStyle.Muted);
         sheet.SkipRows(1);
         counter.Add(3);
@@ -385,6 +385,6 @@ public sealed partial class XlsxReportExporter
         var ms = group * GridGroup * intervalMs;
         return ms % 1000 == 0
             ? $"+{ms / 1000} s"
-            : "+" + (ms / 1000.0).ToString("0.#", ReportFormat.Fr) + " s";
+            : "+" + (ms / 1000.0).ToString("0.#", ReportFormat.Culture) + " s";
     }
 }

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using PacketWatch.App.Diagnostics;
+using PacketWatch.Core.Localization;
 
 namespace PacketWatch.App;
 
@@ -30,10 +31,10 @@ internal static class Program
         {
             FileLog.Write(TraceEventType.Critical, $"Arrêt sur erreur : {ex}");
             FatalErrorBox.Show(
-                "PacketWatch a rencontré une erreur et doit se fermer." + Environment.NewLine + Environment.NewLine +
+                Lang.T("PacketWatch a rencontré une erreur et doit se fermer.", "PacketWatch encountered an error and has to close.") + Environment.NewLine + Environment.NewLine +
                 (FileLog.IsEnabled
-                    ? "Détails techniques dans le journal :" + Environment.NewLine + FileLog.CurrentFile
-                    : "Le journal technique n'a pas pu être écrit."));
+                    ? Lang.T("Détails techniques dans le journal :", "Technical details in the log:") + Environment.NewLine + FileLog.CurrentFile
+                    : Lang.T("Le journal technique n'a pas pu être écrit.", "The technical log could not be written.")));
             return 1;
         }
         finally

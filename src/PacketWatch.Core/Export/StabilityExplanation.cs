@@ -120,7 +120,7 @@ public static class StabilityExplanation
                 if (w.MaxStreak >= thresholds.MajorLossStreak) reasons.Add($"série de {w.MaxStreak} pertes");
                 if (w.Lost >= 2 && w.LossPercent > thresholds.MajorLossPercent) reasons.Add($"{ReportFormat.Percent(w.LossPercent)} de pertes");
                 if (w.Bad >= thresholds.MajorBadLatencyMinCount && w.BadPercent > thresholds.MajorBadLatencyPercent)
-                    reasons.Add($"{w.Bad} latences ≥ {profile.BadFromMs} ms ({w.BadPercent.ToString("0", ReportFormat.Fr)} %)");
+                    reasons.Add($"{w.Bad} latences ≥ {profile.BadFromMs} ms ({w.BadPercent.ToString("0", ReportFormat.Culture)} %)");
                 return reasons.Count == 0 ? "" : $"{string.Join(", ", reasons)} sur {span}";
 
             case StabilityState.Outage:
@@ -175,7 +175,7 @@ public static class StabilityExplanation
             lines.Add($"Période analysée : {SpanText(w, thresholds, intervalMs)} ({w.Completed} pings terminés)");
             lines.Add($"• pertes : {w.Lost} ({ReportFormat.Percent(w.LossPercent)})");
             lines.Add($"• plus longue série de pertes : {w.MaxStreak}");
-            lines.Add($"• latences mauvaises (≥ {profile.BadFromMs} ms) : {w.Bad} ({w.BadPercent.ToString("0", ReportFormat.Fr)} %)");
+            lines.Add($"• latences mauvaises (≥ {profile.BadFromMs} ms) : {w.Bad} ({w.BadPercent.ToString("0", ReportFormat.Culture)} %)");
             if (w.TrailingFailures > 0)
                 lines.Add($"• échecs consécutifs en cours : {w.TrailingFailures}");
         }
@@ -188,8 +188,8 @@ public static class StabilityExplanation
     /// <summary>Règles de l'indicateur (bas de l'infobulle).</summary>
     public static IReadOnlyList<string> Rules(StabilityThresholds thresholds)
     {
-        var pct = thresholds.MajorLossPercent.ToString("0.##", ReportFormat.Fr);
-        var badPct = thresholds.MajorBadLatencyPercent.ToString("0.##", ReportFormat.Fr);
+        var pct = thresholds.MajorLossPercent.ToString("0.##", ReportFormat.Culture);
+        var badPct = thresholds.MajorBadLatencyPercent.ToString("0.##", ReportFormat.Culture);
         return
         [
             "Stable : aucune perte ni latence mauvaise.",

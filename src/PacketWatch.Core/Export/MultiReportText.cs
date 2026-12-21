@@ -1,3 +1,4 @@
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 
 namespace PacketWatch.Core.Export;
@@ -11,12 +12,13 @@ public static class MultiReportText
     /// <summary>« Pertes à partir de : accès opérateur », « Aucune perte à localiser »…</summary>
     public static string VerdictTitle(LocalizationZone zone) => zone switch
     {
-        LocalizationZone.None => "Aucune perte à localiser",
-        LocalizationZone.LocalNetwork => "Pertes à partir de : réseau local",
-        LocalizationZone.OperatorAccess => "Pertes à partir de : accès opérateur",
-        LocalizationZone.BeyondOperator => "Pertes à partir de : au-delà de l'opérateur",
-        LocalizationZone.DestinationSide => "Pertes côté destination",
-        _ => "Analyse en cours…",
+        LocalizationZone.None => Lang.T("Aucune perte à localiser", "No loss to locate"),
+        LocalizationZone.LocalNetwork => Lang.T("Pertes à partir de : réseau local", "Losses starting from: local network"),
+        LocalizationZone.OperatorAccess => Lang.T("Pertes à partir de : accès opérateur", "Losses starting from: provider access"),
+        LocalizationZone.BeyondOperator => Lang.T("Pertes à partir de : au-delà de l'opérateur",
+            "Losses starting from: beyond the provider"),
+        LocalizationZone.DestinationSide => Lang.T("Pertes côté destination", "Losses on the destination side"),
+        _ => Lang.T("Analyse en cours…", "Analyzing…"),
     };
 
     /// <summary>Détail du verdict : pertes de la destination sur la fenêtre et part simultanée du couloir en cause.</summary>
@@ -26,21 +28,26 @@ public static class MultiReportText
         options ??= new MultiTargetOptions("");
         var v = snapshot.Verdict;
         var window = WindowLabel(options.VerdictWindow);
-        var dst = $"Pertes de la destination sur {window} : {ReportFormat.Percent(v.DestinationLossPercent)}";
+        var dst = Lang.T($"Pertes de la destination sur {window} : {ReportFormat.Percent(v.DestinationLossPercent)}",
+            $"Destination losses over {window}: {ReportFormat.Percent(v.DestinationLossPercent)}");
         switch (v.Zone)
         {
             case LocalizationZone.Pending:
-                return $"Verdict après assez de tours sur la fenêtre de {window} (destination comprise).";
+                return Lang.T($"Verdict après assez de tours sur la fenêtre de {window} (destination comprise).",
+                    $"Verdict once enough rounds are available over the {window} window (destination included).");
             case LocalizationZone.None:
-                return $"{dst} (sous le seuil de {options.MinDestinationLossPercent.ToString("0.##", ReportFormat.Fr)} %).";
+                return Lang.T($"{dst} (sous le seuil de {options.MinDestinationLossPercent.ToString("0.##", ReportFormat.Culture)} %).",
+                    $"{dst} (below the {options.MinDestinationLossPercent.ToString("0.##", ReportFormat.Culture)}% threshold).");
             case LocalizationZone.DestinationSide:
-                return $"{dst}. Aucune cible intermédiaire ne perd en même temps que la destination.";
+                return Lang.T($"{dst}. Aucune cible intermédiaire ne perd en même temps que la destination.",
+                    $"{dst}. No intermediate target loses packets at the same time as the destination.");
         }
 
         var lane = snapshot.Lanes.FirstOrDefault(l => l.Lane.Id == v.FirstLossyLaneId);
         if (lane is null) return dst + ".";
         var share = lane.SimultaneousPercent is { } p ? ReportFormat.Percent(p) : ReportFormat.None;
-        return $"{dst}. {share} de ces pertes tombent au même tour qu'une perte de « {lane.Lane.Label} ».";
+        return Lang.T($"{dst}. {share} de ces pertes tombent au même tour qu'une perte de « {lane.Lane.Label} ».",
+            $"{dst}. {share} of these losses fall in the same round as a loss of “{lane.Lane.Label}”.");
     }
 
     /// <summary>
@@ -52,11 +59,12 @@ public static class MultiReportText
         ArgumentNullException.ThrowIfNull(snapshot);
         var parts = new List<string>(snapshot.Lanes.Count + 1)
         {
-            string.IsNullOrEmpty(sourceAddress) ? "Ce poste" : $"Ce poste ({sourceAddress})",
+            string.IsNullOrEmpty(sourceAddress) ? Lang.T("Ce poste", "This computer") : Lang.T($"Ce poste ({sourceAddress})", $"This computer ({sourceAddress})"),
         };
         foreach (var lane in snapshot.Lanes)
         {
-            var value = lane.Address is null ? "non résolue" : ReportFormat.ShortPercent(lane.WindowLossPercent);
+            var value = lane.Address is null ? Lang.T("non résolue",
+                "unresolved") : ReportFormat.ShortPercent(lane.WindowLossPercent);
             var text = $"{lane.Lane.Label} {value}";
             parts.Add(lane.Lane.Id == snapshot.Verdict.FirstLossyLaneId ? $"[{text}]" : text);
         }

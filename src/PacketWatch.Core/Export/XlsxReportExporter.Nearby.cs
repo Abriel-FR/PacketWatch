@@ -162,7 +162,7 @@ public sealed partial class XlsxReportExporter
         var start = ctx.Source.Info.StartedAt;
         var end = start.AddMilliseconds(ctx.Source.CapturedOffsetMs);
         var during = at >= start && at <= end - TimeSpan.FromSeconds(2);
-        var day = local.Date == ctx.At(0).Date ? "" : local.ToString("dd/MM/yyyy ", ReportFormat.Fr);
+        var day = local.Date == ctx.At(0).Date ? "" : local.ToString("dd/MM/yyyy ", ReportFormat.Culture);
         return $"{what} à {day}{ReportFormat.Clock(local)} ({(during ? "pendant le test" : "au moment de l'export")})";
     }
 

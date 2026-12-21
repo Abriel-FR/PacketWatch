@@ -55,13 +55,14 @@ public abstract partial class TabViewModel : ObservableObject
 /// <summary>Onglet « Réseaux à proximité » (§V2.4) : premier onglet, ouvert au lancement, jamais fermé.</summary>
 public sealed class NearbyTabViewModel : TabViewModel
 {
-    public const string NearbyTitle = "Réseaux à proximité";
+    public static string NearbyTitle => Lang.T("Réseaux à proximité", "Nearby networks");
 
     public NearbyTabViewModel(NearbyViewModel nearby)
     {
         Nearby = nearby;
         Title = NearbyTitle;
-        TabTooltip = "Cibles du réseau local et réseaux Wi-Fi à proximité";
+        TabTooltip = Lang.T("Cibles du réseau local et réseaux Wi-Fi à proximité",
+            "Local network targets and nearby Wi-Fi networks");
     }
 
     public NearbyViewModel Nearby { get; }
@@ -199,17 +200,18 @@ internal sealed record MultiTabServices(
 /// <param name="Tooltip">Description matérielle de la carte.</param>
 public sealed record InterfaceChoice(SourceInterface? Card, string Label, string? Tooltip)
 {
-    public const string AutomaticLabel = "Automatique (route)";
+    public static string AutomaticLabel => Lang.T("Automatique (route)", "Automatic (route)");
 
-    public static InterfaceChoice Automatic { get; } =
-        new(null, AutomaticLabel, "La carte est choisie par la table de routage (comme le ping de Windows).");
+    public static InterfaceChoice Automatic =>
+        new(null, AutomaticLabel, Lang.T("La carte est choisie par la table de routage (comme le ping de Windows).",
+            "The card is chosen by the routing table (like the Windows ping)."));
 
     public bool IsAutomatic => Card is null;
 
     /// <summary>Libellé de la liste : <see cref="InterfaceCatalog.Describe"/> + type de carte.</summary>
     public static InterfaceChoice For(SourceInterface card, bool missing = false) =>
         new(card,
-            $"{InterfaceCatalog.Describe(card)} · {KindLabel(card.Kind)}" + (missing ? " — absente" : ""),
+            $"{InterfaceCatalog.Describe(card)} · {KindLabel(card.Kind)}" + (missing ? Lang.T(" — absente", " — missing") : ""),
             string.IsNullOrWhiteSpace(card.Description) ? null : card.Description);
 
     public static string KindLabel(InterfaceKind kind) => kind switch
@@ -217,10 +219,10 @@ public sealed record InterfaceChoice(SourceInterface? Card, string Label, string
         InterfaceKind.Ethernet => "Ethernet",
         InterfaceKind.WiFi => "Wi-Fi",
         InterfaceKind.Vpn => "VPN",
-        InterfaceKind.Virtual => "virtuelle",
-        InterfaceKind.Loopback => "boucle locale",
-        InterfaceKind.Other => "autre",
-        _ => "type inconnu",
+        InterfaceKind.Virtual => Lang.T("virtuelle", "virtual"),
+        InterfaceKind.Loopback => Lang.T("boucle locale", "loopback"),
+        InterfaceKind.Other => Lang.T("autre", "other"),
+        _ => Lang.T("type inconnu", "unknown type"),
     };
 
     public override string ToString() => Label;

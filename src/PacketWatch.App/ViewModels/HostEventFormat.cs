@@ -1,4 +1,5 @@
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
@@ -20,20 +21,21 @@ internal static class HostEventFormat
     public static string Detail(HostEvent e, int? losses, HostOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(e);
-        var lines = new List<string>(5) { "Catégorie : " + HostText.Category(e.Category) };
+        var lines = new List<string>(5) { Lang.T("Catégorie : ", "Category: ") + HostText.Category(e.Category) };
         if (e.Previous is not null || e.Current is not null)
         {
-            lines.Add($"Détail : {e.Previous ?? Missing} → {e.Current ?? Missing}");
+            lines.Add(Lang.T($"Détail : {e.Previous ?? Missing} → {e.Current ?? Missing}",
+                $"Detail: {e.Previous ?? Missing} → {e.Current ?? Missing}"));
         }
 
-        if (e.Duration is { } d) lines.Add("Durée : " + Duration(d));
-        if (e.Count > 1) lines.Add("Nombre : " + e.Count.ToString(DisplayFormat.Fr));
-        if (losses is { } n) lines.Add("Impact : " + HostText.Impact(new HostEventImpact(e, n), options));
+        if (e.Duration is { } d) lines.Add(Lang.T("Durée : ", "Duration: ") + Duration(d));
+        if (e.Count > 1) lines.Add(Lang.T("Nombre : ", "Count: ") + e.Count.ToString(DisplayFormat.Culture));
+        if (losses is { } n) lines.Add(Lang.T("Impact : ", "Impact: ") + HostText.Impact(new HostEventImpact(e, n), options));
         return string.Join(Environment.NewLine, lines);
     }
 
     /// <summary>Heure locale de l'événement (« 08:42:41 »).</summary>
-    public static string Clock(HostEvent e) => e.Timestamp.ToLocalTime().ToString("HH:mm:ss", DisplayFormat.Fr);
+    public static string Clock(HostEvent e) => e.Timestamp.ToLocalTime().ToString("HH:mm:ss", DisplayFormat.Culture);
 
     /// <summary>
     /// Version complétée d'un événement (durée d'une coupure, rafale de compteurs) relue dans le relevé ; l'événement

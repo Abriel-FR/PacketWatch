@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Routing;
 using PacketWatch.Core.Session;
 
@@ -19,10 +20,12 @@ namespace PacketWatch.App.ViewModels;
 /// </remarks>
 public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
 {
-    internal const string DisabledText = "Relevé du poste désactivé (--no-host)";
-    internal const string UnavailableText = "Relevé du poste non disponible";
-    internal const string WaitingRouteText = "En attente de la route…";
-    internal const string NoEventText = "Aucun événement depuis le début du test.";
+    internal static string DisabledText => Lang.T("Relevé du poste désactivé (--no-host)",
+        "Computer monitoring disabled (--no-host)");
+    internal static string UnavailableText => Lang.T("Relevé du poste non disponible", "Computer monitoring not available");
+    internal static string WaitingRouteText => Lang.T("En attente de la route…", "Waiting for the route…");
+    internal static string NoEventText => Lang.T("Aucun événement depuis le début du test.",
+        "No event since the start of the test.");
 
     private readonly Action<Action> _postToUi;
     private readonly TimeSpan _refreshInterval;
@@ -55,12 +58,12 @@ public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
         foreach (var (name, _) in CounterNames) Counters.Add(new HostCounterViewModel(name));
     }
 
-    private static readonly (string Name, Func<Core.Host.AdapterCounters, long?> Read)[] CounterNames =
+    private static (string Name, Func<Core.Host.AdapterCounters, long?> Read)[] CounterNames =>
     [
-        ("Reçus en erreur", c => c.ReceivedErrors),
-        ("Reçus rejetés", c => c.ReceivedDiscarded),
-        ("Envoyés en erreur", c => c.SentErrors),
-        ("Envoyés rejetés", c => c.SentDiscarded),
+        (Lang.T("Reçus en erreur", "Received with errors"), c => c.ReceivedErrors),
+        (Lang.T("Reçus rejetés", "Received and discarded"), c => c.ReceivedDiscarded),
+        (Lang.T("Envoyés en erreur", "Sent with errors"), c => c.SentErrors),
+        (Lang.T("Envoyés rejetés", "Sent and discarded"), c => c.SentDiscarded),
     ];
 
     // ── État du segment ──────────────────────────────────────────────────
@@ -102,7 +105,7 @@ public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
     // ── État actuel, compteurs, événements ─────────────────────────────
 
     /// <summary>Titre de l'état : « État actuel · Ethernet ».</summary>
-    [ObservableProperty] public partial string StateTitle { get; private set; } = "État actuel";
+    [ObservableProperty] public partial string StateTitle { get; private set; } = Lang.T("État actuel", "Current status");
 
     public ObservableCollection<HostStateRow> State { get; } = [];
 
@@ -229,7 +232,7 @@ public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
         HasCause = false;
         CauseTitle = CauseDetail = null;
         State.Clear();
-        StateTitle = "État actuel";
+        StateTitle = Lang.T("État actuel", "Current status");
         foreach (var c in Counters) c.Set(null);
         HasCounters = false;
         Events.Clear();
@@ -291,35 +294,35 @@ public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
         var rows = new List<HostStateRow>(8);
         if (s is null)
         {
-            StateTitle = "État actuel";
-            rows.Add(new HostStateRow("Carte", "absente ou illisible", null, true));
+            StateTitle = Lang.T("État actuel", "Current status");
+            rows.Add(new HostStateRow(Lang.T("Carte", "Card"), Lang.T("absente ou illisible", "missing or unreadable"), null, true));
         }
         else
         {
-            StateTitle = "État actuel · " + (s.InterfaceName ?? "carte absente");
-            rows.Add(new HostStateRow("Carte", s.InterfaceName is null ? "absente" : $"{s.InterfaceName} · {KindName(s.Kind)}", null, s.InterfaceName is null));
+            StateTitle = Lang.T("État actuel · ", "Current status · ") + (s.InterfaceName ?? Lang.T("carte absente", "card missing"));
+            rows.Add(new HostStateRow(Lang.T("Carte", "Card"), s.InterfaceName is null ? Lang.T("absente", "missing") : $"{s.InterfaceName} · {KindName(s.Kind)}", null, s.InterfaceName is null));
             var speed = HostText.Speed(s.SpeedBitsPerSecond);
             rows.Add(s.IsUp
-                ? new HostStateRow("Lien", speed is null ? "établi" : $"établi · {speed}", null, false)
-                : new HostStateRow("Lien", "coupé", null, true));
-            rows.Add(new HostStateRow("Adresses", List(s.Addresses), null, false, Mono: true));
+                ? new HostStateRow(Lang.T("Lien", "Link"), speed is null ? Lang.T("établi", "up") : Lang.T($"établi · {speed}", $"up · {speed}"), null, false)
+                : new HostStateRow(Lang.T("Lien", "Link"), Lang.T("coupé", "down"), null, true));
+            rows.Add(new HostStateRow(Lang.T("Adresses", "Addresses"), List(s.Addresses), null, false, Mono: true));
             var gateway = List(s.Gateways);
             string? macNote = s.GatewayMac is { } mac
                 ? "MAC " + mac + (s.GatewayVendor is { } vendor ? $" ({vendor})" : "")
                 : null;
-            rows.Add(new HostStateRow("Passerelle", gateway, macNote, false, Mono: true));
+            rows.Add(new HostStateRow(Lang.T("Passerelle", "Gateway"), gateway, macNote, false, Mono: true));
             rows.Add(new HostStateRow("DNS", List(s.DnsServers), null, false, Mono: true));
             if (_isWindows)
             {
-                rows.Add(new HostStateRow("DHCP", s.DhcpServer is { } dhcp ? "serveur " + dhcp : "non (adresse fixe)", null, false));
+                rows.Add(new HostStateRow("DHCP", s.DhcpServer is { } dhcp ? Lang.T("serveur ", "server ") + dhcp : Lang.T("non (adresse fixe)", "no (static address)"), null, false));
             }
 
-            rows.Add(new HostStateRow("VPN", s.VpnActive ? "actif" : "aucun", null, false));
+            rows.Add(new HostStateRow("VPN", s.VpnActive ? Lang.T("actif", "active") : Lang.T("aucun", "none"), null, false));
             if (_isWindows && s.Wifi is { } wifi && s.Kind == InterfaceKind.WiFi)
             {
                 var parts = new List<string>(3) { HostText.Wifi(wifi) };
                 if (wifi.RssiDbm is { } rssi) parts.Add(HostText.Dbm(rssi));
-                if (wifi.Channel is { } channel) parts.Add("canal " + channel.ToString(DisplayFormat.Fr));
+                if (wifi.Channel is { } channel) parts.Add(Lang.T("canal ", "channel ") + channel.ToString(DisplayFormat.Culture));
                 rows.Add(new HostStateRow("Wi-Fi", string.Join(" · ", parts), null, !wifi.IsConnected));
             }
         }

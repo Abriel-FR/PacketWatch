@@ -4,6 +4,7 @@ using PacketWatch.Core.Export;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
 using PacketWatch.App.ViewModels;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.Controls;
@@ -11,7 +12,7 @@ namespace PacketWatch.App.Controls;
 /// <summary>Textes de la grille : libellés de marquage et contenu des infobulles (fr-FR). Libellés de base dans <see cref="MarkerLabels"/> (Core).</summary>
 internal static class SignalGridText
 {
-    private static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
+    private static CultureInfo Culture => Lang.Culture;
 
     /// <summary>Lot 28 : bleu des marquages du poste (maquette planche 1).</summary>
     public const string HostEventColor = "#58A6FF";
@@ -20,7 +21,7 @@ internal static class SignalGridText
 
     public static string Clock(DateTimeOffset t) => ReportFormat.Clock(t);
 
-    public static string ClockMs(DateTimeOffset t) => t.ToString("HH:mm:ss", Fr) + "," + t.ToString("fff", Fr);
+    public static string ClockMs(DateTimeOffset t) => t.ToString("HH:mm:ss", Culture) + Lang.T(",", ".") + t.ToString("fff", Culture);
 
     /// <summary>« 45 s », « 3 min 29 s », « 1 h 02 min » (format du Core, lot 21).</summary>
     public static string Duration(int ms) => ReportFormat.Duration(ms);
@@ -31,28 +32,28 @@ internal static class SignalGridText
         var ms = group * SignalGridLayout.GroupSize * intervalMs;
         return ms % 1000 == 0
             ? $"+{ms / 1000} s"
-            : "+" + (ms / 1000.0).ToString("0.#", Fr) + " s";
+            : "+" + (ms / 1000.0).ToString("0.#", Culture) + " s";
     }
 
     public static string LevelName(SignalLevel level) => level switch
     {
-        SignalLevel.Good => "bon",
-        SignalLevel.Medium => "moyen",
-        SignalLevel.Bad => "mauvais",
-        SignalLevel.Lost => "perdu",
-        SignalLevel.Silent => "saut muet",
-        _ => "en attente",
+        SignalLevel.Good => Lang.T("bon", "good"),
+        SignalLevel.Medium => Lang.T("moyen", "fair"),
+        SignalLevel.Bad => Lang.T("mauvais", "poor"),
+        SignalLevel.Lost => Lang.T("perdu", "lost"),
+        SignalLevel.Silent => Lang.T("saut muet", "silent hop"),
+        _ => Lang.T("en attente", "pending"),
     };
 
     /// <summary>Détail d'un ping pour l'infobulle.</summary>
     public static string ProbeDetail(in ProbeResult r, SignalLevel level, int timeoutMs) => r.Status switch
     {
-        ProbeStatus.Pending => "En attente de réponse…",
+        ProbeStatus.Pending => Lang.T("En attente de réponse…", "Waiting for a reply…"),
         ProbeStatus.Success => (r.RttMs == 0 ? "< 1 ms" : $"{r.RttMs} ms") + " · " + LevelName(level),
-        ProbeStatus.Timeout => $"Perdu · aucune réponse sous {timeoutMs} ms",
-        ProbeStatus.Unreachable => "Perdu · destination injoignable",
-        ProbeStatus.NetworkUnavailable => "Perdu · réseau indisponible",
-        _ => "Perdu · erreur d'envoi",
+        ProbeStatus.Timeout => Lang.T($"Perdu · aucune réponse sous {timeoutMs} ms", $"Lost · no reply within {timeoutMs} ms"),
+        ProbeStatus.Unreachable => Lang.T("Perdu · destination injoignable", "Lost · destination unreachable"),
+        ProbeStatus.NetworkUnavailable => Lang.T("Perdu · réseau indisponible", "Lost · network unavailable"),
+        _ => Lang.T("Perdu · erreur d'envoi", "Lost · sending error"),
     };
 
     public static string KindName(InterfaceKind kind) => MarkerLabels.KindName(kind);
@@ -69,10 +70,11 @@ internal static class SignalGridText
             if (row.EndMarkerIndex >= 0)
             {
                 var end = layout.Markers[row.EndMarkerIndex];
-                return $"Pause de {Duration(end.OffsetMs - marker.OffsetMs)} · reprise à {Clock(At(info, end.OffsetMs))}";
+                return Lang.T($"Pause de {Duration(end.OffsetMs - marker.OffsetMs)} · reprise à {Clock(At(info, end.OffsetMs))}",
+                    $"Paused for {Duration(end.OffsetMs - marker.OffsetMs)} · resumed at {Clock(At(info, end.OffsetMs))}");
             }
 
-            return state == SessionState.Paused ? "En pause" : "Pause (test arrêté pendant la pause)";
+            return state == SessionState.Paused ? Lang.T("En pause", "Paused") : Lang.T("Pause (test arrêté pendant la pause)", "Pause (test stopped while paused)");
         }
 
         return MarkerLabels.For(marker);   // libellés communs au CSV (lot 15)
@@ -86,7 +88,8 @@ internal static class SignalGridText
         string? detail = marker.Kind switch
         {
             MarkerKind.RouteChanged or MarkerKind.NetworkRestored => marker.Route?.InterfaceDescription,
-            MarkerKind.NetworkLost => "Aucune route vers la destination : les pings échouent jusqu'au retour du réseau.",
+            MarkerKind.NetworkLost => Lang.T("Aucune route vers la destination : les pings échouent jusqu'au retour du réseau.",
+                "No route to the destination: pings fail until the network is back."),
             MarkerKind.PathChanged => PathChangeDetail(marker.PathChange),
             _ => null,
         };

@@ -7,6 +7,7 @@ using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Routing;
 using PacketWatch.Core.Wifi;
@@ -80,7 +81,8 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
     // ── En-tête ──────────────────────────────────────────────────────────
 
-    [ObservableProperty] public partial string MachineText { get; private set; } = "Machine : relevé en cours…";
+    [ObservableProperty] public partial string MachineText { get; private set; } = Lang.T("Machine : relevé en cours…",
+        "Computer: reading…");
 
     // ── Cibles à tester ──────────────────────────────────────────────────
 
@@ -181,7 +183,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     {
         IsLoadingTargets = true;
         RefreshTargetsCommand.NotifyCanExecuteChanged();
-        if (Targets.Count == 0) TargetsStatus = "Relevé des cibles en cours…";
+        if (Targets.Count == 0) TargetsStatus = Lang.T("Relevé des cibles en cours…", "Reading the targets…");
         NearbyTargetsSnapshot? snapshot;
         var watch = Stopwatch.StartNew();
         try
@@ -205,7 +207,8 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         RefreshTargetsCommand.NotifyCanExecuteChanged();
         if (snapshot is null)
         {
-            if (Targets.Count == 0) TargetsStatus = "Relevé des cibles impossible pour le moment.";
+            if (Targets.Count == 0) TargetsStatus = Lang.T("Relevé des cibles impossible pour le moment.",
+                "The targets cannot be read for now.");
             return;
         }
 
@@ -216,8 +219,8 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
             Targets.Add(new NearbyTargetViewModel(t, snapshot.Route, IsCurrentTarget(t.Address), CurrentOpensTab));
         }
 
-        TargetsStatus = snapshot.Targets.Count == 0 ? "Aucune cible trouvée." : null;
-        TargetsTimeText = $"relevé à {DateTimeOffset.Now:HH:mm:ss}";
+        TargetsStatus = snapshot.Targets.Count == 0 ? Lang.T("Aucune cible trouvée.", "No target found.") : null;
+        TargetsTimeText = Lang.T($"relevé à {DateTimeOffset.Now:HH:mm:ss}", $"read at {DateTimeOffset.Now:HH:mm:ss}");
         UpdateMachineText();
     }
 
@@ -245,7 +248,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     private async Task ScanWifiAsync(bool refresh, CancellationToken token)
     {
         IsScanning = true;
-        ScanningText = refresh ? "Balayage en cours…" : "Analyse en cours…";
+        ScanningText = refresh ? Lang.T("Balayage en cours…", "Scanning…") : Lang.T("Analyse en cours…", "Analyzing…");
         RefreshWifiCommand.NotifyCanExecuteChanged();
         WifiScanResult result;
         var watch = Stopwatch.StartNew();
@@ -289,7 +292,8 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
         var count = result.Networks.Count;
         WifiHeaderText = available
-            ? $"{(count == 1 ? "1 point d'accès" : $"{count} points d'accès")} · analyse à {result.CapturedAt.ToLocalTime():HH:mm:ss}"
+            ? Lang.T($"{(count == 1 ? "1 point d'accès" : $"{count} points d'accès")} · analyse à {result.CapturedAt.ToLocalTime():HH:mm:ss}",
+                $"{(count == 1 ? "1 access point" : $"{count} access points")} · analyzed at {result.CapturedAt.ToLocalTime():HH:mm:ss}")
             : "";
         ShowFilter = available && count > 0;
         ApplyFilter();
@@ -329,8 +333,9 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
         ShowWifiTable = WifiRows.Count > 0;
         WifiEmptyText = WifiRows.Count > 0 ? null
-            : result.Networks.Count == 0 ? "Aucun réseau Wi-Fi détecté. Cliquez sur « Actualiser » pour lancer un balayage."
-            : "Aucun point d'accès dans cette bande.";
+            : result.Networks.Count == 0 ? Lang.T("Aucun réseau Wi-Fi détecté. Cliquez sur « Actualiser » pour lancer un balayage.",
+                "No Wi-Fi network detected. Click “Refresh” to run a scan.")
+            : Lang.T("Aucun point d'accès dans cette bande.", "No access point in this band.");
     }
 
     private static bool Matches(WifiBand band, WifiBandFilter filter) => filter switch
@@ -421,7 +426,7 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
         TitleText = HasHostName ? target.HostName!.Trim() : Destination;
         SubtitleText = HasHostName ? NearbyFormat.TargetAddressLine(target, Destination) : NameText;
         DetailText = NearbyFormat.TargetDetail(target, route);
-        ProfileText = $"Profil {target.Profile.DisplayName}";
+        ProfileText = Lang.T($"Profil {target.Profile.DisplayName}", $"{target.Profile.DisplayName} profile");
         IsCurrent = isCurrent;
     }
 
@@ -457,7 +462,7 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
     /// <summary>Bouton « Tester » actif : cible sans test en cours, ou test ouvert dans un onglet (lot 26).</summary>
     public bool CanTest => !IsCurrent || CurrentOpensTab;
 
-    public string ActionText => IsCurrent ? (CurrentOpensTab ? "Voir le test" : "Test en cours") : "Tester";
+    public string ActionText => IsCurrent ? (CurrentOpensTab ? Lang.T("Voir le test", "View test") : Lang.T("Test en cours", "Test running")) : Lang.T("Tester", "Test");
 }
 
 /// <summary>Une ligne du tableau Wi-Fi.</summary>
@@ -480,7 +485,7 @@ public sealed class WifiRowViewModel
         Bar3 = level >= 3 ? SignalBrush : NearbyBrushes.Off;
         Bar4 = level >= 4 ? SignalBrush : NearbyBrushes.Off;
         SignalText = $"{n.RssiDbm} dBm";
-        SsidText = n.IsHidden ? "(réseau masqué)" : n.Ssid!;
+        SsidText = n.IsHidden ? Lang.T("(réseau masqué)", "(hidden network)") : n.Ssid!;
         SsidBrush = n.IsHidden ? NearbyBrushes.Muted : NearbyBrushes.Text;
         IsConnected = n.IsConnected;
         SecurityText = NearbyFormat.Security(n.Elements.Security);
@@ -563,15 +568,15 @@ internal static class NearbyFormat
     /// <summary>« nas.lan · Synology », « Nom inconnu · adresse aléatoire possible ».</summary>
     public static string TargetName(NearbyTarget t)
     {
-        var name = string.IsNullOrWhiteSpace(t.HostName) ? "Nom inconnu" : t.HostName!;
-        var vendor = Vendor(t.Vendor) ?? (t.Mac is not null ? "fabricant inconnu" : null);
+        var name = string.IsNullOrWhiteSpace(t.HostName) ? Lang.T("Nom inconnu", "Unknown name") : t.HostName!;
+        var vendor = Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
         return vendor is null ? name : $"{name} · {vendor}";
     }
 
     /// <summary>Sous-titre d'une carte nommée : « 192.168.1.20 · Synology », « fe80::1%12 · fabricant inconnu ».</summary>
     public static string TargetAddressLine(NearbyTarget t, string address)
     {
-        var vendor = Vendor(t.Vendor) ?? (t.Mac is not null ? "fabricant inconnu" : null);
+        var vendor = Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
         return vendor is null ? address : $"{address} · {vendor}";
     }
 
@@ -582,22 +587,22 @@ internal static class NearbyFormat
         var r = t.Roles;
         if (r.HasFlag(TargetRoles.Gateway))
         {
-            parts.Add(string.IsNullOrWhiteSpace(route?.InterfaceName) ? "Route par défaut" : $"Route par défaut · {route!.InterfaceName}");
+            parts.Add(string.IsNullOrWhiteSpace(route?.InterfaceName) ? Lang.T("Route par défaut", "Default route") : Lang.T($"Route par défaut · {route!.InterfaceName}", $"Default route · {route!.InterfaceName}"));
         }
         else if (r.HasFlag(TargetRoles.InternetLandmark))
         {
-            parts.Add("DNS public");
+            parts.Add(Lang.T("DNS public", "Public DNS"));
         }
         else if (r.HasFlag(TargetRoles.Dns))
         {
-            parts.Add("Serveur DNS de la connexion");
+            parts.Add(Lang.T("Serveur DNS de la connexion", "DNS server of the connection"));
         }
         else if (r.HasFlag(TargetRoles.Dhcp))
         {
-            parts.Add("Serveur DHCP de la connexion");
+            parts.Add(Lang.T("Serveur DHCP de la connexion", "DHCP server of the connection"));
         }
 
-        if (t.LastSeenAgo is { } ago) parts.Add("Vu il y a " + Ago(ago));
+        if (t.LastSeenAgo is { } ago) parts.Add(Lang.T($"Vu il y a {Ago(ago)}", $"Seen {Ago(ago)} ago"));
         if (t.Mac is not null) parts.Add("MAC " + Mac(t.Mac));
         return parts.Count == 0 ? DisplayFormat.None : string.Join(" · ", parts);
     }
@@ -634,11 +639,11 @@ internal static class NearbyFormat
         if (wifi?.Connection is { } c)
         {
             var connected = wifi.Networks.FirstOrDefault(n => n.IsConnected);
-            var ssid = string.IsNullOrEmpty(c.Ssid) ? "(réseau masqué)" : c.Ssid;
+            var ssid = string.IsNullOrEmpty(c.Ssid) ? Lang.T("(réseau masqué)", "(hidden network)") : c.Ssid;
             parts.Add(connected is null ? ssid : $"{ssid} ({WifiChannelAnalyzer.BandName(connected.Band)})");
         }
 
-        return parts.Count == 0 ? "Machine : aucune route réseau" : "Machine : " + string.Join(" · ", parts);
+        return parts.Count == 0 ? Lang.T("Machine : aucune route réseau", "Computer: no network route") : Lang.T("Machine : ", "Computer: ") + string.Join(" · ", parts);
     }
 
     public sealed record Message(string Title, string Detail);
@@ -658,8 +663,8 @@ internal static class NearbyFormat
             var list = channels.Where(c => c.Band == band).OrderBy(c => c.Channel).ToList();
             if (list.Count == 0) continue;
             var bars = list.Select(c => new ChannelBarViewModel(
-                c.Channel.ToString(DisplayFormat.Fr),
-                c.OverlappingCount > 0 ? c.OverlappingCount.ToString(DisplayFormat.Fr) : "",
+                c.Channel.ToString(DisplayFormat.Culture),
+                c.OverlappingCount > 0 ? c.OverlappingCount.ToString(DisplayFormat.Culture) : "",
                 c.OverlappingCount * unit,
                 c.IsConnectedChannel ? NearbyBrushes.Connected
                     : c.OverlappingCount >= 3 ? NearbyBrushes.Bad
@@ -682,19 +687,23 @@ internal static class NearbyFormat
             var others = own.Count == 0 ? 0 : Math.Max(0, own.Max(c => c.OverlappingCount) - 1);
             return others switch
             {
-                0 => $"votre canal {connected.Channel} n'est partagé avec aucun réseau",
-                1 => $"votre canal {connected.Channel} est partagé avec 1 réseau",
-                _ => $"votre canal {connected.Channel} est partagé avec {others} réseaux",
+                0 => Lang.T($"votre canal {connected.Channel} n'est partagé avec aucun réseau",
+                    $"your channel {connected.Channel} is not shared with any network"),
+                1 => Lang.T($"votre canal {connected.Channel} est partagé avec 1 réseau",
+                    $"your channel {connected.Channel} is shared with 1 network"),
+                _ => Lang.T($"votre canal {connected.Channel} est partagé avec {others} réseaux",
+                    $"your channel {connected.Channel} is shared with {others} networks"),
             };
         }
 
         var seen = networks.Count(n => n.Band == band);
-        if (seen == 0) return "aucun point d'accès";
+        if (seen == 0) return Lang.T("aucun point d'accès", "no access point");
         var busiest = list.OrderByDescending(c => c.OverlappingCount)
             .ThenByDescending(c => networks.Count(n => n.Band == band && n.Channel == c.Channel))
             .First();
         var count = busiest.OverlappingCount;
-        return $"{(seen == 1 ? "1 point d'accès" : $"{seen} points d'accès")} · canal {busiest.Channel} le plus encombré ({(count == 1 ? "1 réseau" : $"{count} réseaux qui se chevauchent")})";
+        return Lang.T($"{(seen == 1 ? "1 point d'accès" : $"{seen} points d'accès")} · canal {busiest.Channel} le plus encombré ({(count == 1 ? "1 réseau" : $"{count} réseaux qui se chevauchent")})",
+            $"{(seen == 1 ? "1 access point" : $"{seen} access points")} · channel {busiest.Channel} is the busiest ({(count == 1 ? "1 network" : $"{count} overlapping networks")})");
     }
 }
 

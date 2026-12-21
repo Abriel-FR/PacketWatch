@@ -69,8 +69,8 @@ public sealed partial class ExportViewModel : ObservableObject
         var start = info.StartedAt.ToLocalTime();
         _startClock = start.TimeOfDay;
         Title = tabTitle is null ? TitleFor(info) : $"Exporter : {tabTitle}";
-        Subtitle = $"{info.Destination} · {RouteText(info)} · démarré le {start.ToString("dd/MM/yyyy", DisplayFormat.Fr)} à "
-                   + $"{start.ToString("HH:mm:ss", DisplayFormat.Fr)} · {SignalGridText.Duration(source.CapturedOffsetMs)}";
+        Subtitle = $"{info.Destination} · {RouteText(info)} · démarré le {start.ToString("dd/MM/yyyy", DisplayFormat.Culture)} à "
+                   + $"{start.ToString("HH:mm:ss", DisplayFormat.Culture)} · {SignalGridText.Duration(source.CapturedOffsetMs)}";
         Columns = TestColumns;
 
         IsPathAvailable = source.Path is not null;
@@ -111,7 +111,7 @@ public sealed partial class ExportViewModel : ObservableObject
         Title = tabTitle is null ? TitleFor(info) : $"Exporter : {tabTitle}";
         var lanes = source.Snapshot.Lanes.Count;
         Subtitle = $"{info.Destination} · multi-cibles · {RouteText(info)} · {(lanes == 1 ? "1 cible" : $"{lanes} cibles")} · démarré le "
-                   + $"{start.ToString("dd/MM/yyyy", DisplayFormat.Fr)} à {start.ToString("HH:mm:ss", DisplayFormat.Fr)} · "
+                   + $"{start.ToString("dd/MM/yyyy", DisplayFormat.Culture)} à {start.ToString("HH:mm:ss", DisplayFormat.Culture)} · "
                    + SignalGridText.Duration(source.CapturedOffsetMs);
         Columns = MultiColumns;
         IncludeSummary = false;
@@ -565,7 +565,7 @@ public sealed partial class ExportViewModel : ObservableObject
         return $"{t} · {w}{wait}";
     }
 
-    private static string LocalClock(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm:ss", DisplayFormat.Fr);
+    private static string LocalClock(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm:ss", DisplayFormat.Culture);
 
     private static IReadOnlyList<PreviewLine> BuildPreview(IReadOnlyList<string> lines, bool more, CsvFormat format)
     {
@@ -636,7 +636,7 @@ public sealed partial class ExportViewModel : ObservableObject
         && value < TimeSpan.FromDays(1);
 
     private string Clock(int offsetMs) =>
-        Info.StartedAt.ToLocalTime().AddMilliseconds(offsetMs).ToString("HH:mm:ss", DisplayFormat.Fr);
+        Info.StartedAt.ToLocalTime().AddMilliseconds(offsetMs).ToString("HH:mm:ss", DisplayFormat.Culture);
 
     private static string Measures(long n) => n == 1 ? "1 mesure" : $"{DisplayFormat.Count(n)} mesures";
 
@@ -648,8 +648,8 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         < 1024 => $"{bytes} o",
         < 1024 * 1024 => $"{Math.Max(1, bytes / 1024)} ko",
-        < 1024L * 1024 * 1024 => (bytes / (1024.0 * 1024)).ToString("0.0", DisplayFormat.Fr) + " Mo",
-        _ => (bytes / (1024.0 * 1024 * 1024)).ToString("0.00", DisplayFormat.Fr) + " Go",
+        < 1024L * 1024 * 1024 => (bytes / (1024.0 * 1024)).ToString("0.0", DisplayFormat.Culture) + " Mo",
+        _ => (bytes / (1024.0 * 1024 * 1024)).ToString("0.00", DisplayFormat.Culture) + " Go",
     };
 
     // ── Commandes ────────────────────────────────────────────────────────

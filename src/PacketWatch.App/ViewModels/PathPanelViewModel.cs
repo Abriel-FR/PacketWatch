@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using PacketWatch.App.Controls;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Session;
 
@@ -172,7 +173,7 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>« −30 s », « −75 s » (un tour par seconde).</summary>
-    internal static string RangeLabel(int rounds) => "\u2212" + rounds.ToString(DisplayFormat.Fr) + " s";
+    internal static string RangeLabel(int rounds) => "\u2212" + rounds.ToString(DisplayFormat.Culture) + " s";
 
     // ── Commandes ────────────────────────────────────────────────────────
 
@@ -314,43 +315,48 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
     private void ApplyHeader(PathSnapshot s, SessionInfo? info)
     {
         var parts = new List<string>();
-        if (s.Hops.Count > 0) parts.Add(s.Hops.Count == 1 ? "1 saut" : $"{s.Hops.Count} sauts");
+        if (s.Hops.Count > 0) parts.Add(s.Hops.Count == 1 ? Lang.T("1 saut", "1 hop") : Lang.T($"{s.Hops.Count} sauts", $"{s.Hops.Count} hops"));
 
         switch (s.State)
         {
             case PathState.Idle:
             case PathState.Discovering:
-                parts.Add("découverte du chemin…");
+                parts.Add(Lang.T("découverte du chemin…", "discovering the path…"));
                 break;
             case PathState.Paused:
-                parts.Add("en pause");
+                parts.Add(Lang.T("en pause", "paused"));
                 break;
             case PathState.Stopped:
-                parts.Add("relevé arrêté");
+                parts.Add(Lang.T("relevé arrêté", "stopped"));
                 break;
             case PathState.NetworkUnavailable:
-                parts.Add("réseau indisponible");
+                parts.Add(Lang.T("réseau indisponible", "network unavailable"));
                 break;
         }
 
         if (s.StableSinceOffsetMs is { } stable && info is not null && s.Hops.Count > 0)
-            parts.Add("stable depuis " + SignalGridText.Clock(SignalGridText.At(info, stable)));
+            parts.Add(Lang.T("stable depuis ", "stable since ") + SignalGridText.Clock(SignalGridText.At(info, stable)));
 
         HeaderText = string.Join(" · ", parts);
-        HeaderTooltip = "Un relevé par seconde : un ping par saut, TTL = numéro du saut."
+        HeaderTooltip = Lang.T("Un relevé par seconde : un ping par saut, TTL = numéro du saut.",
+            "One reading per second: one ping per hop, TTL = hop number.")
             + (s.LastDiscoveryOffsetMs is { } d && info is not null
-                ? Environment.NewLine + $"Dernière découverte complète : {SignalGridText.Clock(SignalGridText.At(info, d))}"
+                ? Environment.NewLine + Lang.T($"Dernière découverte complète : {SignalGridText.Clock(SignalGridText.At(info, d))}",
+                    $"Last full discovery: {SignalGridText.Clock(SignalGridText.At(info, d))}")
                 : "")
-            + Environment.NewLine + "Nouvelle découverte toutes les 30 s, à chaque changement de route et sur « Relancer ».";
+            + Environment.NewLine + Lang.T("Nouvelle découverte toutes les 30 s, à chaque changement de route et sur « Relancer ».",
+                "New discovery every 30 s, at each route change and when you click “Restart”.");
 
         EmptyText = s.Hops.Count > 0 ? null
             : s.State switch
             {
-                PathState.Idle or PathState.Discovering => "Découverte du chemin en cours…",
-                PathState.NetworkUnavailable => "Réseau indisponible : le relevé reprendra au retour du réseau.",
-                PathState.Paused => "Relevé en pause.",
-                PathState.Stopped => "Relevé arrêté.",
-                _ => "Aucun équipement du chemin ne répond pour l'instant (nouvel essai toutes les 5 s).",
+                PathState.Idle or PathState.Discovering => Lang.T("Découverte du chemin en cours…", "Discovering the path…"),
+                PathState.NetworkUnavailable => Lang.T("Réseau indisponible : le relevé reprendra au retour du réseau.",
+                    "Network unavailable: readings will resume when the network is back."),
+                PathState.Paused => Lang.T("Relevé en pause.", "Readings paused."),
+                PathState.Stopped => Lang.T("Relevé arrêté.", "Readings stopped."),
+                _ => Lang.T("Aucun équipement du chemin ne répond pour l'instant (nouvel essai toutes les 5 s).",
+                    "No device on the path is replying for now (retrying every 5 s)."),
             };
     }
 
@@ -403,19 +409,21 @@ public sealed partial class HopRowViewModel : ObservableObject
     internal void Update(PathHop hop, PathSnapshot snapshot, PathCells cells, double lossThreshold)
     {
         var responder = hop.Current ?? LastResponder(hop);
-        Number = hop.Number.ToString(DisplayFormat.Fr);
+        Number = hop.Number.ToString(DisplayFormat.Culture);
         IsMuted = hop.IsSilent;
-        Address = hop.IsSilent && responder is null ? "Ne répond pas" : responder?.Address.ToString() ?? "Ne répond pas";
+        Address = hop.IsSilent && responder is null ? Lang.T("Ne répond pas", "Does not reply") : responder?.Address.ToString() ?? Lang.T("Ne répond pas", "Does not reply");
         Role = PathText.RoleName(hop);
         HasRole = Role is not null;
         IsDestination = hop.Role == HopRole.Destination;
         IsAlternating = hop.IsAlternating && !hop.IsSilent;
-        AlternatingTooltip = IsAlternating ? "Répondants qui alternent (équilibrage de charge) :" + Environment.NewLine
+        AlternatingTooltip = IsAlternating ? Lang.T("Répondants qui alternent (équilibrage de charge) :",
+            "Alternating responders (load balancing):") + Environment.NewLine
                                              + string.Join(Environment.NewLine, hop.Responders.Select(ResponderLine))
                                            : null;
 
         var names = new List<string>(2);
-        if (hop.IsSilent) names.Add("Aucune réponse ICMP : routeur muet, trafic transmis");
+        if (hop.IsSilent) names.Add(Lang.T("Aucune réponse ICMP : routeur muet, trafic transmis",
+            "No ICMP reply: silent router, traffic forwarded"));
         else
         {
             if (!string.IsNullOrEmpty(responder?.HostName)) names.Add(responder.HostName);
@@ -440,44 +448,51 @@ public sealed partial class HopRowViewModel : ObservableObject
     }
 
     private static string ResponderLine(HopResponder r) =>
-        $"  {r.Address}{(string.IsNullOrEmpty(r.HostName) ? "" : " (" + r.HostName + ")")} · {DisplayFormat.Count(r.Replies)} réponse{(r.Replies > 1 ? "s" : "")}";
+        Lang.T($"  {r.Address}{(string.IsNullOrEmpty(r.HostName) ? "" : " (" + r.HostName + ")")} · {DisplayFormat.Count(r.Replies)} réponse{(r.Replies > 1 ? "s" : "")}",
+            $"  {r.Address}{(string.IsNullOrEmpty(r.HostName) ? "" : " (" + r.HostName + ")")} · {DisplayFormat.Count(r.Replies)} {(r.Replies > 1 ? "replies" : "reply")}");
 
     private static string BuildTooltip(PathHop hop, HopResponder? responder, PathSnapshot snapshot)
     {
         var nl = Environment.NewLine;
         var sb = new StringBuilder();
-        sb.Append($"Saut {hop.Number}");
+        sb.Append(Lang.T($"Saut {hop.Number}", $"Hop {hop.Number}"));
         if (responder is not null) sb.Append(" · ").Append(responder.Address);
         if (!string.IsNullOrEmpty(responder?.HostName)) sb.Append(" (").Append(responder.HostName).Append(')');
         sb.Append(nl);
 
         if (hop.IsSilent)
         {
-            sb.Append("Saut muet : ce routeur ne répond pas aux pings qui lui sont adressés mais transmet le trafic.")
-              .Append(nl).Append("Ses absences de réponse ne comptent pas comme pertes.");
+            sb.Append(Lang.T("Saut muet : ce routeur ne répond pas aux pings qui lui sont adressés mais transmet le trafic.",
+                "Silent hop: this router does not reply to pings sent to it but forwards the traffic."))
+              .Append(nl).Append(Lang.T("Ses absences de réponse ne comptent pas comme pertes.",
+                  "Its missing replies are not counted as losses."));
             if (hop.Statistics.Received > 0) sb.Append(nl);
         }
 
         var st = hop.Statistics;
         if (!hop.IsSilent || st.Received > 0)
         {
-            sb.Append($"Envoyés {DisplayFormat.Count(st.Sent)} · réponses {DisplayFormat.Count(st.Received)} · perdus {DisplayFormat.Count(st.Lost)} ({DisplayFormat.Percent(st.LossPercent)})")
+            sb.Append(Lang.T($"Envoyés {DisplayFormat.Count(st.Sent)} · réponses {DisplayFormat.Count(st.Received)} · perdus {DisplayFormat.Count(st.Lost)} ({DisplayFormat.Percent(st.LossPercent)})",
+                $"Sent {DisplayFormat.Count(st.Sent)} · replies {DisplayFormat.Count(st.Received)} · lost {DisplayFormat.Count(st.Lost)} ({DisplayFormat.Percent(st.LossPercent)})"))
               .Append(nl)
-              .Append($"Min {DisplayFormat.Rtt(st.MinRttMs)} · moy. {DisplayFormat.AvgRtt(st.AvgRttMs)} · max {DisplayFormat.Rtt(st.MaxRttMs)}")
+              .Append(Lang.T($"Min {DisplayFormat.Rtt(st.MinRttMs)} · moy. {DisplayFormat.AvgRtt(st.AvgRttMs)} · max {DisplayFormat.Rtt(st.MaxRttMs)}",
+                  $"Min {DisplayFormat.Rtt(st.MinRttMs)} · avg. {DisplayFormat.AvgRtt(st.AvgRttMs)} · max {DisplayFormat.Rtt(st.MaxRttMs)}"))
               .Append(nl)
-              .Append($"Perte sur la dernière minute : {PathPanelViewModel.LossPercent(hop.RecentLossPercent)}")
+              .Append(Lang.T($"Perte sur la dernière minute : {PathPanelViewModel.LossPercent(hop.RecentLossPercent)}",
+                  $"Loss over the last minute: {PathPanelViewModel.LossPercent(hop.RecentLossPercent)}"))
               .Append(nl)
-              .Append($"Profil {hop.Profile.DisplayName} (bon < {hop.Profile.MediumFromMs} ms, mauvais ≥ {hop.Profile.BadFromMs} ms)");
+              .Append(Lang.T($"Profil {hop.Profile.DisplayName} (bon < {hop.Profile.MediumFromMs} ms, mauvais ≥ {hop.Profile.BadFromMs} ms)",
+                  $"{hop.Profile.DisplayName} profile (good < {hop.Profile.MediumFromMs} ms, poor ≥ {hop.Profile.BadFromMs} ms)"));
         }
 
         if (hop.Responders.Count > 1)
         {
-            sb.Append(nl).Append("Répondants :");
+            sb.Append(nl).Append(Lang.T("Répondants :", "Responders:"));
             foreach (var r in hop.Responders) sb.Append(nl).Append(ResponderLine(r));
         }
 
         if (hop.Role == HopRole.Destination && !snapshot.DestinationReached)
-            sb.Append(nl).Append("La destination ne répond pas au ping.");
+            sb.Append(nl).Append(Lang.T("La destination ne répond pas au ping.", "The destination does not reply to pings."));
         return sb.ToString();
     }
 }
@@ -529,16 +544,19 @@ public sealed class PathCells
     {
         if ((uint)column >= (uint)Samples.Count || Samples[column] is not { } s || Info is null || Hop is null) return null;
 
-        var title = $"{SignalGridText.ClockMs(SignalGridText.At(Info, s.OffsetMs))} · saut {Hop.Number}";
+        var title = Lang.T($"{SignalGridText.ClockMs(SignalGridText.At(Info, s.OffsetMs))} · saut {Hop.Number}",
+            $"{SignalGridText.ClockMs(SignalGridText.At(Info, s.OffsetMs))} · hop {Hop.Number}");
         string detail = s.Status switch
         {
-            _ when s.Level == SignalLevel.Silent => "Pas de réponse · saut muet (non compté comme perte)",
-            Core.Probing.ProbeStatus.Pending => "En attente de réponse…",
+            _ when s.Level == SignalLevel.Silent => Lang.T("Pas de réponse · saut muet (non compté comme perte)",
+                "No reply · silent hop (not counted as a loss)"),
+            Core.Probing.ProbeStatus.Pending => Lang.T("En attente de réponse…", "Waiting for a reply…"),
             Core.Probing.ProbeStatus.Success => (s.RttMs == 0 ? "< 1 ms" : $"{s.RttMs} ms") + " · " + SignalGridText.LevelName(s.Level),
-            Core.Probing.ProbeStatus.Timeout => $"Perdu · aucune réponse sous {TimeoutMs} ms",
-            Core.Probing.ProbeStatus.Unreachable => "Perdu · destination injoignable",
-            Core.Probing.ProbeStatus.NetworkUnavailable => "Perdu · réseau indisponible",
-            _ => "Perdu · erreur d'envoi",
+            Core.Probing.ProbeStatus.Timeout => Lang.T($"Perdu · aucune réponse sous {TimeoutMs} ms",
+                $"Lost · no reply within {TimeoutMs} ms"),
+            Core.Probing.ProbeStatus.Unreachable => Lang.T("Perdu · destination injoignable", "Lost · destination unreachable"),
+            Core.Probing.ProbeStatus.NetworkUnavailable => Lang.T("Perdu · réseau indisponible", "Lost · network unavailable"),
+            _ => Lang.T("Perdu · erreur d'envoi", "Lost · sending error"),
         };
 
         if (s.ResponderIndex != HopSample.NoResponder && s.ResponderIndex < Hop.Responders.Count

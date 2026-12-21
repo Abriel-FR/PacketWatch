@@ -1,3 +1,4 @@
+using PacketWatch.Core.Localization;
 using System.Globalization;
 using PacketWatch.Core.Probing;
 
@@ -25,19 +26,31 @@ public sealed record CommandLineOptions(
     bool NoHost = false,
     bool IntervalSpecified = false)
 {
-    public const string Usage =
-        """
-        PacketWatch.exe [destination] [--interval 100|200|500|1000] [--timeout <ms>] [-4 | -6] [--no-path]
-                        [--no-host] [--interface <nom|index>]
+    public static string Usage => Lang.T(
+            """
+            PacketWatch.exe [destination] [--interval 100|200|500|1000] [--timeout <ms>] [-4 | -6] [--no-path]
+                            [--no-host] [--interface <nom|index>]
 
-          destination   IPv4, IPv6 ou nom d'hôte : le test démarre immédiatement
-          --interval    Intervalle entre deux pings, en ms (défaut 200, puis dernier choix)
-          --timeout     Délai d'attente d'une réponse, en ms, de 1 à 60000 (défaut 1000)
-          -4 / -6       Force la famille d'adresses (IPv4 / IPv6)
-          --no-path     Désactive le relevé du chemin réseau pour ce lancement
-          --no-host     Désactive le relevé du poste (événements de la carte réseau) pour ce lancement
-          --interface   Impose la carte réseau (nom, ex. « Ethernet », ou index) ; Windows uniquement
-        """;
+              destination   IPv4, IPv6 ou nom d'hôte : le test démarre immédiatement
+              --interval    Intervalle entre deux pings, en ms (défaut 200, puis dernier choix)
+              --timeout     Délai d'attente d'une réponse, en ms, de 1 à 60000 (défaut 1000)
+              -4 / -6       Force la famille d'adresses (IPv4 / IPv6)
+              --no-path     Désactive le relevé du chemin réseau pour ce lancement
+              --no-host     Désactive le relevé du poste (événements de la carte réseau) pour ce lancement
+              --interface   Impose la carte réseau (nom, ex. « Ethernet », ou index) ; Windows uniquement
+            """,
+            """
+            PacketWatch.exe [destination] [--interval 100|200|500|1000] [--timeout <ms>] [-4 | -6] [--no-path]
+                            [--no-host] [--interface <name|index>]
+
+              destination   IPv4, IPv6 or host name: the test starts immediately
+              --interval    Interval between two pings, in ms (default 200, then your last choice)
+              --timeout     Time to wait for a reply, in ms, from 1 to 60000 (default 1000)
+              -4 / -6       Forces the address family (IPv4 / IPv6)
+              --no-path     Disables network path readings for this launch
+              --no-host     Disables computer monitoring (network card events) for this launch
+              --interface   Forces the network card (name, e.g. “Ethernet”, or index); Windows only
+            """);
 
     public static CommandLineOptions Default { get; } = new(
         null, ProbeOptions.DefaultIntervalMs, ProbeOptions.DefaultTimeoutMs, AddressFamilyPreference.Any, false, []);
@@ -94,7 +107,8 @@ public sealed record CommandLineOptions(
                     if (TryText(args, ref i, inline, name, warnings, out var text))
                     {
                         if (itf is not null && !string.Equals(itf, text, StringComparison.OrdinalIgnoreCase))
-                            warnings.Add("Option --interface répétée : la dernière est retenue.");
+                            warnings.Add(Lang.T("Option --interface répétée : la dernière est retenue.",
+                                "Option --interface repeated: the last one is used."));
                         itf = text;
                     }
                     break;
@@ -102,7 +116,8 @@ public sealed record CommandLineOptions(
                 case "-4" or "-6":
                     var wanted = name == "-4" ? AddressFamilyPreference.IPv4Only : AddressFamilyPreference.IPv6Only;
                     if (family != AddressFamilyPreference.Any && family != wanted)
-                        warnings.Add("Options -4 et -6 incompatibles : la dernière est retenue.");
+                        warnings.Add(Lang.T("Options -4 et -6 incompatibles : la dernière est retenue.",
+                            "Options -4 and -6 are incompatible: the last one is used."));
                     family = wanted;
                     break;
 
@@ -110,7 +125,8 @@ public sealed record CommandLineOptions(
                     if (TryValue(args, ref i, inline, name, warnings, out var iv))
                     {
                         if (ProbeOptions.AllowedIntervalsMs.Contains(iv)) interval = iv;
-                        else warnings.Add($"Intervalle {iv} ms non admis (100, 200, 500 ou 1000) : {interval} ms utilisé.");
+                        else warnings.Add(Lang.T($"Intervalle {iv} ms non admis (100, 200, 500 ou 1000) : {interval} ms utilisé.",
+                            $"Interval {iv} ms not allowed (100, 200, 500 or 1000): {interval} ms used."));
                         intervalSpecified = true;   // même refusée : l'intervalle annoncé doit être celui utilisé
                     }
                     break;
@@ -119,17 +135,18 @@ public sealed record CommandLineOptions(
                     if (TryValue(args, ref i, inline, name, warnings, out var tv))
                     {
                         if (tv is >= 1 and <= 60000) timeout = tv;
-                        else warnings.Add($"Timeout {tv} ms hors limites (1 à 60000) : {timeout} ms utilisé.");
+                        else warnings.Add(Lang.T($"Timeout {tv} ms hors limites (1 à 60000) : {timeout} ms utilisé.",
+                            $"Timeout {tv} ms out of range (1 to 60000): {timeout} ms used."));
                     }
                     break;
 
                 default:
                     if (arg.StartsWith('-') && arg.Length > 1)
-                        warnings.Add($"Option inconnue ignorée : {arg}");
+                        warnings.Add(Lang.T($"Option inconnue ignorée : {arg}", $"Unknown option ignored: {arg}"));
                     else if (destination is null)
                         destination = arg.Trim();
                     else
-                        warnings.Add($"Argument ignoré : {arg}");
+                        warnings.Add(Lang.T($"Argument ignoré : {arg}", $"Argument ignored: {arg}"));
                     break;
             }
         }
@@ -148,7 +165,7 @@ public sealed record CommandLineOptions(
         value = raw?.Trim() ?? "";
         if (value.Length > 0) return true;
 
-        warnings.Add($"Valeur manquante pour {name} : option ignorée.");
+        warnings.Add(Lang.T($"Valeur manquante pour {name} : option ignorée.", $"Missing value for {name}: option ignored."));
         return false;
     }
 
@@ -163,8 +180,8 @@ public sealed record CommandLineOptions(
             return true;
 
         warnings.Add(raw is null
-            ? $"Valeur manquante pour {name} : option ignorée."
-            : $"Valeur invalide pour {name} : « {raw} » ignoré.");
+            ? Lang.T($"Valeur manquante pour {name} : option ignorée.", $"Missing value for {name}: option ignored.")
+            : Lang.T($"Valeur invalide pour {name} : « {raw} » ignoré.", $"Invalid value for {name}: “{raw}” ignored."));
         value = 0;
         return false;
     }

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -52,7 +53,8 @@ internal sealed class MonitoringSession : IMonitoringSession
     /// <summary>Délai minimal entre deux revérifications de route déclenchées par un « réseau indisponible ».</summary>
     internal const int UnavailableRecheckMs = 1000;
 
-    private const string UnexpectedErrorMessage = "Une erreur inattendue s'est produite. Le test continue.";
+    private static string UnexpectedErrorMessage => Lang.T("Une erreur inattendue s'est produite. Le test continue.",
+        "An unexpected error occurred. The test continues.");
 
     private readonly object _gate = new();
     private readonly SessionComponents _c;

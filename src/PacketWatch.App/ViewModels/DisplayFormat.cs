@@ -8,13 +8,13 @@ namespace PacketWatch.App.ViewModels;
 
 /// <summary>
 /// Formats d'affichage communs à la fenêtre et au texte copié (lot 8), pour que les deux
-/// présentent toujours les mêmes valeurs de la même façon. Culture fr-FR.
+/// présentent toujours les mêmes valeurs de la même façon. Culture de la langue courante.
 /// Depuis le lot 21, les formats sont dans le Core (<see cref="ReportFormat"/>, partagés avec le rapport Excel).
 /// </summary>
 internal static class DisplayFormat
 {
     public const string None = ReportFormat.None;
-    public static readonly CultureInfo Fr = ReportFormat.Fr;
+    public static CultureInfo Culture => ReportFormat.Culture;
 
     /// <summary>Latence entière : « &lt; 1 ms » pour 0 (réponse sous la milliseconde), comme l'infobulle de la grille.</summary>
     public static string Rtt(int? ms) => ReportFormat.Rtt(ms);
@@ -28,8 +28,8 @@ internal static class DisplayFormat
     public static string Jitter(double? ms) => ms switch
     {
         null or double.NaN => None,
-        < 100 => Math.Max(0, ms.Value).ToString("0.0", Fr) + " ms",
-        _ => ms.Value.ToString("0", Fr) + " ms",
+        < 100 => Math.Max(0, ms.Value).ToString("0.0", Culture) + " ms",
+        _ => ms.Value.ToString("0", Culture) + " ms",
     };
 
     public static string Count(long value) => ReportFormat.Count(value);

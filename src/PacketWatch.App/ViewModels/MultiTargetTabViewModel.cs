@@ -6,6 +6,7 @@ using PacketWatch.App.Diagnostics;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -41,7 +42,7 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
     private bool _laneBusy;
     private bool _exportOpen;
     private int _exportStamp;
-    private const string ExportIdleLabel = "Exporter";
+    private static string ExportIdleLabel => Lang.T("Exporter", "Export");
 
     internal MultiTargetTabViewModel(MultiTabServices services, string? destination, SourceInterface? card, int intervalMs)
     {
@@ -52,7 +53,8 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         Destination = destination?.Trim() ?? "";
         SupportsInterfaceSelection = services.Interfaces.SupportsSelection;
         InterfaceListTooltip = SupportsInterfaceSelection
-            ? "Carte réseau utilisée pour ce diagnostic (modifiable diagnostic arrêté)"
+            ? Lang.T("Carte réseau utilisée pour ce diagnostic (modifiable diagnostic arrêté)",
+                "Network card used for this diagnostic (can be changed when the diagnostic is stopped)")
             : TestTabViewModel.LinuxInterfaceTooltip;
         LoadInterfaces(SupportsInterfaceSelection ? card : null);
         IntervalTooltip = BuildIntervalTooltip();
@@ -211,7 +213,8 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
             var source = report.Capture(s);
             if (source is null)
             {
-                LastError = $"{DateTime.Now:HH:mm:ss} — Export impossible : instantané du diagnostic indisponible.";
+                LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Export impossible : instantané du diagnostic indisponible.",
+                    $"{DateTime.Now:HH:mm:ss} — Export failed: the diagnostic's data could not be read.");
                 return false;
             }
 
@@ -229,7 +232,8 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         catch (Exception ex)
         {
             Trace.TraceError("PacketWatch UI : export multi-cibles : {0}", ex);
-            LastError = $"{DateTime.Now:HH:mm:ss} — Export impossible : erreur inattendue.";
+            LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Export impossible : erreur inattendue.",
+                $"{DateTime.Now:HH:mm:ss} — Export failed: unexpected error.");
             return false;
         }
         finally
@@ -259,7 +263,7 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         LastError = null;
         Info = $"{DateTime.Now:HH:mm:ss} — {MainWindowViewModel.SavedMessage(result)}";
         InfoTooltip = string.Join(Environment.NewLine, result.Files);
-        ExportLabel = "Exporté";
+        ExportLabel = Lang.T("Exporté", "Exported");
         var stamp = ++_exportStamp;
         _ = RestoreExportLabelAsync(stamp);
         UpdateTitle();
@@ -348,12 +352,14 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         var shared = _services.Shared;
         var extras = new List<string>();
         if (shared.TimeoutMs != ProbeOptions.DefaultTimeoutMs) extras.Add($"timeout {shared.TimeoutMs} ms");
-        if (shared.Family == AddressFamilyPreference.IPv4Only) extras.Add("IPv4 forcé");
-        if (shared.Family == AddressFamilyPreference.IPv6Only) extras.Add("IPv6 forcé");
-        if (!shared.HostEnabled) extras.Add("relevé du poste désactivé");
-        if (shared.PingDotNet) extras.Add("envoi .NET forcé");
-        const string text = "Intervalle entre deux tours (un ping par cible, au même instant)";
-        return extras.Count == 0 ? text : $"{text} · {string.Join(" · ", extras)} (ligne de commande)";
+        if (shared.Family == AddressFamilyPreference.IPv4Only) extras.Add(Lang.T("IPv4 forcé", "IPv4 forced"));
+        if (shared.Family == AddressFamilyPreference.IPv6Only) extras.Add(Lang.T("IPv6 forcé", "IPv6 forced"));
+        if (!shared.HostEnabled) extras.Add(Lang.T("relevé du poste désactivé", "computer monitoring disabled"));
+        if (shared.PingDotNet) extras.Add(Lang.T("envoi .NET forcé", ".NET sending forced"));
+        var text = Lang.T("Intervalle entre deux tours (un ping par cible, au même instant)",
+            "Interval between two rounds (one ping per target, at the same moment)");
+        return extras.Count == 0 ? text : Lang.T($"{text} · {string.Join(" · ", extras)} (ligne de commande)",
+            $"{text} · {string.Join(" · ", extras)} (command line)");
     }
 
     // ── Commandes ────────────────────────────────────────────────────────
@@ -643,7 +649,8 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         catch (Exception ex)
         {
             Trace.TraceError("PacketWatch UI : multi-cibles (affichage) : {0}", ex);
-            LastError = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue d'affichage, le diagnostic continue.";
+            LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Erreur inattendue d'affichage, le diagnostic continue.",
+                $"{DateTime.Now:HH:mm:ss} — Unexpected display error, the diagnostic keeps running.");
         }
     }
 
@@ -654,14 +661,14 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         IsPaused = state == SessionState.Paused;
         CanEditSettings = !_disposed && _starting is null && !HasActiveSession;
         CanChooseInterface = CanEditSettings && SupportsInterfaceSelection;
-        StatusText = _starting is not null ? "Résolution des cibles…"
-            : _stopping ? "Arrêt en cours…"
+        StatusText = _starting is not null ? Lang.T("Résolution des cibles…", "Resolving the targets…")
+            : _stopping ? Lang.T("Arrêt en cours…", "Stopping…")
             : state switch
             {
-                SessionState.Running => "Diagnostic en cours",
-                SessionState.Paused => "En pause",
-                SessionState.Stopped => "Diagnostic terminé",
-                _ => "Prêt",
+                SessionState.Running => Lang.T("Diagnostic en cours", "Diagnostic running"),
+                SessionState.Paused => Lang.T("En pause", "Paused"),
+                SessionState.Stopped => Lang.T("Diagnostic terminé", "Diagnostic finished"),
+                _ => Lang.T("Prêt", "Ready"),
             };
 
         ApplyInfo(s?.Info);
@@ -703,7 +710,7 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         }
         else
         {
-            SourceText = "Réseau indisponible";
+            SourceText = Lang.T("Réseau indisponible", "Network unavailable");
             InterfaceText = None;
             InterfaceTooltip = null;
         }
@@ -771,7 +778,8 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         {
             VerdictZone = LocalizationZone.Pending;
             VerdictTitle = MultiText.PendingTitle;
-            VerdictDetail = _starting is not null ? "Construction des cibles (passerelle, opérateur, Internet)…" : MultiText.BeforeStartVerdict;
+            VerdictDetail = _starting is not null ? Lang.T("Construction des cibles (passerelle, opérateur, Internet)…",
+                "Building the targets (gateway, provider, Internet)…") : MultiText.BeforeStartVerdict;
             VerdictTone = MultiTone.Neutral;
             ShowHostLink = false;
             IsHostListOpen = false;
@@ -844,12 +852,13 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
 
         var pending = verdict.Zone == LocalizationZone.Pending;
         var host = Chain[0];
-        host.Label = "Ce poste";
+        host.Label = Lang.T("Ce poste", "This computer");
         host.Value = s.Info?.Route?.SourceAddress.ToString() ?? None;
         host.Tone = pending ? MultiTone.Neutral : MultiTone.Ok;
         host.IsCause = false;
         host.HasLink = false;
-        host.Tooltip = s.Info?.Route is { } route ? DisplayFormat.InterfaceLabel(route) : "Réseau indisponible";
+        host.Tooltip = s.Info?.Route is { } route ? DisplayFormat.InterfaceLabel(route) : Lang.T("Réseau indisponible",
+            "Network unavailable");
 
         for (var i = 0; i < lanes.Count; i++)
         {
@@ -857,7 +866,7 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
             var node = Chain[i + 1];
             var index = i + 1;
             node.Label = MultiText.NodeLabel(lane.Lane);
-            node.Value = lane.Address is null ? "non résolue"
+            node.Value = lane.Address is null ? Lang.T("non résolue", "unresolved")
                 : lane.Statistics.Sent == 0 ? None
                 : ReportFormatPercent(lane.WindowLossPercent);
             node.Tone = pending || lane.Address is null ? MultiTone.Neutral
@@ -870,7 +879,8 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
                 : index < causeIndex ? MultiTone.Ok
                 : index == causeIndex ? MultiTone.Warn
                 : MultiTone.Neutral;
-            node.Tooltip = $"{lane.Lane.Label} · {MultiText.Address(lane.Address)} · pertes sur {MultiText.WindowLabel(s.Options.VerdictWindow)}";
+            node.Tooltip = Lang.T($"{lane.Lane.Label} · {MultiText.Address(lane.Address)} · pertes sur {MultiText.WindowLabel(s.Options.VerdictWindow)}",
+                $"{lane.Lane.Label} · {MultiText.Address(lane.Address)} · losses over {MultiText.WindowLabel(s.Options.VerdictWindow)}");
         }
     }
 
@@ -908,16 +918,17 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
         var destination = TestDestination;
         var card = TestCard?.Name ?? TestTabViewModel.AutomaticName;
         Title = $"{(destination.Length == 0 ? MultiText.NewTitle : destination)} · {card}";
-        var label = _starting is not null ? "résolution…"
-            : _stopping ? "arrêt…"
-            : _session?.Info is null ? "prêt"
+        var label = _starting is not null ? Lang.T("résolution…", "resolving…")
+            : _stopping ? Lang.T("arrêt…", "stopping…")
+            : _session?.Info is null ? Lang.T("prêt", "ready")
             : DisplayedState switch
             {
-                SessionState.Running => "en cours",
-                SessionState.Paused => "en pause",
-                _ => _session.IsSaved ? "terminé" : "terminé, non exporté",
+                SessionState.Running => Lang.T("en cours", "running"),
+                SessionState.Paused => Lang.T("en pause", "paused"),
+                _ => _session.IsSaved ? Lang.T("terminé", "finished") : Lang.T("terminé, non exporté", "finished, not exported"),
             };
-        TabTooltip = $"Multi-cibles {Title} — {label}" + (_session?.Info is null ? "" : $" · {VerdictTitle}");
+        TabTooltip = Lang.T($"Multi-cibles {Title} — {label}",
+            $"Multi-target {Title} — {label}") + (_session?.Info is null ? "" : $" · {VerdictTitle}");
     }
 
     private void UpdateCommands()
@@ -939,13 +950,15 @@ public sealed partial class MultiTargetTabViewModel : TabViewModel, IAsyncDispos
     internal void ReportUnhandledError()
     {
         if (_disposed) return;
-        LastError = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.";
+        LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.",
+            $"{DateTime.Now:HH:mm:ss} — Unexpected error, the application keeps running.");
     }
 
     private void ReportUnexpected(Exception ex)
     {
         Trace.TraceError("PacketWatch UI : multi-cibles : {0}", ex);
-        LastError = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue, le diagnostic peut être relancé.";
+        LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Erreur inattendue, le diagnostic peut être relancé.",
+            $"{DateTime.Now:HH:mm:ss} — Unexpected error, the diagnostic can be restarted.");
     }
 
     private static async Task DisposeQuietlyAsync(IMultiTargetSession? s)

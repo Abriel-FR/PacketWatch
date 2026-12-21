@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
 
@@ -89,7 +90,8 @@ public sealed class SignalGrid : UserControl
         var overlay = new Canvas { IsHitTestVisible = false };
         overlay.Children.Add(_popup);
 
-        _liveText = new TextBlock { Text = "Revenir au direct", VerticalAlignment = VerticalAlignment.Center };
+        _liveText = new TextBlock { Text = Lang.T("Revenir au direct",
+            "Back to live"), VerticalAlignment = VerticalAlignment.Center };
         _liveButton = new Button
         {
             Content = new StackPanel
@@ -113,7 +115,7 @@ public sealed class SignalGrid : UserControl
             Padding = new Thickness(10, 5),
             IsVisible = false,
         };
-        ToolTip.SetTip(_liveButton, "Reprendre le défilement automatique (Fin)");
+        ToolTip.SetTip(_liveButton, Lang.T("Reprendre le défilement automatique (Fin)", "Resume automatic scrolling (End)"));
         _liveButton.Click += (_, _) => ScrollToLive();
 
         var root = new Panel();
@@ -405,9 +407,9 @@ public sealed class SignalGrid : UserControl
         _liveButton.IsVisible = !IsLive && Session is not null && MaxOffset > 0;
         _liveText.Text = newRows switch
         {
-            <= 0 => "Revenir au direct",
-            1 => "Revenir au direct · 1 nouvelle ligne",
-            _ => $"Revenir au direct · {newRows} nouvelles lignes",
+            <= 0 => Lang.T("Revenir au direct", "Back to live"),
+            1 => Lang.T("Revenir au direct · 1 nouvelle ligne", "Back to live · 1 new line"),
+            _ => Lang.T($"Revenir au direct · {newRows} nouvelles lignes", $"Back to live · {newRows} new lines"),
         };
         _canvas.RefreshHover();
         _canvas.InvalidateVisual();
@@ -731,7 +733,7 @@ internal sealed class SignalGridCanvas : Control
         var when = SignalGridText.ClockMs(SignalGridText.At(info, result.OffsetMs));
         var detailText = SignalGridText.ProbeDetail(result, level, session.Options.Probe.TimeoutMs);
         var cellX = m.ColumnX(hit.Item2);
-        _owner.ShowPopup($"{when} · ping n° {seq + 1}", detailText,
+        _owner.ShowPopup(Lang.T($"{when} · ping n° {seq + 1}", $"{when} · ping #{seq + 1}"), detailText,
             level == SignalLevel.Pending ? b.Muted : b.ForLevel(level),
             new Rect(cellX, rowTop, m.CellWidth, m.RowHeight));
     }
@@ -752,8 +754,8 @@ internal sealed class SignalGridCanvas : Control
         if (n == 0) { _owner.HidePopup(); return; }
         var from = SignalGridText.Clock(SignalGridText.At(info, buffer[0].OffsetMs));
         var to = SignalGridText.Clock(SignalGridText.At(info, buffer[n - 1].OffsetMs));
-        var detail = $"{n} pings · {lost} perdu{(lost > 1 ? "s" : "")}"
-                     + (ok > 0 ? $" · moy. {sum / ok} ms · max {max} ms" : "");
+        var detail = Lang.T($"{n} pings · {lost} perdu{(lost > 1 ? "s" : "")}", $"{n} pings · {lost} lost")
+                     + (ok > 0 ? Lang.T($" · moy. {sum / ok} ms · max {max} ms", $" · avg. {sum / ok} ms · max {max} ms") : "");
         _owner.ShowPopup($"{from} → {to}", detail, lost > 0 ? _owner.Brushes.Lost : _owner.Brushes.Muted,
             new Rect(m.Left, rowTop, m.PrefixWidth - m.CellWidth, m.RowHeight));
     }
@@ -779,8 +781,8 @@ internal sealed class SignalGridCanvas : Control
         if (session is null || info is null || layout.RowCount == 0)
         {
             var message = session is null
-                ? "Aucun test. Saisissez une destination puis Démarrer."
-                : session.State == SessionState.Starting ? "Résolution de la destination…" : "Premier ping en cours…";
+                ? Lang.T("Aucun test. Saisissez une destination puis Démarrer.", "No test. Enter a destination, then click Start.")
+                : session.State == SessionState.Starting ? Lang.T("Résolution de la destination…", "Resolving the destination…") : Lang.T("Premier ping en cours…", "First ping in progress…");
             var text = m.Text(message, b.Muted, m.SmallFontSize + 1);
             context.DrawText(text, new Point(
                 Math.Max(m.Left, Math.Round((size.Width - text.Width) / 2)),
@@ -817,14 +819,15 @@ internal sealed class SignalGridCanvas : Control
     private static void DrawRuler(DrawingContext context, GridMetrics m, GridBrushes b, int intervalMs, double width)
     {
         var y = Math.Round((m.HeaderHeight - m.LineHeight * m.SmallFontSize / m.FontSize) / 2);
-        context.DrawText(m.Text("Début", b.Muted, m.SmallFontSize), new Point(m.Left, y));
+        context.DrawText(m.Text(Lang.T("Début", "Start"), b.Muted, m.SmallFontSize), new Point(m.Left, y));
         for (var g = 0; g < m.Groups; g++)
         {
             var label = m.Text(SignalGridText.RulerLabel(g, intervalMs), b.Muted, m.SmallFontSize);
             context.DrawText(label, new Point(m.ColumnX(g * SignalGridLayout.GroupSize), y));
         }
 
-        var lineSpan = m.Text($"1 ligne = {SignalGridText.Duration(m.Groups * SignalGridLayout.GroupSize * intervalMs)}", b.Muted, m.SmallFontSize);
+        var lineSpan = m.Text(Lang.T($"1 ligne = {SignalGridText.Duration(m.Groups * SignalGridLayout.GroupSize * intervalMs)}",
+            $"1 line = {SignalGridText.Duration(m.Groups * SignalGridLayout.GroupSize * intervalMs)}"), b.Muted, m.SmallFontSize);
         var spanX = m.GridRight + m.CellWidth * 2;
         if (spanX + lineSpan.Width < width - 4)
             context.DrawText(lineSpan, new Point(spanX, y));
@@ -909,7 +912,8 @@ internal sealed class SignalOverviewBar : Control
     {
         _owner = owner;
         Cursor = new Cursor(StandardCursorType.Hand);
-        ToolTip.SetTip(this, "Vue d'ensemble du test : cliquer ou glisser pour naviguer");
+        ToolTip.SetTip(this, Lang.T("Vue d'ensemble du test : cliquer ou glisser pour naviguer",
+            "Test overview: click or drag to navigate"));
     }
 
     private double Scale => Bounds.Height / Math.Max(_owner.ContentHeight, Math.Max(1, _owner.ViewHeight));
