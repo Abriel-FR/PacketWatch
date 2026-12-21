@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml"><img src="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml/badge.svg?branch=main" alt="État de la compilation et des tests"></a>
-  <img src="https://img.shields.io/badge/version-0.4.0-3FB950" alt="Version 0.4.0">
+  <img src="https://img.shields.io/badge/version-1.0.0-3FB950" alt="Version 1.0.0">
   <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-58A6FF" alt="Licence GPL-3.0"></a>
 </p>
@@ -105,7 +105,7 @@ Chaque événement apparaît en bleu dans la grille. Quand ils expliquent la plu
 > [!NOTE]
 > L'exécutable n'est pas signé : Windows SmartScreen peut afficher un avertissement au premier lancement.
 
-Le [guide utilisateur](PacketWatch%20%E2%80%94%20Guide%20utilisateur%200.4.0.html) détaille chaque écran. GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
+Le [guide utilisateur](docs/guide-utilisateur.html) détaille chaque écran. GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
 
 ## Compatibilité
 
