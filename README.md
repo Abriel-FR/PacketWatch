@@ -1,34 +1,111 @@
-# PacketWatch
+<p align="center">
+  <img src="docs/images/banniere.png" alt="PacketWatch : je lance, je renseigne une destination, je vois immédiatement si le réseau est stable" width="100%">
+</p>
 
-**Je lance, je renseigne une destination, je vois immédiatement si le réseau est stable.**
+<p align="center">
+  <a href="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml"><img src="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml/badge.svg?branch=main" alt="État de la compilation et des tests"></a>
+  <img src="https://img.shields.io/badge/version-0.4.0-3FB950" alt="Version 0.4.0">
+  <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-58A6FF" alt="Licence GPL-3.0"></a>
+</p>
 
-PacketWatch envoie un ping à une destination plusieurs fois par seconde et dessine chaque réponse sous forme d'un symbole coloré. Vous voyez en quelques secondes si la connexion est saine, si elle perd des paquets, et à quel moment. L'outil aide aussi à trouver où et pourquoi : chemin réseau, événements de la carte réseau, comparaison de plusieurs cibles.
+<p align="center">
+  <a href="https://github.com/Abriel-FR/PacketWatch/releases"><b>Télécharger</b></a> ·
+  <a href="#fonctionnalités">Fonctionnalités</a> ·
+  <a href="#démarrage-rapide">Démarrage rapide</a> ·
+  <a href="#ligne-de-commande">Ligne de commande</a> ·
+  <a href="#compiler">Compiler</a>
+</p>
 
-```
-14:02:00  |||||||||| |||||||||| ||||:||||| |||||||||| |||||||||| ||||||||||
-14:02:12  |||||||||| |||:|||||| |||||XXXX| |||||||||| ||||-||||| ||||||||||
-```
+## Pourquoi PacketWatch ?
+
+« Internet rame », « la visio coupe », « ça marche chez les autres » : une commande `ping` donne des chiffres qui défilent, mais ne montre ni quand la connexion a décroché, ni à quel endroit.
+
+PacketWatch interroge une destination plusieurs fois par seconde et dessine chaque réponse sous forme d'un symbole coloré. Une coupure de deux secondes se voit d'un coup d'œil, avec son heure. L'outil aide ensuite à répondre aux deux questions suivantes : **où** les pertes commencent, et **pourquoi**.
+
+| Vous vous demandez… | PacketWatch répond avec |
+| --- | --- |
+| Ma connexion est-elle stable ? | la grille de signal et le voyant |
+| D'où viennent ces coupures de temps en temps ? | un test long, qui date chaque coupure |
+| Où les pertes commencent-elles ? | le diagnostic multi-cibles |
+| Est-ce mon poste ? | le suivi de la carte réseau |
+| Quelle carte ou quel Wi-Fi est le meilleur ? | deux onglets, deux cartes, la même destination |
+| Comment le prouver au support ? | un rapport Excel horodaté |
+
+L'interface est en français. PacketWatch ne modifie rien sur le poste ni sur le réseau, et ne change jamais de Wi-Fi.
+
+## Fonctionnalités
+
+### Une grille qui se lit d'un coup d'œil
+
+<img src="docs/images/fenetre.png" alt="Fenêtre de test vers 8.8.8.8 : grille de signal, chemin réseau, statistiques et voyant de stabilité" width="100%">
 
 | Symbole | Signification | Réseau local | Internet |
-| --- | --- | --- | --- |
-| `\|` vert | bonne réponse | moins de 10 ms | moins de 50 ms |
-| `:` jaune | un peu lente | 10 à 49 ms | 50 à 149 ms |
-| `-` orange | lente | 50 ms et plus | 150 ms et plus |
-| `X` rouge | ping perdu | sans réponse | sans réponse |
+| :---: | --- | --- | --- |
+| 🟩 `\|` | bonne réponse | moins de 10 ms | moins de 50 ms |
+| 🟨 `:` | un peu lente | 10 à 49 ms | 50 à 149 ms |
+| 🟧 `-` | lente | 50 ms et plus | 150 ms et plus |
+| 🟥 `X` | ping perdu | sans réponse | sans réponse |
 
-Version actuelle : **0.4.0**. L'interface et la documentation sont en français.
+Le voyant résume la dernière minute. Les statistiques couvrent tout le test : pertes, latences, gigue et pire série de pertes. Jusqu'à six tests tournent en parallèle, chacun dans son onglet et avec la carte réseau de votre choix.
 
-## Fonctions
+### Des motifs qui parlent
 
-- **Tests en parallèle** : jusqu'à 6 onglets, chacun avec sa destination et sa carte réseau.
-- **Voyant de stabilité** sur la dernière minute, et statistiques depuis le début : pertes, latences, gigue, pire série.
-- **Chemin réseau** : chaque équipement traversé, relevé en continu, avec ses pertes et sa latence.
-- **Poste** : lien coupé, veille, DHCP, VPN ou Wi-Fi, avec une cause probable quand ces événements expliquent les pertes.
-- **Diagnostic multi-cibles** : passerelle, opérateur, Internet et destination interrogés au même instant, pour situer l'endroit où les pertes commencent.
-- **Réseaux à proximité** : cibles à tester, réseaux Wi-Fi captés et occupation des canaux.
-- **Export** en rapport Excel ou en CSV, y compris pendant un test.
+<img src="docs/images/motifs.png" alt="Quatre motifs de la grille : micro-coupure, latence en rafales, pertes périodiques, pertes précédées d'un événement du poste" width="100%">
 
-PacketWatch ne modifie rien sur le poste ni sur le réseau et ne change jamais de Wi-Fi.
+### Localiser les pertes
+
+Le **diagnostic multi-cibles** interroge au même instant la passerelle, l'opérateur, une référence Internet et la destination. Il en déduit la zone où les pertes commencent.
+
+<img src="docs/images/multi-cibles.png" alt="Diagnostic multi-cibles : les pertes commencent à l'accès opérateur" width="100%">
+
+Le **chemin réseau** suit chaque équipement traversé, et distingue une vraie perte d'un routeur qui limite simplement ses réponses.
+
+<img src="docs/images/chemin.png" alt="Chemin réseau : à gauche de vraies pertes à partir du saut 3, à droite un routeur qui limite ses réponses" width="100%">
+
+### Savoir si le poste est en cause
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/poste.png" alt="Suivi du poste : cause probable, état de la carte réseau et événements" width="100%"></td>
+<td width="50%">
+
+PacketWatch relit l'état de la carte réseau chaque seconde :
+
+- câble débranché, vitesse du lien qui chute ;
+- changement de borne Wi-Fi, signal faible ;
+- adresse, passerelle ou bail DHCP modifié ;
+- VPN monté ou tombé ;
+- sortie de veille, erreurs de la carte.
+
+Chaque événement apparaît en bleu dans la grille. Quand ils expliquent la plupart des pertes, une **cause probable** s'affiche.
+
+</td>
+</tr>
+</table>
+
+### Et aussi
+
+- **Réseaux à proximité** : cibles à tester en un clic, réseaux Wi-Fi captés, canaux les plus occupés.
+- **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
+- **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
+
+<sub>Les images sont des illustrations tirées du guide utilisateur. Leurs données sont fictives.</sub>
+
+## Démarrage rapide
+
+1. Récupérez `PacketWatch.exe` dans les [releases](https://github.com/Abriel-FR/PacketWatch/releases), ou [compilez-le](#compiler). Il n'y a rien à installer et aucun droit administrateur n'est nécessaire.
+2. Lancez-le. L'onglet **Réseaux à proximité** liste ce que vous pouvez tester.
+3. Cliquez sur **Tester** à côté d'une cible, ou sur **+** puis **Nouveau test**, et tapez une destination (`8.8.8.8`, `192.168.1.1`, un nom d'hôte).
+4. Regardez la grille se remplir, puis cliquez sur **Exporter les données** si vous avez besoin d'un rapport.
+
+> [!TIP]
+> Testez d'abord votre box. Si elle répond mal, le problème est chez vous (Wi-Fi, câble, carte). Si elle répond bien mais pas `8.8.8.8`, regardez du côté de l'accès Internet.
+
+> [!NOTE]
+> L'exécutable n'est pas signé : Windows SmartScreen peut afficher un avertissement au premier lancement.
+
+Le [guide utilisateur](PacketWatch%20%E2%80%94%20Guide%20utilisateur%200.4.0.html) détaille chaque écran. GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
 
 ## Compatibilité
 
@@ -36,28 +113,13 @@ PacketWatch ne modifie rien sur le poste ni sur le réseau et ne change jamais d
 | --- | --- |
 | Windows 11 | testé, sur un PC fixe en Ethernet |
 | Windows 10, Windows Server 2016 et plus récent | prévu, pas encore testé |
-| Linux x64 | mode réduit : pas de Wi-Fi ni de choix de la carte ; testé en environnement virtuel seulement |
+| Linux x64 | mode réduit, sans Wi-Fi ni choix de la carte ; testé en environnement virtuel seulement |
 
-La partie Wi-Fi et les VPN n'ont été vérifiés que par des tests automatisés, pas encore sur du matériel réel. Les retours sont bienvenus dans les [issues](https://github.com/Abriel-FR/PacketWatch/issues).
-
-L'application ne demande ni installation ni droits administrateur.
-
-## Démarrage rapide
-
-1. Lancez `PacketWatch.exe`. L'onglet « Réseaux à proximité » liste ce que vous pouvez tester.
-2. Cliquez sur **Tester** à côté d'une cible, ou sur **+** puis **Nouveau test**, et tapez une destination (`8.8.8.8`, `192.168.1.1`, un nom d'hôte).
-3. Appuyez sur **Entrée** et regardez la grille se remplir.
-4. **Exporter les données** enregistre un rapport à joindre à un ticket.
-
-Testez d'abord votre box. Si elle répond mal, le problème est chez vous (Wi-Fi, câble, carte). Si elle répond bien mais pas `8.8.8.8`, regardez du côté de l'accès Internet.
-
-L'exécutable n'est pas signé : Windows SmartScreen peut afficher un avertissement au premier lancement.
-
-Le [guide utilisateur 0.4.0](PacketWatch%20%E2%80%94%20Guide%20utilisateur%200.4.0.html) détaille chaque écran. GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
+Le Wi-Fi et les VPN n'ont été vérifiés que par des tests automatisés, pas encore sur du matériel réel. Vos retours sont bienvenus dans les [issues](https://github.com/Abriel-FR/PacketWatch/issues).
 
 ## Ligne de commande
 
-```
+```powershell
 PacketWatch.exe 8.8.8.8 --interval 100 --interface "Wi-Fi 2"
 ```
 
@@ -76,23 +138,24 @@ PacketWatch.exe 8.8.8.8 --interval 100 --interface "Wi-Fi 2"
 Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
-dotnet build PacketWatch.sln
+git clone https://github.com/Abriel-FR/PacketWatch.git
+cd PacketWatch
 dotnet test PacketWatch.sln
 dotnet run --project src/PacketWatch.App
 ```
 
-Pour produire l'exécutable autonome, après les tests :
+Pour produire l'exécutable autonome dans `publish\<version>\win-x64` :
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\publish.ps1
 ```
 
-Le résultat est dans `publish\<version>\win-x64\PacketWatch.exe`. Ajoutez `-Runtime linux-x64` pour Linux.
+Ajoutez `-Runtime linux-x64` pour Linux.
 
 | Dossier | Contenu |
 | --- | --- |
 | `src/PacketWatch.Core` | mesures, chemin réseau, Wi-Fi, statistiques, exports |
-| `src/PacketWatch.App` | interface Avalonia |
+| `src/PacketWatch.App` | interface [Avalonia](https://avaloniaui.net) |
 | `tests/PacketWatch.Core.Tests` | tests xUnit |
 | `tools` | outils de vérification et générateurs de données |
 
@@ -102,4 +165,4 @@ Les exports, le journal (`%TEMP%\PacketWatch`) et les captures des outils de `to
 
 ## Licence
 
-[GPL-3.0](LICENSE). La base des fabricants est générée à partir du registre public de l'IEEE.
+PacketWatch est distribué sous licence [GPL-3.0](LICENSE). La base des fabricants est générée à partir du registre public de l'IEEE.
