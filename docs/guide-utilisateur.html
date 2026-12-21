@@ -131,6 +131,7 @@ figcaption b{color:var(--muted)}
 .hop .n{color:var(--dim);font-family:var(--f-mono)}
 .hop .ip{font-family:var(--f-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hop .role{font-size:10.5px;color:var(--muted);font-family:var(--f-body)}
+.rd .mini.sg{padding:0;border:0;background:none}
 .hop .mini{font:500 11px/1 var(--f-mono);letter-spacing:.02em;white-space:nowrap}
 .hop .st{grid-column:2/4;display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px}
 .hop.hot .st b{color:var(--bad)}
@@ -385,11 +386,11 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h2>Quel usage pour quelle question ?</h2>
   <p>PacketWatch répond à plusieurs questions différentes. Partez de celle que vous vous posez.</p>
   <div class="uses">
-    <a class="use" href="#u-stable"><span class="glyph"><span class="k-good">||||||||</span><span class="k-lost">X</span><span class="k-good">|||</span></span><span class="q">Ma connexion est-elle stable ?</span><span class="a">Un test simple vers la box puis vers Internet.</span><span class="go">→ test simple</span></a>
-    <a class="use" href="#u-intermittent"><span class="glyph"><span class="k-good">|||||</span><span class="k-lost">XXXX</span><span class="k-good">|||</span></span><span class="q">J'ai des coupures de temps en temps</span><span class="a">Un test long qui attrape la coupure et la date.</span><span class="go">→ test longue durée</span></a>
+    <a class="use" href="#u-stable"><span class="glyph"><span class="k-good">||||||||</span><span class="k-lost">|</span><span class="k-good">|||</span></span><span class="q">Ma connexion est-elle stable ?</span><span class="a">Un test simple vers la box puis vers Internet.</span><span class="go">→ test simple</span></a>
+    <a class="use" href="#u-intermittent"><span class="glyph"><span class="k-good">|||||</span><span class="k-lost">||||</span><span class="k-good">|||</span></span><span class="q">J'ai des coupures de temps en temps</span><span class="a">Un test long qui attrape la coupure et la date.</span><span class="go">→ test longue durée</span></a>
     <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Où les pertes commencent-elles ?</span><span class="a">Chez vous, chez l'opérateur, ou plus loin.</span><span class="go">→ multi-cibles</span></a>
-    <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">XXX</span><span class="k-good">||</span></span><span class="q">Est-ce mon poste ?</span><span class="a">Câble, carte, veille, DHCP ou Wi-Fi qui décroche.</span><span class="go">→ segment Poste</span></a>
-    <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-medium">||:|:</span></span><span class="q">Quelle carte ou quel Wi-Fi est le meilleur ?</span><span class="a">Deux onglets, deux cartes, même destination.</span><span class="go">→ onglets + Interface</span></a>
+    <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Est-ce mon poste ?</span><span class="a">Câble, carte, veille, DHCP ou Wi-Fi qui décroche.</span><span class="go">→ segment Poste</span></a>
+    <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-good">||</span><span class="k-medium">|</span><span class="k-good">|</span><span class="k-medium">|</span></span><span class="q">Quelle carte ou quel Wi-Fi est le meilleur ?</span><span class="a">Deux onglets, deux cartes, même destination.</span><span class="go">→ onglets + Interface</span></a>
     <a class="use" href="#u-report"><span class="glyph k-muted">Récap · Poste · …</span><span class="q">Je dois fournir une preuve</span><span class="a">Un rapport Excel horodaté, prêt pour un ticket.</span><span class="go">→ export</span></a>
   </div>
 
@@ -419,7 +420,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </ol></div>
       <div><h4>Lire</h4><ul>
         <li>Cliquez sur une zone rouge de la bande : la grille saute à cet endroit, avec l'heure exacte.</li>
-        <li>Des <span class="k-lost">X</span> alignés dans la même colonne sur plusieurs lignes trahissent un phénomène périodique (voir <a href="#lectures">Motifs</a>).</li>
+        <li>Des <span class="k-lost">|</span> rouges alignés dans la même colonne sur plusieurs lignes trahissent un phénomène périodique (voir <a href="#lectures">Motifs</a>).</li>
         <li>Un marquage <span class="k-host">bleu</span> juste avant la coupure désigne le poste.</li>
       </ul></div>
     </div>
@@ -505,6 +506,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="tab plus">+</span>
         <span class="sp"></span>
         <span class="btn" style="margin-bottom:5px">Tout exporter…</span>
+        <span class="btn" style="margin:0 0 5px 4px">?</span>
       </div>
       <div class="ctl" style="position:relative">
         <span class="callout">2</span>
@@ -536,7 +538,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </div>
       <div class="legend" style="position:relative">
         <span class="callout">6</span>
-        <span><b class="k-good">|</b> &lt; 50 ms</span><span><b class="k-medium">:</b> 50–149 ms</span><span><b class="k-bad">-</b> ≥ 150 ms</span><span><b class="k-lost">X</b> perdu</span><span><b class="k-muted">·</b> saut muet (chemin)</span><span><b class="k-host">◆</b> événement du poste</span><span style="margin-left:auto">Profil Internet</span>
+        <span><b class="k-good">|</b> &lt; 50 ms</span><span><b class="k-medium">|</b> 50–149 ms</span><span><b class="k-bad">|</b> ≥ 150 ms</span><span><b class="k-lost">|</b> perdu</span><span><b class="k-muted">·</b> saut muet (chemin)</span><span><b class="k-host">◆</b> événement du poste</span><span style="margin-left:auto">Profil Internet</span>
       </div>
       <div class="stats" style="position:relative">
         <span class="callout">7</span>
@@ -552,7 +554,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <figcaption><b>Fig. 1</b> · un onglet de test vers 8.8.8.8, carte Ethernet imposée, deux autres tests en parallèle</figcaption>
   </figure>
   <ol class="zones">
-    <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant ; l'icône ≡ marque un multi-cibles. <span class="ui">+</span> ouvre un test ou un multi-cibles.</span></li>
+    <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant ; l'icône ≡ marque un multi-cibles. <span class="ui">+</span> ouvre un test ou un multi-cibles, <span class="ui">?</span> ouvre la page de ce guide sur GitHub.</span></li>
     <li><span class="num">2</span><span><strong>Barre de contrôle</strong> : destination, carte réseau, intervalle, Démarrer / Pause / Arrêter.</span></li>
     <li><span class="num">3</span><span><strong>Informations</strong> : adresse testée, adresse de votre poste réellement utilisée, carte empruntée, heure de départ.</span></li>
     <li><span class="num">4</span><span><strong>Grille de signal</strong> et sa <strong>bande d'ensemble</strong> à droite, qui résume tout le test en miniature.</span></li>
@@ -567,17 +569,18 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="grille">
   <div class="eyebrow">Lecture · 1</div>
   <h2>Lire la grille</h2>
-  <p>Chaque ping donne un symbole, de gauche à droite. Une ligne compte jusqu'à <strong>60 symboles</strong> en groupes de 10 et commence par son heure. À 200 ms, une ligne couvre donc <strong>12 secondes</strong> ; à 1000 ms, une minute. Si la grille est étroite, elle passe à 50, 40… jusqu'à 10 symboles par ligne, sans rien perdre.</p>
+  <p>Chaque ping donne un symbole <code>|</code>, de gauche à droite. Le symbole est toujours le même : c'est sa <strong>couleur</strong> qui donne le résultat. Une ligne compte jusqu'à <strong>60 symboles</strong> en groupes de 10 et commence par son heure. À 200 ms, une ligne couvre donc <strong>12 secondes</strong> ; à 1000 ms, une minute. Si la grille est étroite, elle passe à 50, 40… jusqu'à 10 symboles par ligne, sans rien perdre.</p>
   <div class="tbl"><table>
     <thead><tr><th>Symbole</th><th>Couleur</th><th>Signification</th><th>Profil LAN</th><th>Profil Internet</th></tr></thead>
     <tbody>
       <tr><td class="sym k-good">|</td><td>vert</td><td>bonne réponse</td><td class="num">&lt; 10 ms</td><td class="num">&lt; 50 ms</td></tr>
-      <tr><td class="sym k-medium">:</td><td>jaune</td><td>réponse un peu lente</td><td class="num">10 à 49 ms</td><td class="num">50 à 149 ms</td></tr>
-      <tr><td class="sym k-bad">-</td><td>orange</td><td>réponse lente</td><td class="num">≥ 50 ms</td><td class="num">≥ 150 ms</td></tr>
-      <tr><td class="sym"><span class="k-lost" style="background:var(--lost-bg);padding:0 3px;border-radius:2px">X</span></td><td>rouge, sur fond rouge</td><td>aucune réponse : ping perdu</td><td colspan="2">délai d'attente dépassé (1 s par défaut)</td></tr>
+      <tr><td class="sym k-medium">|</td><td>jaune</td><td>réponse un peu lente</td><td class="num">10 à 49 ms</td><td class="num">50 à 149 ms</td></tr>
+      <tr><td class="sym k-bad">|</td><td>orange</td><td>réponse lente</td><td class="num">≥ 50 ms</td><td class="num">≥ 150 ms</td></tr>
+      <tr><td class="sym"><span class="k-lost" style="background:var(--lost-bg);padding:0 3px;border-radius:2px">|</span></td><td>rouge, sur fond rouge</td><td>aucune réponse : ping perdu</td><td colspan="2">délai d'attente dépassé (1 s par défaut)</td></tr>
       <tr><td class="sym k-muted">·</td><td>gris</td><td>équipement muet, dans le chemin réseau seulement : jamais compté comme une perte</td><td colspan="2">—</td></tr>
     </tbody>
   </table></div>
+  <div class="note-box tip"><b>Couleurs difficiles à distinguer ?</b>Un ping perdu a toujours un fond rouge, et survoler un symbole affiche son résultat en toutes lettres (bon, moyen, mauvais ou perdu).</div>
   <p>Le profil est choisi automatiquement selon l'adresse : <strong>LAN</strong> pour une adresse privée (box, imprimante, serveur interne), <strong>Internet</strong> pour tout le reste. Il est affiché dans la légende. Au-delà de 150 ms, la voix et la visioconférence commencent à se dégrader.</p>
 
   <h3>Les lignes d'événement</h3>
@@ -887,7 +890,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     </tbody>
   </table></div>
 
-  <details class="faq"><summary>Je n'ai que des X alors que le site marche dans mon navigateur.</summary><p>Certains serveurs et pare-feu ignorent les pings volontairement. 100 % de X dès le départ signifie en général que la destination refuse les pings, pas qu'elle est en panne. Testez une autre destination, ou le multi-cibles pour voir jusqu'où ça répond.</p></details>
+  <details class="faq"><summary>Je n'ai que des | rouges alors que le site marche dans mon navigateur.</summary><p>Certains serveurs et pare-feu ignorent les pings volontairement. 100 % de rouge dès le départ signifie en général que la destination refuse les pings, pas qu'elle est en panne. Testez une autre destination, ou le multi-cibles pour voir jusqu'où ça répond.</p></details>
   <details class="faq"><summary>Le voyant est vert alors que j'ai eu une coupure.</summary><p>Le voyant ne regarde que la dernière minute. La coupure reste visible dans la grille, la bande d'ensemble et la statistique Pire série.</p></details>
   <details class="faq"><summary>Pourquoi une perte n'apparaît-elle pas pendant « Réseau perdu » ?</summary><p>Quand le poste lui-même n'a plus de réseau, ce n'est pas la destination qui perd les paquets : ces pings ne sont pas comptés, pour ne pas fausser les statistiques. La ligne rouge « Réseau perdu » et, souvent, un « Lien coupé » bleu donnent l'explication.</p></details>
   <details class="faq"><summary>Un saut du chemin perd des pings, mais pas la destination.</summary><p>Ce routeur limite ses réponses aux pings qui lui sont adressés mais transmet normalement le trafic. Seules comptent les pertes qui continuent jusqu'à la destination.</p></details>
@@ -908,8 +911,9 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <script>
 (function(){
   "use strict";
+  // Notation des motifs : | bon, : moyen, - mauvais, X perdu, · muet. À l'écran, tout ping est un « | » coloré.
+  const BAR='|';
   const C={'|':'g',':':'m','-':'b','X':'x','·':'s',' ':''};
-  // "|28:2X3" -> "||||...::XXX"
   const ex=s=>s.replace(/([|:\-X· ])(\d+)/g,(_,c,n)=>c.repeat(+n));
   function cells(str,group){
     const s=ex(str);let h='';let i=0;
@@ -918,8 +922,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       let j=0;
       while(j<part.length){
         const c=part[j];
-        if(c==='X'){let k=j;while(k<part.length&&part[k]==='X')k++;h+='<span class="xr"><span class="x">'+'X'.repeat(k-j)+'</span></span>';j=k;}
-        else{let k=j;while(k<part.length&&part[k]===c)k++;const cl=C[c];h+=cl?'<span class="'+cl+'">'+part.slice(j,k)+'</span>':part.slice(j,k);j=k;}
+        if(c==='X'){let k=j;while(k<part.length&&part[k]==='X')k++;h+='<span class="xr"><span class="x">'+BAR.repeat(k-j)+'</span></span>';j=k;}
+        else{let k=j;while(k<part.length&&part[k]===c)k++;const cl=C[c],t=(c===' '||c==='·'?c:BAR).repeat(k-j);h+=cl?'<span class="'+cl+'">'+t+'</span>':t;j=k;}
       }
       h+='</span>';
     }
@@ -986,16 +990,16 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
      s:'Uniquement des <b class="k-good">|</b> verts. Rien à signaler sur ce trajet.',
      d:'<b>Ensuite :</b> si l\'utilisateur se plaint quand même, testez une autre destination (serveur métier) ou regardez l\'application.'},
     {t:'Pertes isolées',p:pill('var(--medium)','légère'),rows:[['09:00:00','|17X|42'],['09:00:12','|60'],['09:00:24','|51X|8']],
-     s:'Un <b class="k-lost">X</b> de temps en temps, sans suite. Fréquent en Wi-Fi ou sur une destination Internet qui limite ses réponses.',
+     s:'Un <b class="k-lost">|</b> rouge de temps en temps, sans suite. Fréquent en Wi-Fi ou sur une destination Internet qui limite ses réponses.',
      d:'<b>Ensuite :</b> comparez avec la box. Si la box est propre, ce n\'est pas votre réseau local. Au-dessous de 0,5 %, l\'impact est rarement ressenti.'},
     {t:'Micro-coupure',p:pill('var(--lost)','forte'),rows:[['09:00:00','|60'],['09:00:12','|34X9|17','≈ 1,8 s','e'],['09:00:24','|60']],
-     s:'Un bloc de <b class="k-lost">X</b> de quelques secondes puis tout revient. Le voyant passe gris pendant la coupure, puis rouge. La Pire série la mesure.',
+     s:'Un bloc de <b class="k-lost">|</b> rouges de quelques secondes puis tout revient. Le voyant passe gris pendant la coupure, puis rouge. La Pire série la mesure.',
      d:'<b>Ensuite :</b> cherchez une ligne bleue juste avant (segment Poste). Sans événement du poste, passez au multi-cibles.'},
     {t:'Coupure longue',p:pill('var(--muted)','coupure'),rows:[['09:00:00','|22X38'],['09:00:12','X60'],['09:00:24','X46|14']],
-     s:'Des lignes entières de <b class="k-lost">X</b>. La destination, ou tout le chemin, ne répond plus pendant de longues secondes.',
+     s:'Des lignes entières de <b class="k-lost">|</b> rouges. La destination, ou tout le chemin, ne répond plus pendant de longues secondes.',
      d:'<b>Ensuite :</b> le chemin réseau montre le dernier saut qui répondait encore. Notez l\'heure pour l\'opérateur ou l\'équipe serveur.'},
     {t:'Latence en rafales',p:pill('var(--medium)','légère'),rows:[['09:00:00','|12:4-3:5|36'],['09:00:12','|60'],['09:00:24','|40:3-6:3|8']],
-     s:'Des paquets de <b class="k-medium">:</b> et <b class="k-bad">-</b> qui reviennent au vert. Saturation passagère : téléchargement, sauvegarde, mise à jour, visio d\'un collègue.',
+     s:'Des paquets de <b class="k-medium">|</b> jaunes et <b class="k-bad">|</b> orange qui reviennent au vert. Saturation passagère : téléchargement, sauvegarde, mise à jour, visio d\'un collègue.',
      d:'<b>Ensuite :</b> regardez la gigue et le Max. Si la box seule est touchée, un équipement du réseau local sature la ligne.'},
     {t:'Latence élevée constante',p:pill('var(--bad)','forte'),rows:[['09:00:00',':12-:8:20-4:15'],['09:00:12',':9-2:30-:18'],['09:00:24',':22-3:35']],
      s:'Tout est jaune ou orange, sans perte. Le trajet est long ou lent : VPN lointain, liaison satellite ou 4G, serveur à l\'étranger.',
