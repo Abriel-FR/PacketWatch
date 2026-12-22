@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml"><img src="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml/badge.svg?branch=main" alt="État de la compilation et des tests"></a>
-  <img src="https://img.shields.io/badge/version-1.0.0-3FB950" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.1.0-3FB950" alt="Version 1.1.0">
   <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-58A6FF" alt="Licence GPL-3.0"></a>
 </p>
@@ -182,7 +182,7 @@ Ajoutez `-Runtime linux-x64` pour Linux.
 Une signature gratuite par [SignPath Foundation](https://signpath.org/) est envisagée plus tard, quand le projet sera plus connu. En attendant, vérifiez votre téléchargement avec le fichier `SHA256SUMS.txt` joint à chaque release :
 
 ```powershell
-Get-FileHash .\PacketWatch-1.0.0-win-x64.exe -Algorithm SHA256
+Get-FileHash .\PacketWatch-1.1.0-win-x64.exe -Algorithm SHA256
 ```
 
 Les règles de signature, les rôles et la politique de confidentialité sont décrits dans [CODE_SIGNING.md](CODE_SIGNING.md) (en anglais).

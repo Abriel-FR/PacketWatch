@@ -30,7 +30,7 @@
     Ne lance pas les tests avant la publication.
 
 .PARAMETER ExpectedTests
-    Nombre de tests attendu (1373 depuis le bouton d'aide ; 1372 en 1.0.0 ; 795 en 0.3.0). Un écart n'interrompt pas la publication : il est signalé en jaune
+    Nombre de tests attendu (1402 en 1.1.0 ; 1372 en 1.0.0 ; 795 en 0.3.0). Un écart n'interrompt pas la publication : il est signalé en jaune
     et écrit dans la fiche (tests ajoutés ou retirés sans mise à jour du script, projet de tests incomplet).
 
 .EXAMPLE
