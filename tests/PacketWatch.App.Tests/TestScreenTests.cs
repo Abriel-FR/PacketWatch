@@ -149,13 +149,13 @@ public sealed class TestScreenTests
     {
         var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
         Button View(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("view") && b.Content as string == text);
-        Assert.True(View("Destination").Classes.Contains("on"));
+        Assert.Contains("on", View("Destination").Classes);
         var height = grid.ContentHeight;
         var symbols = grid.Layout.RowSymbols;
 
         View("Tous les points").Command!.Execute(null);
         Render(window);
-        Assert.True(View("Tous les points").Classes.Contains("on"));
+        Assert.Contains("on", View("Tous les points").Classes);
         Assert.Equal(3, grid.Points.Count);
         Assert.Equal(4, grid.Metrics.BlockLines);
         Assert.True(grid.ContentHeight > 3 * height);
