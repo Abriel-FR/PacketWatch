@@ -11,6 +11,8 @@ using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
+[assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
+
 namespace PacketWatch.UiTests;
 
 public sealed class TempCapture
