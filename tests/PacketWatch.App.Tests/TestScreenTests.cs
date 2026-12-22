@@ -255,12 +255,12 @@ public sealed class TestScreenTests
             var texts = VisibleTexts(window);
             Assert.Contains(comparison.Result!.Headline, texts);
             Assert.All(comparison.Result.Rows, r => Assert.Contains(r.Label, texts));
+#pragma warning disable CS0162, CS0618
             using (var png = new System.IO.MemoryStream())
             {
                 window.CaptureRenderedFrame()!.Save(png);
                 Assert.Fail("CAPTURE\n" + string.Join("\n", Convert.ToBase64String(png.ToArray()).Chunk(3000).Select(c => "B64:" + new string(c))) + "\nFIN");
             }
-#pragma warning disable CS0162
             var slots = window.GetVisualDescendants().OfType<ContentControl>().Where(c => c.Name is "BeforeSlot" or "AfterSlot").Select(c => InWindow(c, window)).ToArray();
             Assert.Equal(2, slots.Length);
             Assert.Equal(slots[0].Width, slots[1].Width, 1.5);   // arrondi au pixel
