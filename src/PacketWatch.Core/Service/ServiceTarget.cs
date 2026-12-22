@@ -48,7 +48,8 @@ public sealed record ServiceTarget(string Host, int Port, bool UsesHttps)
         }
 
         var (host, port) = SplitPort(text);
-        if (DestinationResolver.Parse(host, out var literal, out var name) == DestinationResolver.InputKind.Invalid)
+        if (text.Contains('/')   // « ftp://… » : l'adresse est en cause, pas le port
+            || DestinationResolver.Parse(host, out var literal, out var name) == DestinationResolver.InputKind.Invalid)
         {
             error = ServiceInputError.InvalidHost;
             return null;
