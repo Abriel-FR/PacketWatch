@@ -1,6 +1,7 @@
 using System.Reflection;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export.Xlsx;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
@@ -127,14 +128,16 @@ public sealed partial class XlsxReportExporter : IReportExporter
             var ctx = new ReportContext(this, ExportSourceFilter.For(source, options), options);
             if (ctx.SeqEnd <= ctx.SeqStart && ctx.MarkersInPeriod == 0)
             {
-                return new ExportResult(ExportError.NothingToExport, [], 0, "Aucun ping ni événement dans la période choisie.");
+                return new ExportResult(ExportError.NothingToExport, [], 0, Lang.T("Aucun ping ni événement dans la période choisie.",
+                    "No ping or event in the chosen period."));
             }
 
             var estimate = EstimateCore(ctx);
             if (options.IncludeRawData && estimate.DataRows > _maxDataRows)
             {
                 return new ExportResult(ExportError.TooManyRows, [], 0,
-                    $"Onglet « Données » : {estimate.DataRows} lignes, limite d'Excel {_maxDataRows} (réduire la période).");
+                    Lang.T($"Onglet « Données » : {estimate.DataRows} lignes, limite d'Excel {_maxDataRows} (réduire la période).",
+                        $"“Data” sheet: {estimate.DataRows} rows, Excel limit {_maxDataRows} (shorten the period)."));
             }
 
             var counter = new RowCounter(progress, estimate.TotalRows, ct);
@@ -362,7 +365,8 @@ public sealed partial class XlsxReportExporter : IReportExporter
                 {
                     var ms = runLast - runStart + IntervalMs;
                     list.Add(new ReportEvent(runStart,
-                        $"Coupure · {run} pings perdus consécutifs ({ReportFormat.Duration(ms)}, jusqu'à {Clock(runLast)})", true,
+                        Lang.T($"Coupure · {run} pings perdus consécutifs ({ReportFormat.Duration(ms)}, jusqu'à {Clock(runLast)})",
+                            $"Outage · {run} consecutive pings lost ({ReportFormat.Duration(ms)}, until {Clock(runLast)})"), true,
                         ExportOrigin.Outage));
                 }
 
@@ -414,11 +418,12 @@ public sealed partial class XlsxReportExporter : IReportExporter
                 if (markers[j].Kind == MarkerKind.Paused) break;
                 if (markers[j].Kind == MarkerKind.Resumed)
                 {
-                    return $"Pause de {ReportFormat.Duration(markers[j].OffsetMs - m.OffsetMs)} · reprise à {Clock(markers[j].OffsetMs)}";
+                    return Lang.T($"Pause de {ReportFormat.Duration(markers[j].OffsetMs - m.OffsetMs)} · reprise à {Clock(markers[j].OffsetMs)}",
+                        $"Paused for {ReportFormat.Duration(markers[j].OffsetMs - m.OffsetMs)} · resumed at {Clock(markers[j].OffsetMs)}");
                 }
             }
 
-            return Source.State == SessionState.Paused ? "En pause" : "Pause (test arrêté pendant la pause)";
+            return Source.State == SessionState.Paused ? Lang.T("En pause", "Paused") : Lang.T("Pause (test arrêté pendant la pause)", "Pause (test stopped while paused)");
         }
 
         /// <summary>Lignes de la grille (données + marquages), même découpe que l'écriture.</summary>

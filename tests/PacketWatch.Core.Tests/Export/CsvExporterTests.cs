@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -127,6 +128,19 @@ public sealed class CsvExporterTests : IDisposable
         Assert.Equal("24/10/2026 14:02:00,400;400;ping;;8.8.8.8;dns.google;2;timeout;;perdu;Internet;;test", lines[7]);
         Assert.Equal(8, lines.Length);
         Assert.Equal(7, result.RowsWritten);
+    }
+
+    [Fact]
+    public async Task English_csv_keeps_columns_and_codes_and_translates_the_events()
+    {
+        using var _ = Lang.Scope(UiLanguage.English);
+        var (_, path) = await ExportAsync(Sample().Build(), new ExportOptions { IncludeSummary = false });
+
+        var lines = Lines(path);
+        Assert.Equal(Header, lines[0].TrimStart('﻿'));
+        Assert.Equal("24/10/2026 14:02:00,000;0;ping;;8.8.8.8;dns.google;0;ok;13;bon;Internet;;test", lines[1]);
+        Assert.Contains("198.51.100.42 → 198.51.100.77;chemin", lines[5], StringComparison.Ordinal);
+        Assert.DoesNotContain("Chemin", lines[5], StringComparison.Ordinal);
     }
 
     [Fact]

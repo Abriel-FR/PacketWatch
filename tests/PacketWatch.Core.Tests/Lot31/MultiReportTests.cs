@@ -4,6 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Export.Xlsx;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
@@ -63,6 +64,21 @@ public sealed class MultiReportTests : IDisposable
         {
             Assert.Equal(["Récap", "Couloirs"], reader.Sheets().Select(s => s.Name));
             Assert.False(new SheetView(reader, "Couloirs").Contains("Lien coupé"));
+        }
+    }
+
+    [Fact]
+    public async Task English_workbook_has_no_french_text_left()
+    {
+        using var _ = Lang.Scope(UiLanguage.English);
+        using var reader = new XlsxTestReader(await ExportAsync(MultiFixture.Sample().Build()));
+
+        Assert.Equal(["Summary", "Lanes", "Computer"], reader.Sheets().Select(s => s.Name));
+        for (var i = 1; i <= 3; i++)
+        {
+            Assert.All(reader.Cells(i).Values.Where(c => c.Value is not null),
+                c => Assert.DoesNotMatch("[éèêëàâçùûôîÉÀÊ]| : | %",
+                    c.Value!.Replace("Opérateur", "", StringComparison.Ordinal)));   // libellé fourni par le jeu d'essai
         }
     }
 

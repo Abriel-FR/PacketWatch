@@ -1,6 +1,7 @@
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export.Xlsx;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
@@ -10,10 +11,10 @@ namespace PacketWatch.Core.Export;
 public sealed partial class XlsxReportExporter
 {
     /// <summary>Noms des onglets, dans l'ordre du classeur.</summary>
-    public const string RecapSheet = "Récap";
-    public const string PathSheet = "Chemin réseau";
-    public const string NearbySheet = "Réseaux à proximité";
-    public const string DataSheet = "Données";
+    public static string RecapSheet => Lang.T("Récap", "Summary");
+    public static string PathSheet => Lang.T("Chemin réseau", "Network path");
+    public static string NearbySheet => Lang.T("Réseaux à proximité", "Nearby networks");
+    public static string DataSheet => Lang.T("Données", "Data");
 
     /// <summary>Dernière colonne de la grille : A (heure) + 60 cases + 5 séparateurs.</summary>
     internal const int GridLastColumn = 1 + GridSymbols + GridSymbols / GridGroup - 1;
@@ -49,19 +50,21 @@ public sealed partial class XlsxReportExporter
         var info = src.Info;
         var now = TimeZoneInfo.ConvertTime(_time.GetUtcNow(), ctx.Zone);
 
-        sheet.BeginRow(22).String("PacketWatch — Rapport de test", XlsxStyle.Title);
-        sheet.BeginRow().String($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}"
-                                + (ctx.Machine.Length > 0 ? $" · poste {ctx.Machine}" : ""), XlsxStyle.Muted);
+        sheet.BeginRow(22).String(Lang.T("PacketWatch — Rapport de test", "PacketWatch — Test report"), XlsxStyle.Title);
+        sheet.BeginRow().String(Lang.T($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}",
+            $"Exported on {now.ToString(ReportFormat.DatePattern + " HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}")
+                                + (ctx.Machine.Length > 0 ? Lang.T($" · poste {ctx.Machine}",
+                                    $" · computer {ctx.Machine}") : ""), XlsxStyle.Muted);
         sheet.SkipRows(1);
         counter.Add(3);
 
         // ── Test ──
         Section(sheet, "Test", counter);
         Text(sheet, "Destination", info.Destination, counter);
-        Text(sheet, "IP cible", info.TargetAddress.ToString(), counter);
+        Text(sheet, Lang.T("IP cible", "Target IP"), info.TargetAddress.ToString(), counter);
         if (info.Route is { } route)
         {
-            Text(sheet, "IP source", route.SourceAddress.ToString(), counter);
+            Text(sheet, Lang.T("IP source", "Source IP"), route.SourceAddress.ToString(), counter);
             var desc = string.IsNullOrWhiteSpace(route.InterfaceDescription)
                        || string.Equals(route.InterfaceDescription, route.InterfaceName, StringComparison.OrdinalIgnoreCase)
                 ? "" : $" — {route.InterfaceDescription}";
@@ -69,59 +72,64 @@ public sealed partial class XlsxReportExporter
         }
         else
         {
-            Text(sheet, "IP source", "Réseau indisponible", counter);
+            Text(sheet, Lang.T("IP source", "Source IP"), Lang.T("Réseau indisponible", "Network unavailable"), counter);
             Text(sheet, "Interface", ReportFormat.None, counter);
         }
 
-        Text(sheet, "Carte", CardText(info), counter);
+        Text(sheet, Lang.T("Carte", "Network card"), CardText(info), counter);
 
         var profile = ctx.Profile;
-        Text(sheet, "Profil", $"{profile.DisplayName} (bon < {profile.MediumFromMs} ms, mauvais ≥ {profile.BadFromMs} ms)", counter);
-        Text(sheet, "Intervalle", IntervalText(ctx), counter);
-        DateValue(sheet, "Début", ctx.Local(0), counter);
-        DateValue(sheet, src.State is SessionState.Running or SessionState.Paused or SessionState.Starting ? "Fin (instantané)" : "Fin",
+        Text(sheet, Lang.T("Profil", "Profile"), Lang.T($"{profile.DisplayName} (bon < {profile.MediumFromMs} ms, mauvais ≥ {profile.BadFromMs} ms)", $"{profile.DisplayName} (good < {profile.MediumFromMs} ms, poor ≥ {profile.BadFromMs} ms)"), counter);
+        Text(sheet, Lang.T("Intervalle", "Interval"), IntervalText(ctx), counter);
+        DateValue(sheet, Lang.T("Début", "Start"), ctx.Local(0), counter);
+        DateValue(sheet, src.State is SessionState.Running or SessionState.Paused or SessionState.Starting ? Lang.T("Fin (instantané)", "End (snapshot)") : Lang.T("Fin", "End"),
                   ctx.Local(src.CapturedOffsetMs), counter);
-        Value(sheet, "Durée", s => s.Duration(TimeSpan.FromMilliseconds(src.CapturedOffsetMs)), counter,
+        Value(sheet, Lang.T("Durée", "Duration"), s => s.Duration(TimeSpan.FromMilliseconds(src.CapturedOffsetMs)), counter,
               ReportFormat.Duration(src.CapturedOffsetMs));
-        Text(sheet, "État", StateText(src.State), counter);
+        Text(sheet, Lang.T("État", "Status"), StateText(src.State), counter);
         if (ctx.IsPartial)
         {
-            Text(sheet, "Période exportée",
+            Text(sheet, Lang.T("Période exportée", "Exported period"),
                  $"{ctx.Clock(ctx.PeriodStartMs)} → {ctx.Clock(ctx.PeriodEndMs)} ({ReportFormat.Duration(ctx.PeriodEndMs - ctx.PeriodStartMs)})",
                  counter);
         }
 
         Text(sheet, "Version", _version.Length > 0 ? $"PacketWatch {_version}" : "PacketWatch", counter);
-        Text(sheet, "Poste", ctx.Machine.Length > 0 ? ctx.Machine : ReportFormat.None, counter);
+        Text(sheet, Lang.T("Poste", "Computer"), ctx.Machine.Length > 0 ? ctx.Machine : ReportFormat.None, counter);
         sheet.SkipRows(1);
         counter.Add();
 
         // ── Mesures ──
         var st = ctx.Stats();
-        Section(sheet, "Mesures", counter, ctx.IsPartial ? "sur la période exportée" : null);
-        Value(sheet, "Paquets envoyés", s => s.Number(st.Sent, XlsxStyle.Integer), counter);
-        Value(sheet, "Réponses", s => s.Number(st.Received, XlsxStyle.Integer), counter);
-        Value(sheet, "Perdus", s => s.Number(st.Lost, XlsxStyle.Integer), counter);
-        Value(sheet, "Taux de perte", s => s.Number(st.LossPercent / 100, XlsxStyle.Percent2), counter);
-        Value(sheet, "Latence min (ms)", s => s.Number(st.Min, XlsxStyle.Integer), counter, st.Min is null ? ReportFormat.None : null);
-        Value(sheet, "Latence moyenne (ms)", s => s.Number(st.Avg, XlsxStyle.Decimal1), counter, st.Avg is null ? ReportFormat.None : null);
-        Value(sheet, "Latence max (ms)", s => s.Number(st.Max, XlsxStyle.Integer), counter, st.Max is null ? ReportFormat.None : null);
-        Value(sheet, "Gigue (ms)", s => s.Number(st.Jitter, XlsxStyle.Decimal1), counter, st.Jitter is null ? ReportFormat.None : null);
-        Value(sheet, "Pire série de pertes", s => s.Number(st.WorstStreak, XlsxStyle.Integer), counter,
-              st.WorstStreakOffsetMs is { } wo ? $"à {ctx.Clock(wo)}" : null);
+        Section(sheet, Lang.T("Mesures", "Measurements"), counter, ctx.IsPartial ? Lang.T("sur la période exportée", "over the exported period") : null);
+        Value(sheet, Lang.T("Paquets envoyés", "Packets sent"), s => s.Number(st.Sent, XlsxStyle.Integer), counter);
+        Value(sheet, Lang.T("Réponses", "Replies"), s => s.Number(st.Received, XlsxStyle.Integer), counter);
+        Value(sheet, Lang.T("Perdus", "Lost"), s => s.Number(st.Lost, XlsxStyle.Integer), counter);
+        Value(sheet, Lang.T("Taux de perte", "Loss rate"), s => s.Number(st.LossPercent / 100, XlsxStyle.Percent2), counter);
+        Value(sheet, Lang.T("Latence min (ms)",
+            "Min latency (ms)"), s => s.Number(st.Min, XlsxStyle.Integer), counter, st.Min is null ? ReportFormat.None : null);
+        Value(sheet, Lang.T("Latence moyenne (ms)",
+            "Average latency (ms)"), s => s.Number(st.Avg, XlsxStyle.Decimal1), counter, st.Avg is null ? ReportFormat.None : null);
+        Value(sheet, Lang.T("Latence max (ms)",
+            "Max latency (ms)"), s => s.Number(st.Max, XlsxStyle.Integer), counter, st.Max is null ? ReportFormat.None : null);
+        Value(sheet, Lang.T("Gigue (ms)",
+            "Jitter (ms)"), s => s.Number(st.Jitter, XlsxStyle.Decimal1), counter, st.Jitter is null ? ReportFormat.None : null);
+        Value(sheet, Lang.T("Pire série de pertes", "Worst loss streak"), s => s.Number(st.WorstStreak, XlsxStyle.Integer), counter,
+              st.WorstStreakOffsetMs is { } wo ? Lang.T($"à {ctx.Clock(wo)}", $"at {ctx.Clock(wo)}") : null);
         sheet.SkipRows(1);
         counter.Add();
 
         // ── Indicateur ──
-        Section(sheet, "Indicateur de stabilité", counter, "à l'instant de l'export, fenêtre glissante");
+        Section(sheet, Lang.T("Indicateur de stabilité", "Stability indicator"), counter, Lang.T("à l'instant de l'export, fenêtre glissante", "at export time, sliding window"));
         var window = StabilityExplanation.Analyze(src.Results, src.PingCount, profile, _classifier, _thresholds);
         var correlation = src.Host?.Correlation;
         var detail = StabilityExplanation.Detail(src.Stability, window, profile, _thresholds, ctx.IntervalMs, correlation);
-        sheet.BeginRow().String("État").String(ReportFormat.StabilityLabel(src.Stability), StabilityStyle(src.Stability));
+        sheet.BeginRow().String(Lang.T("État",
+            "Status")).String(ReportFormat.StabilityLabel(src.Stability), StabilityStyle(src.Stability));
         counter.Add();
         if (detail.Length > 0)
         {
-            sheet.BeginRow().String("Explication").String(detail);
+            sheet.BeginRow().String(Lang.T("Explication", "Explanation")).String(detail);
             counter.Add();
         }
 
@@ -136,12 +144,12 @@ public sealed partial class XlsxReportExporter
         for (var i = 0; i < cause.Count; i++)
         {
             var row = sheet.BeginRow();
-            if (i == 0) row.String("Cause (poste)").String(cause[i], XlsxStyle.BadText);
+            if (i == 0) row.String(Lang.T("Cause (poste)", "Cause (computer)")).String(cause[i], XlsxStyle.BadText);
             else row.SkipCells(1).String(cause[i]);
             counter.Add();
         }
 
-        sheet.BeginRow().String("Règles", XlsxStyle.Muted);
+        sheet.BeginRow().String(Lang.T("Règles", "Rules"), XlsxStyle.Muted);
         var firstRule = true;
         foreach (var rule in StabilityExplanation.Rules(_thresholds))
         {
@@ -156,15 +164,16 @@ public sealed partial class XlsxReportExporter
 
         // ── Événements ──
         var events = ctx.Events();
-        Section(sheet, "Événements", counter, "pauses, coupures, réseau, changements de chemin, poste");
-        sheet.BeginRow().String("Heure", XlsxStyle.Header).String("Événement", XlsxStyle.Header);
+        Section(sheet, Lang.T("Événements", "Events"), counter, Lang.T("pauses, coupures, réseau, changements de chemin, poste", "pauses, outages, network, path changes, computer"));
+        sheet.BeginRow().String(Lang.T("Heure", "Time"), XlsxStyle.Header).String(Lang.T("Événement", "Event"), XlsxStyle.Header);
         for (var c = 3; c <= GridLastColumn; c++) sheet.Blank(XlsxStyle.Header);
         sheet.Merge(sheet.Row, 2, sheet.Row, GridLastColumn);
-        sheet.String("Origine", XlsxStyle.Header);
+        sheet.String(Lang.T("Origine", "Source"), XlsxStyle.Header);
         counter.Add();
         if (events.Count == 0)
         {
-            sheet.BeginRow().SkipCells(1).String("Aucun événement sur la période.", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T("Aucun événement sur la période.",
+                "No event over the period."), XlsxStyle.Muted);
             counter.Add();
         }
 
@@ -179,7 +188,8 @@ public sealed partial class XlsxReportExporter
         if (events.Count > MaxListedEvents)
         {
             sheet.BeginRow().SkipCells(1)
-                 .String($"… et {events.Count - MaxListedEvents} autres événements (détail dans l'onglet « Données »).", XlsxStyle.Muted);
+                 .String(Lang.T($"… et {events.Count - MaxListedEvents} autres événements (détail dans l'onglet « Données »).",
+                     $"… and {events.Count - MaxListedEvents} more events (details in the “Data” sheet)."), XlsxStyle.Muted);
             counter.Add();
         }
 
@@ -193,21 +203,25 @@ public sealed partial class XlsxReportExporter
     private void WriteGrid(XlsxSheet sheet, ReportContext ctx, RowCounter counter)
     {
         var src = ctx.Source;
-        Section(sheet, "Grille", counter,
-            $"1 case = 1 ping, 1 ligne = {ReportFormat.Duration(GridSymbols * ctx.IntervalMs)}, heure de début de ligne en colonne A");
+        Section(sheet, Lang.T("Grille", "Grid"), counter,
+            Lang.T($"1 case = 1 ping, 1 ligne = {ReportFormat.Duration(GridSymbols * ctx.IntervalMs)}, heure de début de ligne en colonne A",
+                $"1 cell = 1 ping, 1 row = {ReportFormat.Duration(GridSymbols * ctx.IntervalMs)}, row start time in column A"));
 
         // Légende : une entrée au début de chaque groupe.
         var profile = ctx.Profile;
         (XlsxStyle Style, string Symbol, string Text)[] legend =
         [
-            (XlsxStyle.Good, SignalSymbols.Bar.ToString(), $"bon < {profile.MediumFromMs} ms"),
-            (XlsxStyle.Medium, SignalSymbols.Bar.ToString(), $"moyen < {profile.BadFromMs} ms"),
-            (XlsxStyle.Bad, SignalSymbols.Bar.ToString(), $"mauvais ≥ {profile.BadFromMs} ms"),
-            (XlsxStyle.Lost, SignalSymbols.Bar.ToString(), "perdu"),
-            (XlsxStyle.GapLabel, "", "pause / événement"),
-            (XlsxStyle.Default, "", "case vide : en attente"),
+            (XlsxStyle.Good, SignalSymbols.Bar.ToString(), Lang.T($"bon < {profile.MediumFromMs} ms",
+                $"good < {profile.MediumFromMs} ms")),
+            (XlsxStyle.Medium, SignalSymbols.Bar.ToString(), Lang.T($"moyen < {profile.BadFromMs} ms",
+                $"fair < {profile.BadFromMs} ms")),
+            (XlsxStyle.Bad, SignalSymbols.Bar.ToString(), Lang.T($"mauvais ≥ {profile.BadFromMs} ms",
+                $"poor ≥ {profile.BadFromMs} ms")),
+            (XlsxStyle.Lost, SignalSymbols.Bar.ToString(), Lang.T("perdu", "lost")),
+            (XlsxStyle.GapLabel, "", Lang.T("pause / événement", "pause / event")),
+            (XlsxStyle.Default, "", Lang.T("case vide : en attente", "empty cell: pending")),
         ];
-        sheet.BeginRow().String("Légende", XlsxStyle.Muted);
+        sheet.BeginRow().String(Lang.T("Légende", "Legend"), XlsxStyle.Muted);
         var col = 2;
         for (var i = 0; i < legend.Length; i++)
         {
@@ -226,12 +240,13 @@ public sealed partial class XlsxReportExporter
         // Lot 31 : marquages du poste en bleu, entrée de légende seulement s'il y en a sur la période.
         if (ctx.HostMarkersInPeriod() > 0)
         {
-            sheet.BeginRow().SkipCells(GridColumn(0) - 1).Blank(XlsxStyle.HostLabel).String("événement du poste", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(GridColumn(0) - 1).Blank(XlsxStyle.HostLabel).String(Lang.T("événement du poste",
+                "computer event"), XlsxStyle.Muted);
             counter.Add();
         }
 
         // Règle : décalage du début de chaque groupe.
-        sheet.BeginRow().String("Début de ligne", XlsxStyle.Header);
+        sheet.BeginRow().String(Lang.T("Début de ligne", "Row start"), XlsxStyle.Header);
         col = 2;
         for (var g = 0; g < GridSymbols / GridGroup; g++)
         {
@@ -306,7 +321,8 @@ public sealed partial class XlsxReportExporter
 
         if (ctx.SeqEnd <= ctx.SeqStart && ctx.MarkersInPeriod == 0)
         {
-            sheet.BeginRow().SkipCells(1).String("(aucun ping sur la période)", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T("(aucun ping sur la période)",
+                "(no ping over the period)"), XlsxStyle.Muted);
             counter.Add();
         }
     }
@@ -344,10 +360,10 @@ public sealed partial class XlsxReportExporter
     /// <summary>« automatique (route) » ou « imposée (Ethernet, 192.168.1.50) » (lot 31).</summary>
     internal static string CardText(SessionInfo info)
     {
-        if (info.SourceInterface is not { } card) return "automatique (route)";
+        if (info.SourceInterface is not { } card) return Lang.T("automatique (route)", "automatic (route)");
         var address = info.Route?.SourceAddress ?? card.AddressFor(info.TargetAddress.AddressFamily);
         var name = string.IsNullOrWhiteSpace(card.Name) ? card.Description : card.Name;
-        return address is null ? $"imposée ({name})" : $"imposée ({name}, {address})";
+        return address is null ? Lang.T($"imposée ({name})", $"forced ({name})") : Lang.T($"imposée ({name}, {address})", $"forced ({name}, {address})");
     }
 
     private static string IntervalText(ReportContext ctx)
@@ -355,19 +371,19 @@ public sealed partial class XlsxReportExporter
         if (ctx.Source.Options is not { } o) return $"{ctx.IntervalMs} ms";
         return $"{o.Probe.IntervalMs} ms, timeout {o.Probe.TimeoutMs} ms" + o.Family switch
         {
-            AddressFamilyPreference.IPv4Only => ", IPv4 forcé",
-            AddressFamilyPreference.IPv6Only => ", IPv6 forcé",
+            AddressFamilyPreference.IPv4Only => Lang.T(", IPv4 forcé", ", IPv4 forced"),
+            AddressFamilyPreference.IPv6Only => Lang.T(", IPv6 forcé", ", IPv6 forced"),
             _ => "",
-        } + (o.Path.Enabled ? "" : ", chemin réseau désactivé");
+        } + (o.Path.Enabled ? "" : Lang.T(", chemin réseau désactivé", ", network path disabled"));
     }
 
     internal static string StateText(SessionState state) => state switch
     {
-        SessionState.Running => "En cours (rapport exporté pendant le test)",
-        SessionState.Paused => "En pause (rapport exporté pendant le test)",
-        SessionState.Starting => "Démarrage",
-        SessionState.Idle => "Non démarré",
-        _ => "Terminé",
+        SessionState.Running => Lang.T("En cours (rapport exporté pendant le test)", "Running (report exported during the test)"),
+        SessionState.Paused => Lang.T("En pause (rapport exporté pendant le test)", "Paused (report exported during the test)"),
+        SessionState.Starting => Lang.T("Démarrage", "Starting"),
+        SessionState.Idle => Lang.T("Non démarré", "Not started"),
+        _ => Lang.T("Terminé", "Finished"),
     };
 
     private static XlsxStyle StabilityStyle(StabilityState state) => state switch

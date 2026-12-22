@@ -1,5 +1,6 @@
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
@@ -107,21 +108,26 @@ public static class StabilityExplanation
         switch (state)
         {
             case StabilityState.Stable:
-                return $"aucune perte sur {span}";
+                return Lang.T($"aucune perte sur {span}", $"no loss over {span}");
 
             case StabilityState.MinorInstability:
                 var parts = new List<string>(2);
-                if (w.Lost > 0) parts.Add(w.Lost == 1 ? "1 perte isolée" : $"{w.Lost} pertes");
-                if (w.Bad > 0) parts.Add(w.Bad == 1 ? $"1 latence ≥ {profile.BadFromMs} ms" : $"{w.Bad} latences ≥ {profile.BadFromMs} ms");
-                return parts.Count == 0 ? "" : $"{string.Join(", ", parts)} sur {span}";
+                if (w.Lost > 0) parts.Add(w.Lost == 1 ? Lang.T("1 perte isolée", "1 isolated loss") : Lang.T($"{w.Lost} pertes", $"{w.Lost} losses"));
+                if (w.Bad > 0) parts.Add(w.Bad == 1 ? Lang.T($"1 latence ≥ {profile.BadFromMs} ms", $"1 latency ≥ {profile.BadFromMs} ms") : Lang.T($"{w.Bad} latences ≥ {profile.BadFromMs} ms", $"{w.Bad} latencies ≥ {profile.BadFromMs} ms"));
+                return parts.Count == 0 ? "" : Lang.T($"{string.Join(", ", parts)} sur {span}",
+                    $"{string.Join(", ", parts)} over {span}");
 
             case StabilityState.MajorInstability:
                 var reasons = new List<string>(2);
-                if (w.MaxStreak >= thresholds.MajorLossStreak) reasons.Add($"série de {w.MaxStreak} pertes");
-                if (w.Lost >= 2 && w.LossPercent > thresholds.MajorLossPercent) reasons.Add($"{ReportFormat.Percent(w.LossPercent)} de pertes");
+                if (w.MaxStreak >= thresholds.MajorLossStreak) reasons.Add(Lang.T($"série de {w.MaxStreak} pertes",
+                    $"streak of {w.MaxStreak} losses"));
+                if (w.Lost >= 2 && w.LossPercent > thresholds.MajorLossPercent) reasons.Add(Lang.T($"{ReportFormat.Percent(w.LossPercent)} de pertes",
+                    $"{ReportFormat.Percent(w.LossPercent)} loss"));
                 if (w.Bad >= thresholds.MajorBadLatencyMinCount && w.BadPercent > thresholds.MajorBadLatencyPercent)
-                    reasons.Add($"{w.Bad} latences ≥ {profile.BadFromMs} ms ({w.BadPercent.ToString("0", ReportFormat.Culture)} %)");
-                return reasons.Count == 0 ? "" : $"{string.Join(", ", reasons)} sur {span}";
+                    reasons.Add(Lang.T($"{w.Bad} latences ≥ {profile.BadFromMs} ms ({w.BadPercent.ToString("0", ReportFormat.Culture)} %)",
+                        $"{w.Bad} latencies ≥ {profile.BadFromMs} ms ({w.BadPercent.ToString("0", ReportFormat.Culture)}%)"));
+                return reasons.Count == 0 ? "" : Lang.T($"{string.Join(", ", reasons)} sur {span}",
+                    $"{string.Join(", ", reasons)} over {span}");
 
             case StabilityState.Outage:
                 if (w.TrailingFailures <= 0) return "";
@@ -129,9 +135,10 @@ public static class StabilityExplanation
                     ? ReportFormat.Duration(w.NowOffsetMs - w.TrailingSinceOffsetMs + intervalMs)
                     : null;
                 var capped = w.TrailingFailures == w.Completed && w.NowOffsetMs - w.FirstOffsetMs + intervalMs >= thresholds.Window.TotalMilliseconds;
-                return since is null ? $"{w.TrailingFailures} échecs consécutifs"
-                    : capped ? $"aucune réponse depuis plus de {span}"
-                    : $"aucune réponse depuis {since}";
+                return since is null ? Lang.T($"{w.TrailingFailures} échecs consécutifs",
+                    $"{w.TrailingFailures} consecutive failures")
+                    : capped ? Lang.T($"aucune réponse depuis plus de {span}", $"no reply for more than {span}")
+                    : Lang.T($"aucune réponse depuis {since}", $"no reply for {since}");
 
             default:
                 return "";
@@ -147,7 +154,7 @@ public static class StabilityExplanation
     {
         var detail = Detail(state, w, profile, thresholds, intervalMs);
         if (state == StabilityState.Stable || correlation?.ProbableCause is not { } cause) return detail;
-        var suffix = "cause probable : " + HostText.Category(cause);
+        var suffix = Lang.T("cause probable : ", "probable cause: ") + HostText.Category(cause);
         return detail.Length == 0 ? suffix : $"{detail} · {suffix}";
     }
 
@@ -168,20 +175,26 @@ public static class StabilityExplanation
         var lines = new List<string>();
         if (w.Completed == 0)
         {
-            lines.Add("Aucun ping terminé pour l'instant.");
+            lines.Add(Lang.T("Aucun ping terminé pour l'instant.", "No ping completed yet."));
         }
         else
         {
-            lines.Add($"Période analysée : {SpanText(w, thresholds, intervalMs)} ({w.Completed} pings terminés)");
-            lines.Add($"• pertes : {w.Lost} ({ReportFormat.Percent(w.LossPercent)})");
-            lines.Add($"• plus longue série de pertes : {w.MaxStreak}");
-            lines.Add($"• latences mauvaises (≥ {profile.BadFromMs} ms) : {w.Bad} ({w.BadPercent.ToString("0", ReportFormat.Culture)} %)");
+            lines.Add(Lang.T($"Période analysée : {SpanText(w, thresholds, intervalMs)} ({w.Completed} pings terminés)",
+                $"Period analyzed: {SpanText(w, thresholds, intervalMs)} ({w.Completed} pings completed)"));
+            lines.Add(Lang.T($"• pertes : {w.Lost} ({ReportFormat.Percent(w.LossPercent)})",
+                $"• losses: {w.Lost} ({ReportFormat.Percent(w.LossPercent)})"));
+            lines.Add(Lang.T($"• plus longue série de pertes : {w.MaxStreak}", $"• longest loss streak: {w.MaxStreak}"));
+            lines.Add(Lang.T($"• latences mauvaises (≥ {profile.BadFromMs} ms) : {w.Bad} ({w.BadPercent.ToString("0", ReportFormat.Culture)} %)",
+                $"• poor latencies (≥ {profile.BadFromMs} ms): {w.Bad} ({w.BadPercent.ToString("0", ReportFormat.Culture)}%)"));
             if (w.TrailingFailures > 0)
-                lines.Add($"• échecs consécutifs en cours : {w.TrailingFailures}");
+                lines.Add(Lang.T($"• échecs consécutifs en cours : {w.TrailingFailures}",
+                    $"• consecutive failures in progress: {w.TrailingFailures}"));
         }
 
-        if (sessionState == SessionState.Paused) lines.Add("Indicateur figé pendant la pause.");
-        else if (sessionState == SessionState.Stopped) lines.Add("Indicateur figé à l'arrêt du test.");
+        if (sessionState == SessionState.Paused) lines.Add(Lang.T("Indicateur figé pendant la pause.",
+            "Indicator frozen while paused."));
+        else if (sessionState == SessionState.Stopped) lines.Add(Lang.T("Indicateur figé à l'arrêt du test.",
+            "Indicator frozen when the test stopped."));
         return lines;
     }
 
@@ -192,12 +205,16 @@ public static class StabilityExplanation
         var badPct = thresholds.MajorBadLatencyPercent.ToString("0.##", ReportFormat.Culture);
         return
         [
-            "Stable : aucune perte ni latence mauvaise.",
-            "Légère : pertes isolées ou latences mauvaises ponctuelles.",
-            $"Forte : plus de {pct} % de pertes, {thresholds.MajorLossStreak} pertes consécutives ou plus, "
-            + $"ou plus de {badPct} % de latences mauvaises.",
-            $"Coupure : {thresholds.OutageStreak} échecs consécutifs ou plus.",
-            $"Fenêtre glissante de {ReportFormat.Duration((int)thresholds.Window.TotalMilliseconds)}.",
+            Lang.T("Stable : aucune perte ni latence mauvaise.", "Stable: no loss and no poor latency."),
+            Lang.T("Légère : pertes isolées ou latences mauvaises ponctuelles.",
+                "Slight: isolated losses or occasional poor latencies."),
+            Lang.T($"Forte : plus de {pct} % de pertes, {thresholds.MajorLossStreak} pertes consécutives ou plus, ",
+                $"Severe: more than {pct}% loss, {thresholds.MajorLossStreak} consecutive losses or more, ")
+            + Lang.T($"ou plus de {badPct} % de latences mauvaises.", $"or more than {badPct}% poor latencies."),
+            Lang.T($"Coupure : {thresholds.OutageStreak} échecs consécutifs ou plus.",
+                $"Outage: {thresholds.OutageStreak} consecutive failures or more."),
+            Lang.T($"Fenêtre glissante de {ReportFormat.Duration((int)thresholds.Window.TotalMilliseconds)}.",
+                $"Sliding window of {ReportFormat.Duration((int)thresholds.Window.TotalMilliseconds)}."),
         ];
     }
 

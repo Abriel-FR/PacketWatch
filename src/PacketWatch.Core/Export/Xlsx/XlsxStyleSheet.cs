@@ -1,3 +1,4 @@
+using PacketWatch.Core.Localization;
 using System.Xml;
 
 namespace PacketWatch.Core.Export.Xlsx;
@@ -10,13 +11,15 @@ namespace PacketWatch.Core.Export.Xlsx;
 internal static class XlsxStyleSheet
 {
     internal const int DateTimeMsFormatId = 164;
-    internal const string DateTimeMsFormat = "dd/mm/yyyy hh:mm:ss.000";
+    internal static string DateTimeMsFormat => DateTimeFormat + ".000";
 
-    internal static readonly (int Id, string Code)[] NumberFormats =
+    private static string DateTimeFormat => Lang.T("dd/mm/yyyy hh:mm:ss", "yyyy-mm-dd hh:mm:ss");
+
+    internal static (int Id, string Code)[] NumberFormats =>
     [
         (DateTimeMsFormatId, DateTimeMsFormat),
         (165, "0.0"),
-        (166, "dd/mm/yyyy hh:mm:ss"),
+        (166, DateTimeFormat),
         (167, "hh:mm:ss"),
         (168, "[h]:mm:ss"),
     ];

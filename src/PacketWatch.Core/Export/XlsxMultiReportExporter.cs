@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export.Xlsx;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
@@ -23,10 +24,10 @@ public sealed partial class XlsxMultiReportExporter : IMultiReportExporter
     public const int BlockRounds = XlsxReportExporter.GridSymbols;
 
     /// <summary>Noms des onglets, dans l'ordre du classeur.</summary>
-    public const string RecapSheet = XlsxReportExporter.RecapSheet;
-    public const string LanesSheet = ExportNames.LanesSheet;
-    public const string HostSheet = ExportNames.HostSheet;
-    public const string DataSheet = XlsxReportExporter.DataSheet;
+    public static string RecapSheet => XlsxReportExporter.RecapSheet;
+    public static string LanesSheet => ExportNames.LanesSheet;
+    public static string HostSheet => ExportNames.HostSheet;
+    public static string DataSheet => XlsxReportExporter.DataSheet;
 
     /// <summary>Colonnes des « Données » et du CSV multi-cibles : une ligne par (tour, cible), puis les événements.</summary>
     public static readonly IReadOnlyList<string> DataColumns =
@@ -34,9 +35,9 @@ public sealed partial class XlsxMultiReportExporter : IMultiReportExporter
          ExportNames.OriginColumn];
 
     /// <summary>Colonnes du tableau des couloirs du récap.</summary>
-    internal static readonly string[] LaneTableColumns =
-        ["Cible", "Adresse", "Depuis le tour", "Envoyés", "Perte cumul", "Perte 1 min", "Moy. (ms)", "Max (ms)", "Gigue (ms)",
-         "Pertes simultanées 1 min", "Pertes simultanées cumul", "Événements"];
+    internal static string[] LaneTableColumns =>
+        [Lang.T("Cible", "Target"), Lang.T("Adresse", "Address"), Lang.T("Depuis le tour", "From round"), Lang.T("Envoyés", "Sent"), Lang.T("Perte cumul", "Total loss"), Lang.T("Perte 1 min", "Loss 1 min"), Lang.T("Moy. (ms)", "Avg (ms)"), "Max (ms)", Lang.T("Gigue (ms)", "Jitter (ms)"),
+         Lang.T("Pertes simultanées 1 min", "Simultaneous losses 1 min"), Lang.T("Pertes simultanées cumul", "Total simultaneous losses"), Lang.T("Événements", "Events")];
 
     /// <summary>Lignes de données au plus par onglet « Données » / fichier CSV découpé (en-tête en plus).</summary>
     public const int MaxDataRows = ExportOptions.ExcelMaxRows - 1;
@@ -198,7 +199,8 @@ public sealed partial class XlsxMultiReportExporter : IMultiReportExporter
             var ctx = new MultiContext(this, ExportSourceFilter.For(source, options), options);
             if (ctx.RoundEnd <= ctx.RoundStart && ctx.MarkersInPeriod == 0)
             {
-                return new ExportResult(ExportError.NothingToExport, [], 0, "Aucun tour ni événement dans la période choisie.");
+                return new ExportResult(ExportError.NothingToExport, [], 0, Lang.T("Aucun tour ni événement dans la période choisie.",
+                    "No round or event in the chosen period."));
             }
 
             return options.FileFormat == ExportFileFormat.Csv
@@ -217,7 +219,8 @@ public sealed partial class XlsxMultiReportExporter : IMultiReportExporter
         if (ctx.Options.IncludeRawData && estimate.DataRows > _maxDataRows)
         {
             return new ExportResult(ExportError.TooManyRows, [], 0,
-                $"Onglet « Données » : {estimate.DataRows} lignes, limite d'Excel {_maxDataRows} (réduire la période).");
+                Lang.T($"Onglet « Données » : {estimate.DataRows} lignes, limite d'Excel {_maxDataRows} (réduire la période).",
+                    $"“Data” sheet: {estimate.DataRows} rows, Excel limit {_maxDataRows} (shorten the period)."));
         }
 
         var counter = new XlsxReportExporter.RowCounter(progress, estimate.TotalRows, ct);
@@ -510,11 +513,12 @@ public sealed partial class XlsxMultiReportExporter : IMultiReportExporter
                 if (markers[j].Kind == MarkerKind.Paused) break;
                 if (markers[j].Kind == MarkerKind.Resumed)
                 {
-                    return $"Pause de {ReportFormat.Duration(markers[j].OffsetMs - m.OffsetMs)} · reprise à {Clock(markers[j].OffsetMs)}";
+                    return Lang.T($"Pause de {ReportFormat.Duration(markers[j].OffsetMs - m.OffsetMs)} · reprise à {Clock(markers[j].OffsetMs)}",
+                        $"Paused for {ReportFormat.Duration(markers[j].OffsetMs - m.OffsetMs)} · resumed at {Clock(markers[j].OffsetMs)}");
                 }
             }
 
-            return Source.State == SessionState.Paused ? "En pause" : "Pause (diagnostic arrêté pendant la pause)";
+            return Source.State == SessionState.Paused ? Lang.T("En pause", "Paused") : Lang.T("Pause (diagnostic arrêté pendant la pause)", "Pause (diagnostic stopped while paused)");
         }
 
         /// <summary>Événements de la période : marquages (pause fusionnée avec sa reprise) et coupures de la destination.</summary>
@@ -541,7 +545,8 @@ public sealed partial class XlsxMultiReportExporter : IMultiReportExporter
                     {
                         var ms = runLast - runStart + IntervalMs;
                         list.Add(new MultiEvent(runStart,
-                            $"Coupure de la destination · {run} pings perdus consécutifs ({ReportFormat.Duration(ms)}, jusqu'à {Clock(runLast)})",
+                            Lang.T($"Coupure de la destination · {run} pings perdus consécutifs ({ReportFormat.Duration(ms)}, jusqu'à {Clock(runLast)})",
+                                $"Destination outage · {run} consecutive pings lost ({ReportFormat.Duration(ms)}, until {Clock(runLast)})"),
                             ExportOrigin.Outage));
                     }
 

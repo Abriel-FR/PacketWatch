@@ -2,6 +2,7 @@ using System.Net;
 using PacketWatch.App;
 using PacketWatch.App.Controls;
 using PacketWatch.App.ViewModels;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
@@ -771,6 +772,25 @@ public class HostPanelTests
 
         var text = ResultsReport.Build(session, SignalClassifier.Instance, StabilityThresholds.Default);
         Assert.Contains("Gigue : 2,4 ms", text);
+        await b.Vm.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Text_summary_is_written_in_english()
+    {
+        var b = new Bench();
+        var (_, session, _) = await b.Started();
+        session.Add(true, true, true);
+        session.Statistics = new StatisticsSnapshot(3, 3, 3, 12, 12, 12, 0, null, 2.4);
+        using (Lang.Scope(UiLanguage.English))
+        {
+            var text = ResultsReport.Build(session, SignalClassifier.Instance, StabilityThresholds.Default);
+            Assert.Contains("Jitter", text, StringComparison.Ordinal);
+            Assert.Contains("2.4 ms", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Gigue", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Pertes", text, StringComparison.Ordinal);
+        }
+
         await b.Vm.DisposeAsync();
     }
 }

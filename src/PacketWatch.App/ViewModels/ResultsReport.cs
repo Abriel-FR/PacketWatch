@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Text;
 using PacketWatch.App.Controls;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
@@ -51,10 +53,10 @@ internal static class ResultsReport
         sb.Append("  PACKETWATCH — NETWORK SIGNAL MONITOR").Append(nl);
         sb.Append(rule).Append(nl);
         Field(sb, "Destination", info.Destination);
-        Field(sb, "IP cible", info.TargetAddress.ToString());
+        Field(sb, Lang.T("IP cible", "Target IP"), info.TargetAddress.ToString());
         if (info.Route is { } route)
         {
-            Field(sb, "IP source", route.SourceAddress.ToString());
+            Field(sb, Lang.T("IP source", "Source IP"), route.SourceAddress.ToString());
             Field(sb, "Interface", DisplayFormat.InterfaceLabel(route)
                 + (string.IsNullOrWhiteSpace(route.InterfaceDescription)
                    || string.Equals(route.InterfaceDescription, route.InterfaceName, StringComparison.OrdinalIgnoreCase)
@@ -62,39 +64,48 @@ internal static class ResultsReport
         }
         else
         {
-            Field(sb, "IP source", "Réseau indisponible");
+            Field(sb, Lang.T("IP source", "Source IP"), Lang.T("Réseau indisponible", "Network unavailable"));
             Field(sb, "Interface", DisplayFormat.None);
         }
 
-        Field(sb, "Profil", $"{profile.DisplayName} (bon < {profile.MediumFromMs} ms, mauvais ≥ {profile.BadFromMs} ms)");
+        Field(sb, Lang.T("Profil", "Profile"), Lang.T($"{profile.DisplayName} (bon < {profile.MediumFromMs} ms, mauvais ≥ {profile.BadFromMs} ms)", $"{profile.DisplayName} (good < {profile.MediumFromMs} ms, poor ≥ {profile.BadFromMs} ms)"));
         var probe = $"{intervalMs} ms, timeout {options.Probe.TimeoutMs} ms" + options.Family switch
         {
-            AddressFamilyPreference.IPv4Only => ", IPv4 forcé",
-            AddressFamilyPreference.IPv6Only => ", IPv6 forcé",
+            AddressFamilyPreference.IPv4Only => Lang.T(", IPv4 forcé", ", IPv4 forced"),
+            AddressFamilyPreference.IPv6Only => Lang.T(", IPv6 forcé", ", IPv6 forced"),
             _ => "",
         };
-        Field(sb, "Intervalle", probe);
-        Field(sb, "Début", DisplayFormat.StartedAt(info));
-        Field(sb, "Durée", SignalGridText.Duration(EndOffsetMs(results, count, markers, intervalMs)) + StateSuffix(state));
+        Field(sb, Lang.T("Intervalle", "Interval"), probe);
+        Field(sb, Lang.T("Début", "Start"), DisplayFormat.StartedAt(info));
+        Field(sb, Lang.T("Durée",
+            "Duration"), SignalGridText.Duration(EndOffsetMs(results, count, markers, intervalMs)) + StateSuffix(state));
 
         // ── Statistiques ──
         sb.Append(nl);
-        sb.Append($"Envoyés : {DisplayFormat.Count(stats.Sent)}   Réponses : {DisplayFormat.Count(stats.Received)}   ")
-          .Append($"Perdus : {DisplayFormat.Count(stats.Lost)}   Perte : {DisplayFormat.Percent(stats.LossPercent)}").Append(nl);
-        sb.Append($"Min : {DisplayFormat.Rtt(stats.MinRttMs)}   Moy : {DisplayFormat.AvgRtt(stats.AvgRttMs)}   ")
-          .Append($"Max : {DisplayFormat.Rtt(stats.MaxRttMs)}   Gigue : {DisplayFormat.Jitter(stats.JitterMs)}   ")
-          .Append($"Pire série : {DisplayFormat.WorstStreak(stats, info)}").Append(nl);
+        sb.Append(Lang.T($"Envoyés : {DisplayFormat.Count(stats.Sent)}   Réponses : {DisplayFormat.Count(stats.Received)}   ",
+            $"Sent: {DisplayFormat.Count(stats.Sent)}   Replies: {DisplayFormat.Count(stats.Received)}   "))
+          .Append(Lang.T($"Perdus : {DisplayFormat.Count(stats.Lost)}   Perte : {DisplayFormat.Percent(stats.LossPercent)}",
+              $"Lost: {DisplayFormat.Count(stats.Lost)}   Loss: {DisplayFormat.Percent(stats.LossPercent)}")).Append(nl);
+        sb.Append(Lang.T($"Min : {DisplayFormat.Rtt(stats.MinRttMs)}   Moy : {DisplayFormat.AvgRtt(stats.AvgRttMs)}   ",
+            $"Min: {DisplayFormat.Rtt(stats.MinRttMs)}   Avg: {DisplayFormat.AvgRtt(stats.AvgRttMs)}   "))
+          .Append(Lang.T($"Max : {DisplayFormat.Rtt(stats.MaxRttMs)}   Gigue : {DisplayFormat.Jitter(stats.JitterMs)}   ",
+              $"Max: {DisplayFormat.Rtt(stats.MaxRttMs)}   Jitter: {DisplayFormat.Jitter(stats.JitterMs)}   "))
+          .Append(Lang.T($"Pire série : {DisplayFormat.WorstStreak(stats, info)}",
+              $"Worst streak: {DisplayFormat.WorstStreak(stats, info)}")).Append(nl);
 
         var window = StabilityExplainer.Analyze(results, profile, classifier, thresholds);
         var detail = StabilityExplainer.Detail(stability, window, profile, thresholds, intervalMs);
-        sb.Append($"Indicateur : {DisplayFormat.StabilityLabel(stability)}")
+        sb.Append(Lang.T($"Indicateur : {DisplayFormat.StabilityLabel(stability)}",
+            $"Indicator: {DisplayFormat.StabilityLabel(stability)}"))
           .Append(detail.Length > 0 ? $" ({detail})" : "").Append(nl);
 
         // ── Grille ──
         sb.Append(nl);
         var hasPending = stats.Sent > stats.Completed;
-        sb.Append($"Grille : 1 symbole = 1 ping, 1 ligne = {SignalGridText.Duration(SignalGridLayout.SymbolsPerRow * intervalMs)}")
-          .Append($"   | bon  : moyen  - mauvais  X perdu{(hasPending ? $"  {PendingSymbol} en attente" : "")}").Append(nl);
+        sb.Append(Lang.T($"Grille : 1 symbole = 1 ping, 1 ligne = {SignalGridText.Duration(SignalGridLayout.SymbolsPerRow * intervalMs)}",
+            $"Grid: 1 symbol = 1 ping, 1 line = {SignalGridText.Duration(SignalGridLayout.SymbolsPerRow * intervalMs)}"))
+          .Append(Lang.T($"   | bon  : moyen  - mauvais  X perdu{(hasPending ? $"  {PendingSymbol} en attente" : "")}",
+              $"   | good  : fair  - poor  X lost{(hasPending ? $"  {PendingSymbol} pending" : "")}")).Append(nl);
         sb.Append(new string('-', rule.Length)).Append(nl);
 
         Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.SymbolsPerRow];
@@ -122,7 +133,7 @@ internal static class ResultsReport
             }
         }
 
-        if (layout.RowCount == 0) sb.Append("(aucun ping envoyé)").Append(nl);
+        if (layout.RowCount == 0) sb.Append(Lang.T("(aucun ping envoyé)", "(no ping sent)")).Append(nl);
 
         sb.Append(new string('-', rule.Length)).Append(nl);
 
@@ -132,7 +143,8 @@ internal static class ResultsReport
             sb.Append(new string('-', rule.Length)).Append(nl);
         }
 
-        sb.Append($"Exporté le {DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss", DisplayFormat.Culture)} — PacketWatch {Version()}").Append(nl);
+        sb.Append(Lang.T($"Exporté le {DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss", DisplayFormat.Culture)} — PacketWatch {Version()}",
+            $"Exported on {DateTime.Now.ToString(ReportFormat.DatePattern + " HH:mm:ss", DisplayFormat.Culture)} — PacketWatch {Version()}")).Append(nl);
         return sb.ToString();
     }
 
@@ -140,26 +152,27 @@ internal static class ResultsReport
     internal static void AppendPath(StringBuilder sb, PathSnapshot path, SessionInfo info)
     {
         var nl = Environment.NewLine;
-        var head = new StringBuilder("Chemin réseau : ");
+        var head = new StringBuilder(Lang.T("Chemin réseau : ", "Network path: "));
         if (path.Hops.Count == 0)
         {
-            head.Append(path.State == PathState.NetworkUnavailable ? "réseau indisponible" : "aucun saut découvert");
+            head.Append(path.State == PathState.NetworkUnavailable ? Lang.T("réseau indisponible", "network unavailable") : Lang.T("aucun saut découvert", "no hop found"));
         }
         else
         {
-            head.Append(path.Hops.Count == 1 ? "1 saut" : $"{path.Hops.Count} sauts");
-            head.Append(path.DestinationReached ? ", destination atteinte" : ", la destination ne répond pas au ping");
+            head.Append(path.Hops.Count == 1 ? Lang.T("1 saut", "1 hop") : Lang.T($"{path.Hops.Count} sauts", $"{path.Hops.Count} hops"));
+            head.Append(path.DestinationReached ? Lang.T(", destination atteinte", ", destination reached") : Lang.T(", la destination ne répond pas au ping", ", the destination does not reply to pings"));
             if (path.StableSinceOffsetMs is { } stable)
             {
-                head.Append(", stable depuis ").Append(SignalGridText.Clock(SignalGridText.At(info, stable)));
+                head.Append(Lang.T(", stable depuis ",
+                    ", stable since ")).Append(SignalGridText.Clock(SignalGridText.At(info, stable)));
             }
         }
 
         sb.Append(head).Append(nl);
         if (path.Hops.Count == 0) return;
 
-        sb.Append(" n°  ").Append("IP".PadRight(40)).Append(' ').Append("Nom".PadRight(36)).Append(' ')
-          .Append("Moy.".PadRight(9)).Append(' ').Append("Perte").Append(nl);
+        sb.Append(" n°  ").Append("IP".PadRight(40)).Append(' ').Append(Lang.T("Nom", "Name").PadRight(36)).Append(' ')
+          .Append(Lang.T("Moy.", "Avg.").PadRight(9)).Append(' ').Append(Lang.T("Perte", "Loss")).Append(nl);
         foreach (var hop in path.Hops)
         {
             var responder = hop.Current ?? (hop.Responders.Count > 0 ? hop.Responders[^1] : null);
@@ -167,13 +180,14 @@ internal static class ResultsReport
             if (hop.IsSilent)
             {
                 ip = responder?.Address.ToString() ?? DisplayFormat.None;
-                name = "(ne répond pas)";
+                name = Lang.T("(ne répond pas)", "(does not reply)");
                 avg = loss = DisplayFormat.None;
             }
             else
             {
                 ip = responder?.Address.ToString() ?? DisplayFormat.None;
-                if (hop.IsAlternating && hop.Responders.Count > 1) ip += $" (+{hop.Responders.Count - 1} adresse(s))";
+                if (hop.IsAlternating && hop.Responders.Count > 1) ip += Lang.T($" (+{hop.Responders.Count - 1} adresse(s))",
+                    $" (+{hop.Responders.Count - 1} more)");
                 name = responder?.HostName ?? responder?.Vendor ?? "";
                 avg = DisplayFormat.AvgRtt(hop.Statistics.AvgRttMs);
                 loss = PathPanelViewModel.LossPercent(hop.Statistics.LossPercent);
@@ -199,8 +213,8 @@ internal static class ResultsReport
 
     private static string StateSuffix(SessionState state) => state switch
     {
-        SessionState.Running => " (test en cours)",
-        SessionState.Paused => " (test en pause)",
+        SessionState.Running => Lang.T(" (test en cours)", " (test running)"),
+        SessionState.Paused => Lang.T(" (test en pause)", " (test paused)"),
         _ => "",
     };
 

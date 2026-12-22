@@ -3,6 +3,7 @@ using System.Text;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export.Xlsx;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
@@ -33,45 +34,50 @@ public sealed partial class XlsxMultiReportExporter
         var info = src.Info;
         var now = TimeZoneInfo.ConvertTime(_time.GetUtcNow(), _zone);
 
-        sheet.BeginRow(22).String("PacketWatch — Rapport de diagnostic multi-cibles", XlsxStyle.Title);
-        sheet.BeginRow().String($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}"
-                                + (ctx.Machine.Length > 0 ? $" · poste {ctx.Machine}" : ""), XlsxStyle.Muted);
+        sheet.BeginRow(22).String(Lang.T("PacketWatch — Rapport de diagnostic multi-cibles",
+            "PacketWatch — Multi-target diagnostic report"), XlsxStyle.Title);
+        sheet.BeginRow().String(Lang.T($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}",
+            $"Exported on {now.ToString(ReportFormat.DatePattern + " HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}")
+                                + (ctx.Machine.Length > 0 ? Lang.T($" · poste {ctx.Machine}",
+                                    $" · computer {ctx.Machine}") : ""), XlsxStyle.Muted);
         sheet.SkipRows(1);
         counter.Add(3);
 
         // ── Diagnostic ──
         Section(sheet, "Diagnostic", counter);
         Text(sheet, "Destination", info.Destination, counter);
-        Text(sheet, "IP cible", info.TargetAddress.ToString(), counter);
+        Text(sheet, Lang.T("IP cible", "Target IP"), info.TargetAddress.ToString(), counter);
         if (info.Route is { } route)
         {
-            Text(sheet, "IP source", route.SourceAddress.ToString(), counter);
+            Text(sheet, Lang.T("IP source", "Source IP"), route.SourceAddress.ToString(), counter);
             Text(sheet, "Interface", ReportFormat.InterfaceLabel(route), counter);
         }
         else
         {
-            Text(sheet, "IP source", "Réseau indisponible", counter);
+            Text(sheet, Lang.T("IP source", "Source IP"), Lang.T("Réseau indisponible", "Network unavailable"), counter);
             Text(sheet, "Interface", ReportFormat.None, counter);
         }
 
-        Text(sheet, "Carte", XlsxReportExporter.CardText(info), counter);
-        Text(sheet, "Intervalle", IntervalText(ctx), counter);
-        Value(sheet, "Début", s => s.Date(ctx.Local(0), XlsxStyle.DateTime), counter);
-        Value(sheet, src.State is SessionState.Running or SessionState.Paused or SessionState.Starting ? "Fin (instantané)" : "Fin",
+        Text(sheet, Lang.T("Carte", "Network card"), XlsxReportExporter.CardText(info), counter);
+        Text(sheet, Lang.T("Intervalle", "Interval"), IntervalText(ctx), counter);
+        Value(sheet, Lang.T("Début", "Start"), s => s.Date(ctx.Local(0), XlsxStyle.DateTime), counter);
+        Value(sheet, src.State is SessionState.Running or SessionState.Paused or SessionState.Starting ? Lang.T("Fin (instantané)", "End (snapshot)") : Lang.T("Fin", "End"),
               s => s.Date(ctx.Local(src.CapturedOffsetMs), XlsxStyle.DateTime), counter);
-        Value(sheet, "Durée", s => s.Duration(TimeSpan.FromMilliseconds(src.CapturedOffsetMs)), counter, ReportFormat.Duration(src.CapturedOffsetMs));
-        Text(sheet, "État", XlsxReportExporter.StateText(src.State).Replace("rapport exporté pendant le test", "rapport exporté pendant le diagnostic",
+        Value(sheet, Lang.T("Durée",
+            "Duration"), s => s.Duration(TimeSpan.FromMilliseconds(src.CapturedOffsetMs)), counter, ReportFormat.Duration(src.CapturedOffsetMs));
+        Text(sheet, Lang.T("État", "Status"), XlsxReportExporter.StateText(src.State).Replace(Lang.T("rapport exporté pendant le test", "report exported during the test"), Lang.T("rapport exporté pendant le diagnostic", "report exported during the diagnostic"),
             StringComparison.Ordinal), counter);
         if (ctx.IsPartial)
         {
-            Text(sheet, "Période exportée",
+            Text(sheet, Lang.T("Période exportée", "Exported period"),
                  $"{ctx.Clock(ctx.PeriodStartMs)} → {ctx.Clock(ctx.PeriodEndMs)} ({ReportFormat.Duration(ctx.PeriodEndMs - ctx.PeriodStartMs)})", counter);
         }
 
-        Value(sheet, "Tours", s => s.Number(ctx.Rounds, XlsxStyle.Integer), counter);
-        Text(sheet, "Cibles", $"{ctx.Lanes.Count} : " + string.Join(", ", ctx.Lanes.Select(l => l.Label)), counter);
+        Value(sheet, Lang.T("Tours", "Rounds"), s => s.Number(ctx.Rounds, XlsxStyle.Integer), counter);
+        Text(sheet, Lang.T("Cibles",
+            "Targets"), ctx.Lanes.Count.ToString(CultureInfo.InvariantCulture) + Lang.T(" : ", ": ") + string.Join(", ", ctx.Lanes.Select(l => l.Label)), counter);
         Text(sheet, "Version", _version.Length > 0 ? $"PacketWatch {_version}" : "PacketWatch", counter);
-        Text(sheet, "Poste", ctx.Machine.Length > 0 ? ctx.Machine : ReportFormat.None, counter);
+        Text(sheet, Lang.T("Poste", "Computer"), ctx.Machine.Length > 0 ? ctx.Machine : ReportFormat.None, counter);
         sheet.SkipRows(1);
         counter.Add();
 
@@ -79,23 +85,26 @@ public sealed partial class XlsxMultiReportExporter
         var snapshot = src.Snapshot;
         var verdict = snapshot.Verdict;
         var window = MultiReportText.WindowLabel(src.Options?.VerdictWindow ?? TimeSpan.FromSeconds(60));
-        Section(sheet, "Verdict", counter, $"à l'instant de l'export, fenêtre glissante de {window}");
+        Section(sheet, "Verdict", counter, Lang.T($"à l'instant de l'export, fenêtre glissante de {window}", $"at export time, sliding window of {window}"));
         sheet.BeginRow().String("Verdict").String(MultiReportText.VerdictTitle(verdict.Zone), VerdictStyle(verdict.Zone));
-        sheet.BeginRow().String("Détail").String(MultiReportText.VerdictDetail(snapshot, src.Options));
-        sheet.BeginRow().String("Chaîne").String(MultiReportText.Chain(snapshot, info.Route?.SourceAddress.ToString()));
-        sheet.BeginRow().SkipCells(1).String($"pertes de chaque cible sur {window} ; [cible] : premier maillon en cause", XlsxStyle.Muted);
+        sheet.BeginRow().String(Lang.T("Détail", "Detail")).String(MultiReportText.VerdictDetail(snapshot, src.Options));
+        sheet.BeginRow().String(Lang.T("Chaîne",
+            "Chain")).String(MultiReportText.Chain(snapshot, info.Route?.SourceAddress.ToString()));
+        sheet.BeginRow().SkipCells(1).String(Lang.T($"pertes de chaque cible sur {window} ; [cible] : premier maillon en cause",
+            $"losses of each target over {window}; [target]: first faulty link"), XlsxStyle.Muted);
         counter.Add(4);
         if (verdict.SuggestHostCheck)
         {
-            sheet.BeginRow().String("Voir Poste").String(
-                "Événements du poste dans la même minute : la cause peut être ce poste (lien, Wi-Fi, carte), voir l'onglet « Poste ».",
+            sheet.BeginRow().String(Lang.T("Voir Poste", "See Computer")).String(
+                Lang.T("Événements du poste dans la même minute : la cause peut être ce poste (lien, Wi-Fi, carte), voir l'onglet « Poste ».",
+                    "Computer events in the same minute: the cause may be this computer (link, Wi-Fi, network card), see the “Computer” sheet."),
                 XlsxStyle.BadText);
             counter.Add();
         }
 
         if (src.Host?.Correlation is { } correlation && HostText.ProbableCause(correlation) is { } cause)
         {
-            sheet.BeginRow().String("Cause (poste)").String(cause, XlsxStyle.BadText);
+            sheet.BeginRow().String(Lang.T("Cause (poste)", "Cause (computer)")).String(cause, XlsxStyle.BadText);
             counter.Add();
         }
 
@@ -103,7 +112,7 @@ public sealed partial class XlsxMultiReportExporter
         counter.Add();
 
         // ── Couloirs ──
-        Section(sheet, "Cibles", counter, "perte cumul depuis le début ; 1 min : fenêtre du verdict ; pertes simultanées : part des pertes de la destination au même tour");
+        Section(sheet, Lang.T("Cibles", "Targets"), counter, Lang.T("perte cumul depuis le début ; 1 min : fenêtre du verdict ; pertes simultanées : part des pertes de la destination au même tour", "total loss since the start; 1 min: verdict window; simultaneous losses: share of the destination's losses in the same round"));
         sheet.BeginRow();
         foreach (var h in LaneTableColumns) sheet.String(h, XlsxStyle.Header);
         counter.Add();
@@ -113,7 +122,8 @@ public sealed partial class XlsxMultiReportExporter
             var l = lane.Snapshot;
             var st = l.Statistics;
             var isDst = l.Lane.Role == LaneRole.Destination;
-            sheet.BeginRow().String(l.Lane.Label).String(lane.Ip ?? "non résolue", lane.Ip is null ? XlsxStyle.Muted : XlsxStyle.Default)
+            sheet.BeginRow().String(l.Lane.Label).String(lane.Ip ?? Lang.T("non résolue",
+                "unresolved"), lane.Ip is null ? XlsxStyle.Muted : XlsxStyle.Default)
                  .Number(l.FirstRound, XlsxStyle.Integer).Number(st.Sent, XlsxStyle.Integer);
             Percent(sheet, st.Completed == 0 ? null : st.LossPercent, st.LossPercent >= options.LaneLossPercent);
             Percent(sheet, l.Address is null ? null : l.WindowLossPercent, l.WindowLossPercent >= options.LaneLossPercent);
@@ -129,14 +139,15 @@ public sealed partial class XlsxMultiReportExporter
 
         // ── Événements ──
         var events = ctx.Events();
-        Section(sheet, "Événements", counter, "pauses, coupures de la destination, réseau, poste");
-        sheet.BeginRow().String("Heure", XlsxStyle.Header).String("Origine", XlsxStyle.Header).String("Événement", XlsxStyle.Header);
+        Section(sheet, Lang.T("Événements", "Events"), counter, Lang.T("pauses, coupures de la destination, réseau, poste", "pauses, destination outages, network, computer"));
+        sheet.BeginRow().String(Lang.T("Heure", "Time"), XlsxStyle.Header).String(Lang.T("Origine", "Source"), XlsxStyle.Header).String(Lang.T("Événement", "Event"), XlsxStyle.Header);
         for (var c = 4; c <= LaneTableColumns.Length; c++) sheet.Blank(XlsxStyle.Header);
         sheet.Merge(sheet.Row, 3, sheet.Row, LaneTableColumns.Length);
         counter.Add();
         if (events.Count == 0)
         {
-            sheet.BeginRow().SkipCells(2).String("Aucun événement sur la période.", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(2).String(Lang.T("Aucun événement sur la période.",
+                "No event over the period."), XlsxStyle.Muted);
             counter.Add();
         }
 
@@ -150,7 +161,8 @@ public sealed partial class XlsxMultiReportExporter
         if (events.Count > XlsxReportExporter.MaxListedEvents)
         {
             sheet.BeginRow().SkipCells(2)
-                 .String($"… et {events.Count - XlsxReportExporter.MaxListedEvents} autres événements (détail dans l'onglet « Données »).",
+                 .String(Lang.T($"… et {events.Count - XlsxReportExporter.MaxListedEvents} autres événements (détail dans l'onglet « Données »).",
+                     $"… and {events.Count - XlsxReportExporter.MaxListedEvents} more events (details in the “Data” sheet)."),
                      XlsxStyle.Muted);
             counter.Add();
         }
@@ -159,10 +171,11 @@ public sealed partial class XlsxMultiReportExporter
     /// <summary>« ajoutée au tour 120 », « non résolue », « destination ».</summary>
     private static string LaneNote(MultiContext ctx, LaneView lane)
     {
-        if (lane.Snapshot.Address is null) return "non sondée";
+        if (lane.Snapshot.Address is null) return Lang.T("non sondée", "not pinged");
         if (lane.Lane.Role == LaneRole.Destination) return "destination";
-        if (lane.Snapshot.FirstRound > 0) return $"ajoutée au tour {lane.Snapshot.FirstRound}";
-        return lane.Lane.MergedWithDns ? "passerelle et DNS" : "";
+        if (lane.Snapshot.FirstRound > 0) return Lang.T($"ajoutée au tour {lane.Snapshot.FirstRound}",
+            $"added at round {lane.Snapshot.FirstRound}");
+        return lane.Lane.MergedWithDns ? Lang.T("passerelle et DNS", "gateway and DNS") : "";
     }
 
     private static void Percent(XlsxSheet sheet, double? percent, bool warn)
@@ -189,10 +202,10 @@ public sealed partial class XlsxMultiReportExporter
         if (ctx.Source.Options is not { } o) return $"{ctx.IntervalMs} ms";
         return $"{o.Probe.IntervalMs} ms, timeout {o.Probe.TimeoutMs} ms" + o.Family switch
         {
-            AddressFamilyPreference.IPv4Only => ", IPv4 forcé",
-            AddressFamilyPreference.IPv6Only => ", IPv6 forcé",
+            AddressFamilyPreference.IPv4Only => Lang.T(", IPv4 forcé", ", IPv4 forced"),
+            AddressFamilyPreference.IPv6Only => Lang.T(", IPv6 forcé", ", IPv6 forced"),
             _ => "",
-        } + (o.Host.Enabled ? "" : ", relevé du poste désactivé");
+        } + (o.Host.Enabled ? "" : Lang.T(", relevé du poste désactivé", ", computer monitoring disabled"));
     }
 
     // ------------------------------------------------------------------ Couloirs
@@ -219,23 +232,25 @@ public sealed partial class XlsxMultiReportExporter
     {
         var sheet = w.AddSheet(LanesSheet, LanesOptions());
         var last = XlsxReportExporter.GridLastColumn;
-        sheet.BeginRow(22).String("Couloirs", XlsxStyle.Title);
-        sheet.BeginRow().String($"1 case = 1 tour ({ctx.IntervalMs} ms), 1 bloc = {BlockRounds} tours "
-                                + $"({ReportFormat.Duration(BlockRounds * ctx.IntervalMs)}), même tour = même colonne pour toutes les cibles",
+        sheet.BeginRow(22).String(Lang.T("Couloirs", "Lanes"), XlsxStyle.Title);
+        sheet.BeginRow().String(Lang.T($"1 case = 1 tour ({ctx.IntervalMs} ms), 1 bloc = {BlockRounds} tours ",
+            $"1 cell = 1 round ({ctx.IntervalMs} ms), 1 block = {BlockRounds} rounds ")
+                                + Lang.T($"({ReportFormat.Duration(BlockRounds * ctx.IntervalMs)}), même tour = même colonne pour toutes les cibles",
+                                    $"({ReportFormat.Duration(BlockRounds * ctx.IntervalMs)}), same round = same column for all targets"),
                                 XlsxStyle.Muted);
         counter.Add(2);
 
         // Légende (profil de chaque cible : LAN ou Internet selon son adresse).
         (XlsxStyle Style, string Symbol, string Text)[] legend =
         [
-            (XlsxStyle.Good, SignalSymbols.Bar.ToString(), "bon"),
-            (XlsxStyle.Medium, SignalSymbols.Bar.ToString(), "moyen"),
-            (XlsxStyle.Bad, SignalSymbols.Bar.ToString(), "mauvais"),
-            (XlsxStyle.Lost, SignalSymbols.Bar.ToString(), "perdu"),
-            (XlsxStyle.GapLabel, "", "pause / réseau"),
-            (XlsxStyle.HostLabel, "", "événement du poste"),
+            (XlsxStyle.Good, SignalSymbols.Bar.ToString(), Lang.T("bon", "good")),
+            (XlsxStyle.Medium, SignalSymbols.Bar.ToString(), Lang.T("moyen", "fair")),
+            (XlsxStyle.Bad, SignalSymbols.Bar.ToString(), Lang.T("mauvais", "poor")),
+            (XlsxStyle.Lost, SignalSymbols.Bar.ToString(), Lang.T("perdu", "lost")),
+            (XlsxStyle.GapLabel, "", Lang.T("pause / réseau", "pause / network")),
+            (XlsxStyle.HostLabel, "", Lang.T("événement du poste", "computer event")),
         ];
-        sheet.BeginRow().String("Légende", XlsxStyle.Muted);
+        sheet.BeginRow().String(Lang.T("Légende", "Legend"), XlsxStyle.Muted);
         var col = 2;
         for (var i = 0; i < legend.Length; i++)
         {
@@ -248,11 +263,13 @@ public sealed partial class XlsxMultiReportExporter
             col = target + 2;
         }
 
-        sheet.BeginRow().SkipCells(1).String("case vide : tour absent (cible ajoutée plus tard, non résolue, ou réponse en attente) ; "
-                                             + "seuils : profil LAN ou Internet de chaque cible", XlsxStyle.Muted);
+        sheet.BeginRow().SkipCells(1).String(Lang.T("case vide : tour absent (cible ajoutée plus tard, non résolue, ou réponse en attente) ; ",
+            "empty cell: no round (target added later, unresolved, or reply pending); ")
+                                             + Lang.T("seuils : profil LAN ou Internet de chaque cible",
+                                                 "thresholds: LAN or Internet profile of each target"), XlsxStyle.Muted);
         counter.Add(2);
 
-        sheet.BeginRow().String("Début du bloc", XlsxStyle.Header);
+        sheet.BeginRow().String(Lang.T("Début du bloc", "Block start"), XlsxStyle.Header);
         col = 2;
         for (var g = 0; g < XlsxReportExporter.GridSymbols / XlsxReportExporter.GridGroup; g++)
         {
@@ -282,11 +299,12 @@ public sealed partial class XlsxMultiReportExporter
 
             var n = item.End - item.First;
             sheet.BeginRow().Date(ctx.Local(ctx.RoundOffset(item.First)), XlsxStyle.Time)
-                 .String(n == 1 ? $"tour {item.First}" : $"tours {item.First} à {item.End - 1}", XlsxStyle.Muted);
+                 .String(n == 1 ? Lang.T($"tour {item.First}", $"round {item.First}") : Lang.T($"tours {item.First} à {item.End - 1}", $"rounds {item.First} to {item.End - 1}"), XlsxStyle.Muted);
             counter.Add();
             foreach (var lane in ctx.Lanes)
             {
-                sheet.BeginRow().String(lane.Ip is null ? $"{lane.Label} (non résolue)" : lane.Label);
+                sheet.BeginRow().String(lane.Ip is null ? Lang.T($"{lane.Label} (non résolue)",
+                    $"{lane.Label} (unresolved)") : lane.Label);
                 ctx.ReadLane(lane, item.First, item.End, cells.AsSpan(0, n));
                 var pending = 0;
                 for (var k = 0; k < n; k++)
@@ -316,7 +334,8 @@ public sealed partial class XlsxMultiReportExporter
 
         if (!any)
         {
-            sheet.BeginRow().SkipCells(1).String("(aucun tour sur la période)", XlsxStyle.Muted);
+            sheet.BeginRow().SkipCells(1).String(Lang.T("(aucun tour sur la période)",
+                "(no round over the period)"), XlsxStyle.Muted);
             counter.Add();
         }
     }
@@ -373,7 +392,8 @@ public sealed partial class XlsxMultiReportExporter
         try
         {
             var total = ctx.DataRowCount();
-            if (total == 0) return new ExportResult(ExportError.NothingToExport, [], 0, "Aucune ligne dans la période choisie.");
+            if (total == 0) return new ExportResult(ExportError.NothingToExport, [], 0, Lang.T("Aucune ligne dans la période choisie.",
+                "No row in the chosen period."));
             var fr = ctx.Options.Format == CsvFormat.FrenchExcel;
             var sep = fr ? ';' : ',';
             var split = ctx.Options.SplitFiles && total > _maxRowsPerFile;
