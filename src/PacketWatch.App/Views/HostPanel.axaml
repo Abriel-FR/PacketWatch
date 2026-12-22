@@ -58,28 +58,8 @@
           </StackPanel>
         </Border>
 
-        <!-- État actuel de la carte -->
-        <StackPanel>
-          <TextBlock Classes="title" Text="{Binding StateTitle}" />
-          <ItemsControl ItemsSource="{Binding State}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:HostStateRow">
-                <Grid ColumnDefinitions="96,*" Margin="0,0,0,5">
-                  <TextBlock Grid.Column="0" Classes="muted" Text="{Binding Label}" FontSize="13" />
-                  <WrapPanel Grid.Column="1">
-                    <TextBlock Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" Margin="0,0,6,0"
-                               Classes.mono="{Binding Mono}" Classes.alert="{Binding IsAlert}" />
-                    <TextBlock Text="{Binding Note, StringFormat='· {0}'}" Classes="muted" FontSize="12" Margin="0,1,0,0"
-                               TextWrapping="Wrap"
-                               IsVisible="{Binding HasNote}" />
-                  </WrapPanel>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-
-        <!-- Compteurs de la carte depuis le début du test (orange si > 0, absents masqués) -->
+        <!-- Compteurs de la carte depuis le début du test (orange si > 0, absents masqués), avant l'état :
+             plusieurs adresses IPv6 les repousseraient hors de vue -->
         <StackPanel IsVisible="{Binding HasCounters}">
           <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,6">
             <TextBlock Text="{x:Static l:Ui.CardCounters}" FontWeight="SemiBold" FontSize="13" />
@@ -99,6 +79,27 @@
                     <TextBlock Classes="mono" Classes.alert="{Binding IsAlert}" Text="{Binding Value}" FontSize="18" />
                   </StackPanel>
                 </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <!-- État actuel de la carte -->
+        <StackPanel>
+          <TextBlock Classes="title" Text="{Binding StateTitle}" />
+          <ItemsControl ItemsSource="{Binding State}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:HostStateRow">
+                <Grid ColumnDefinitions="96,*" Margin="0,0,0,5">
+                  <TextBlock Grid.Column="0" Classes="muted" Text="{Binding Label}" FontSize="13" />
+                  <WrapPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" Margin="0,0,6,0"
+                               Classes.mono="{Binding Mono}" Classes.alert="{Binding IsAlert}" />
+                    <TextBlock Text="{Binding Note, StringFormat='· {0}'}" Classes="muted" FontSize="12" Margin="0,1,0,0"
+                               TextWrapping="Wrap"
+                               IsVisible="{Binding HasNote}" />
+                  </WrapPanel>
+                </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

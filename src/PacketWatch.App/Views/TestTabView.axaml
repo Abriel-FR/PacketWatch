@@ -38,7 +38,8 @@
     <Style Selector="Button.zone">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="2,0,6,2" />
+      <Setter Property="Padding" Value="2,0,6,0" />
+      <Setter Property="MinHeight" Value="0" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Cursor" Value="Hand" />
@@ -312,16 +313,17 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </Panel>
-      <Grid x:Name="RouteZones" ColumnDefinitions="Auto,*" IsVisible="{Binding Route.HasRoute}">
+      <!-- Marge négative : le trait suit le texte des points, sans prendre de hauteur à la grille -->
+      <Grid x:Name="RouteZones" ColumnDefinitions="Auto,*" Margin="0,-4,0,0" IsVisible="{Binding Route.HasRoute}">
         <Button Classes="zone" Classes.on="{Binding Side.IsHost}" Width="{Binding Route.CellWidth}" Command="{Binding Side.ShowHostCommand}"
                 ToolTip.Tip="{x:Static l:Ui.ComputerZoneTip}" ToolTip.ShowDelay="400">
-          <StackPanel Spacing="4">
+          <StackPanel Spacing="1">
             <Border />
             <TextBlock Text="{x:Static l:Ui.ComputerZone}" />
           </StackPanel>
         </Button>
         <Button Grid.Column="1" Classes="zone" Classes.on="{Binding Side.IsPath}" Command="{Binding Side.ShowPathCommand}">
-          <StackPanel Spacing="4">
+          <StackPanel Spacing="1">
             <Border />
             <TextBlock Text="{x:Static l:Ui.PathZone}" />
           </StackPanel>
