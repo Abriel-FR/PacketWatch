@@ -32,6 +32,8 @@ internal struct GridRow
     public byte Medium;
     public byte Bad;
     public byte Lost;
+    /// <summary>Coupure : au moins 3 pertes d'affilée. Sinon, les pertes de la ligne sont isolées.</summary>
+    public bool HasOutage;
     /// <summary>Ligne complète, fermée et sans ping en vol : son rendu ne changera plus.</summary>
     public bool Settled;
 }
@@ -50,6 +52,9 @@ internal sealed class SignalGridLayout
     /// <summary>Pings par ligne du résumé texte.</summary>
     public const int SymbolsPerRow = 60;
     public const int GroupSize = 10;
+
+    /// <summary>Pertes d'affilée à partir desquelles la vue d'ensemble montre une coupure.</summary>
+    private const int OutageStreak = 3;
     public const int GroupsPerRow = SymbolsPerRow / GroupSize;
 
     /// <summary>Pings par ligne au plus dans la grille affichée (écran très large) ; les comptes d'une ligne tiennent dans un octet.</summary>
@@ -199,10 +204,13 @@ internal sealed class SignalGridLayout
             if (row.Kind == GridRowKind.Data && !row.Settled)
             {
                 var n = results.CopyTo(row.Start, buffer[..row.Length]);
-                int done = 0, medium = 0, bad = 0, lost = 0;
+                int done = 0, medium = 0, bad = 0, lost = 0, streak = 0, worst = 0;
                 for (var i = 0; i < n; i++)
                 {
-                    switch (classifier.Classify(buffer[i], profile))
+                    var level = classifier.Classify(buffer[i], profile);
+                    streak = level == SignalLevel.Lost ? streak + 1 : 0;
+                    worst = Math.Max(worst, streak);
+                    switch (level)
                     {
                         case SignalLevel.Pending: continue;
                         case SignalLevel.Medium: medium++; break;
@@ -213,6 +221,7 @@ internal sealed class SignalGridLayout
                     done++;
                 }
 
+                row.HasOutage = worst >= OutageStreak;
                 if (done != row.Done || lost != row.Lost || bad != row.Bad || medium != row.Medium)
                 {
                     (row.Done, row.Medium, row.Bad, row.Lost) = ((byte)done, (byte)medium, (byte)bad, (byte)lost);
