@@ -1,0 +1,53 @@
+name: Essai pare-feu (temporaire)
+on:
+  push:
+    branches: ['claude/project-thread-xm3mhe']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish tools/FirewallProbe -c Release -r win-x64 --self-contained -o C:\probe
+      - name: Pare-feu
+        shell: pwsh
+        run: |
+          Set-NetFirewallProfile -All -Enabled True -DefaultInboundAction Block -NotifyOnListen True
+          Get-NetFirewallProfile -PolicyStore ActiveStore | Format-Table Name,Enabled,DefaultInboundAction,NotifyOnListen,AllowUnicastResponseToMulticast,AllowInboundRules
+          Get-NetConnectionProfile | Format-Table InterfaceAlias,NetworkCategory
+          auditpol /set /subcategory:"{0CCE9226-69AE-11D9-BED3-505054503030}" /failure:enable /success:enable
+          auditpol /set /subcategory:"{0CCE9225-69AE-11D9-BED3-505054503030}" /failure:enable
+          Copy-Item C:\probe C:\ask -Recurse
+          Copy-Item C:\probe C:\control -Recurse
+      - name: Prompt ou pas
+        shell: pwsh
+        run: |
+          $t = Get-Date
+          $ip = (Get-NetIPConfiguration | ? IPv4DefaultGateway | select -First 1).IPv4Address.IPAddress
+          C:\ask\FirewallProbe.exe discover $ip
+          C:\control\FirewallProbe.exe listen
+          Start-Sleep 3
+          foreach ($d in 'ask','control') {
+            "=== $d"
+            "rules: " + @(Get-NetFirewallApplicationFilter | ? Program -like "*\$d\FirewallProbe.exe").Count
+            Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Windows Firewall With Advanced Security/Firewall'; StartTime=$t} -ErrorAction SilentlyContinue | ? Message -like "*\$d\*" | % { "FW $($_.Id): " + ($_.Message -replace '\s+',' ').Substring(0,160) }
+            Get-WinEvent -FilterHashtable @{LogName='Security'; Id=5031,5154,5155,5158; StartTime=$t} -ErrorAction SilentlyContinue | ? Message -like "*\$d\*" | group Id | % { "SEC $($_.Name) x$($_.Count)" }
+          }
+          exit 0
+      - name: Réponses d'un autre poste (conteneur)
+        shell: pwsh
+        run: |
+          docker run -d --name tv -v C:\probe:C:\probe mcr.microsoft.com/windows/nanoserver:ltsc2025 C:\probe\FirewallProbe.exe respond
+          Start-Sleep 6
+          $nat = (Get-NetIPAddress -AddressFamily IPv4 | ? InterfaceAlias -like '*nat*').IPAddress
+          "nat: $nat"
+          docker logs tv
+          C:\ask\FirewallProbe.exe discover $nat
+          docker logs tv
+          "rules: " + @(Get-NetFirewallApplicationFilter | ? Program -like "*\ask\FirewallProbe.exe").Count
+          exit 0
