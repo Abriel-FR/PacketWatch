@@ -62,6 +62,7 @@ public sealed partial class TestTabView : UserControl
         if (_side is not null) _side.PropertyChanged += OnSideChanged;
         if (_shared is not null) _shared.PropertyChanged += OnSharedChanged;
         _tab?.Route.SetAvailableWidth(RouteArea.Bounds.Width);
+        ShowOpenPoint();
         ApplyPanelLayout();
         FocusIfRequested();
     }
@@ -71,6 +72,11 @@ public sealed partial class TestTabView : UserControl
     {
         if (_side is null || sender is not Control { DataContext: RoutePointViewModel point }) return;
         (point.IsComputer ? _side.ShowHostCommand : _side.ShowPathCommand).Execute(null);
+    }
+
+    private void ShowOpenPoint()
+    {
+        if (_tab is not null && _side is not null) _tab.Route.IsComputerOpen = _side.IsHost;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -90,7 +96,9 @@ public sealed partial class TestTabView : UserControl
 
     private void OnSideChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SidePanelViewModel.Segment)) ApplyPanelLayout();
+        if (e.PropertyName != nameof(SidePanelViewModel.Segment)) return;
+        ShowOpenPoint();
+        ApplyPanelLayout();
     }
 
     private void OnSharedChanged(object? sender, PropertyChangedEventArgs e)

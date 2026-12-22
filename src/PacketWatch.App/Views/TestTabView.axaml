@@ -31,7 +31,41 @@
     <Style Selector="Button.point:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#16FFFFFF" />
     </Style>
-    <!-- Vue de la grille : deux choix côte à côte -->
+    <Style Selector="TextBlock.pointName.open">
+      <Setter Property="Foreground" Value="{StaticResource HostEventBrush}" />
+    </Style>
+    <!-- Sous la route, ce qu'ouvre un clic : un trait sous les points concernés, bleu quand ce détail est affiché -->
+    <Style Selector="Button.zone">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="2,0,6,0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.zone:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.zone Border">
+      <Setter Property="Height" Value="2" />
+      <Setter Property="Background" Value="{StaticResource PanelBorderBrush}" />
+    </Style>
+    <Style Selector="Button.zone TextBlock">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Button.zone:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <Style Selector="Button.zone.on Border">
+      <Setter Property="Background" Value="{StaticResource HostEventBrush}" />
+    </Style>
+    <Style Selector="Button.zone.on TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+    </Style>
+    <!-- Vue de la grille, contenu du panneau : des choix côte à côte -->
     <Style Selector="Button.view">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
@@ -268,7 +302,7 @@
                     </Panel>
                   </Panel>
                   <StackPanel Margin="2,4,10,0" Spacing="1">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="pointName" Classes.open="{Binding IsOpen}" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="13"
                                TextTrimming="CharacterEllipsis" IsVisible="{Binding HasAddress}" />
                     <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
@@ -279,8 +313,22 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </Panel>
-      <TextBlock Text="{x:Static l:Ui.RouteHint}" Classes="muted" FontSize="12" Margin="2,0,0,0" TextWrapping="Wrap"
-                 IsVisible="{Binding Route.HasRoute}" />
+      <!-- Marge négative : le trait suit le texte des points, sans prendre de hauteur à la grille -->
+      <Grid x:Name="RouteZones" ColumnDefinitions="Auto,*" Margin="0,-4,0,0" IsVisible="{Binding Route.HasRoute}">
+        <Button Classes="zone" Classes.on="{Binding Side.IsHost}" Width="{Binding Route.CellWidth}" Command="{Binding Side.ShowHostCommand}"
+                ToolTip.Tip="{x:Static l:Ui.ComputerZoneTip}" ToolTip.ShowDelay="400">
+          <StackPanel Spacing="1">
+            <Border />
+            <TextBlock Text="{x:Static l:Ui.ComputerZone}" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="1" Classes="zone" Classes.on="{Binding Side.IsPath}" Command="{Binding Side.ShowPathCommand}">
+          <StackPanel Spacing="1">
+            <Border />
+            <TextBlock Text="{x:Static l:Ui.PathZone}" />
+          </StackPanel>
+        </Button>
+      </Grid>
     </StackPanel>
   </Grid>
 
@@ -359,59 +407,68 @@
                   ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
                   Cursor="SizeWestEast" Focusable="False"
                   ToolTip.Tip="{x:Static l:Ui.SplitterTip}" ToolTip.ShowDelay="800" />
-    <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="20,14">
-      <Panel>
-        <!-- Récapitulatif puis synthèse. Aligné en haut : la synthèse suit la liste, qui défile quand elle est longue. -->
-        <Grid RowDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Top" IsVisible="{Binding Side.IsRecap}">
-          <TextBlock Classes="heading" Text="{x:Static l:Ui.WhatHappened}" Margin="0,0,0,10" />
-          <Panel Grid.Row="1">
-            <TextBlock Text="{Binding Recap.EmptyText}" Classes="muted" TextWrapping="Wrap"
-                       IsVisible="{Binding Recap.EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                          IsVisible="{Binding Recap.EmptyText, Converter={x:Static ObjectConverters.IsNull}}">
-              <ItemsControl ItemsSource="{Binding Recap.Items}" Margin="0,0,14,0">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:RecapRow">
-                    <Grid ColumnDefinitions="74,*" Margin="0,0,0,10">
-                      <TextBlock Text="{Binding Time}" Classes="muted" FontFamily="{StaticResource MonoFont}" FontSize="13" />
-                      <StackPanel Grid.Column="1" Spacing="1">
-                        <TextBlock Text="{Binding Title}" Classes="eventTitle" Classes.host="{Binding IsHostEvent}" />
-                        <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="13" TextWrapping="Wrap"
-                                   IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                      </StackPanel>
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-          </Panel>
-          <Border Grid.Row="2" Height="1" Background="{StaticResource PanelBorderBrush}" Margin="0,12" />
-          <StackPanel Grid.Row="3" Spacing="6">
-            <TextBlock Classes="heading" Text="{x:Static l:Ui.Synthesis}" />
-            <TextBlock Text="{Binding Recap.Headline}" FontWeight="SemiBold" TextWrapping="Wrap"
-                       Foreground="{Binding Recap.Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
-            <TextBlock Text="{Binding Recap.Text}" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Recap.Note}" Classes="muted" TextWrapping="Wrap"
-                       IsVisible="{Binding Recap.Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <Border Grid.Column="2" Background="{StaticResource PanelBrush}" Padding="20,12,20,14">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,12" Padding="2" CornerRadius="6"
+                Background="{StaticResource ChromeBrush}" IsVisible="{Binding Route.HasRoute}">
+          <StackPanel x:Name="SideViews" Orientation="Horizontal" AutomationProperties.Name="{x:Static l:Ui.SideView}">
+            <StackPanel.Styles>
+              <Style Selector="Button.view">
+                <Setter Property="Padding" Value="8,3" />
+                <Setter Property="FontSize" Value="13" />
+              </Style>
+            </StackPanel.Styles>
+            <Button Classes="view" Classes.on="{Binding Side.IsRecap}" Content="{x:Static l:Ui.Recap}" Command="{Binding Side.ShowRecapCommand}" />
+            <Button Classes="view" Classes.on="{Binding Side.IsHost}" Content="{x:Static l:Ui.Computer}" Command="{Binding Side.ShowHostCommand}"
+                    ToolTip.Tip="{x:Static l:Ui.ComputerZoneTip}" ToolTip.ShowDelay="400" />
+            <Button Classes="view" Classes.on="{Binding Side.IsPath}" Content="{x:Static l:Ui.NetworkPath}" Command="{Binding Side.ShowPathCommand}" />
           </StackPanel>
-        </Grid>
-
-        <!-- Détail ouvert par un clic sur la route : chemin réseau (lot 14) ou ce poste (lot 28) -->
-        <Grid RowDefinitions="Auto,*" RowSpacing="12" IsVisible="{Binding Side.IsDetail}">
-          <Button Classes="action" MinWidth="0" Margin="0" Command="{Binding Side.ShowRecapCommand}">
-            <StackPanel Orientation="Horizontal">
-              <PathIcon Data="M8,0 L9.4,1.4 L4.8,6 L9.4,10.6 L8,12 L2,6 Z" />
-              <TextBlock Text="{x:Static l:Ui.BackToRecap}" />
+        </Border>
+        <Panel>
+          <!-- Récapitulatif puis synthèse. Aligné en haut : la synthèse suit la liste, qui défile quand elle est longue. -->
+          <Grid RowDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Top" IsVisible="{Binding Side.IsRecap}">
+            <TextBlock Classes="heading" Text="{x:Static l:Ui.WhatHappened}" Margin="0,0,0,10" />
+            <Panel Grid.Row="1">
+              <TextBlock Text="{Binding Recap.EmptyText}" Classes="muted" TextWrapping="Wrap"
+                         IsVisible="{Binding Recap.EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding Recap.EmptyText, Converter={x:Static ObjectConverters.IsNull}}">
+                <ItemsControl ItemsSource="{Binding Recap.Items}" Margin="0,0,14,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:RecapRow">
+                      <Grid ColumnDefinitions="74,*" Margin="0,0,0,10">
+                        <TextBlock Text="{Binding Time}" Classes="muted" FontFamily="{StaticResource MonoFont}" FontSize="13" />
+                        <StackPanel Grid.Column="1" Spacing="1">
+                          <TextBlock Text="{Binding Title}" Classes="eventTitle" Classes.host="{Binding IsHostEvent}" />
+                          <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="13" TextWrapping="Wrap"
+                                     IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Panel>
+            <Border Grid.Row="2" Height="1" Background="{StaticResource PanelBorderBrush}" Margin="0,12" />
+            <StackPanel Grid.Row="3" Spacing="6">
+              <TextBlock Classes="heading" Text="{x:Static l:Ui.Synthesis}" />
+              <TextBlock Text="{Binding Recap.Headline}" FontWeight="SemiBold" TextWrapping="Wrap"
+                         Foreground="{Binding Recap.Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+              <TextBlock Text="{Binding Recap.Text}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Recap.Note}" Classes="muted" TextWrapping="Wrap"
+                         IsVisible="{Binding Recap.Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
-          </Button>
-          <Panel Grid.Row="1" IsVisible="{Binding Side.IsPath}">
+          </Grid>
+
+          <!-- Chemin réseau (lot 14) ou ce poste (lot 28) : boutons du panneau, ou clic sur la route -->
+          <Panel IsVisible="{Binding Side.IsPath}">
             <v:PathPanel DataContext="{Binding Path}" />
           </Panel>
-          <Panel Grid.Row="1" IsVisible="{Binding Side.IsHost}">
+          <Panel IsVisible="{Binding Side.IsHost}">
             <v:HostPanel DataContext="{Binding Host}" />
           </Panel>
-        </Grid>
-      </Panel>
+        </Panel>
+      </DockPanel>
     </Border>
   </Grid>
 

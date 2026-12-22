@@ -191,6 +191,7 @@ figcaption b{color:var(--muted)}
 .cmp .ms{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;border-top:1px solid var(--line);margin-top:9px;padding-top:8px}
 .cmp .ms div>*{display:block} .cmp .v{font-family:var(--f-mono);font-size:11px;letter-spacing:-.02em;white-space:nowrap}
 .cmp .hd{display:flex;justify-content:space-between} .cmp .hd .c{margin-left:14px}
+.zone{display:grid;grid-template-columns:1fr 5fr;margin-top:8px;font-size:11.5px;color:var(--muted)} .zone span{border-top:2px solid var(--line);padding-top:4px;margin-right:12px}
 .cmp .per{margin:7px 0 6px} .cmp .per b{display:inline-block;min-width:52px;margin:0 6px;padding:2px 7px;border:1px solid var(--line);border-radius:4px;background:var(--panel);font:11px var(--f-mono)} .cmp .per .btn{margin-left:6px}
 .cmp svg text{font:10px var(--f-mono);fill:var(--muted)}
 .cmp .pts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:9px} .cmp .pts>div>*{display:block}
@@ -409,6 +410,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><strong>Enregistrer et rouvrir un test</strong> : gardez un test dans un fichier et retrouvez-le plus tard à l'écran, avec sa grille, son chemin et ses événements. Voir <a href="#enregistrer">Enregistrer et rouvrir un test</a>.</li>
     <li><strong>Comparer deux tests</strong> enregistrés : une conclusion, les deux courbes, l'endroit où ça change et les deux chemins. Voir <a href="#comparer">Comparer deux tests</a>.</li>
     <li><strong>Zoomer sur une période</strong> dans une comparaison : glissez la souris sur les courbes, et tous les chiffres suivent.</li>
+    <li><strong>Détails du poste plus visibles</strong> : trois boutons à droite, <span class="ui">Récapitulatif</span>, <span class="ui">Ce poste</span> et <span class="ui">Chemin réseau</span>, et sous la route, ce qu'ouvre chaque clic.</li>
   </ul>
   <h3>Nouveautés de la version 1.2</h3>
   <ul>
@@ -599,7 +601,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div><div class="lampbig"><i style="background:var(--medium)"></i>Instabilité légère</div>
           <p>1 perte sur 1 min · 2 réponses lentes.</p>
           <p>Test en cours, démarré le 26/10/2026 14:02:00</p></div>
-        <div><div class="route net"><div class="branch" style="left:calc(100% * 2 / 6 + 11px);width:calc(100% / 6)"><svg viewBox="0 0 26 26"><path d="M0 25L24 1.5" stroke="var(--good)" stroke-width="3"/></svg><u></u><div class="pt key" style="--c:var(--good)"><i></i><b>Internet</b><span class="ip">1.1.1.1</span><span>9,0 ms, perte 0 %</span></div></div><div class="pt key" style="--c:var(--good)"><i></i><b>Ce poste</b><span class="ip">192.168.1.50</span><span>Ethernet, 100 Mb/s</span></div><div class="pt key" style="--c:var(--good)"><i></i><b>Box</b><span class="ip">192.168.1.254</span><span>2,0 ms, perte 0 %</span></div><div class="pt key mute" style="--c:var(--good)"><i></i><b>Opérateur</b><span class="ip">203.0.113.1</span><span>6,0 ms, perte 0 %</span></div><div class="pt mute" style="--c:var(--muted)"><i></i><b>Équipement muet</b><span>ne répond pas au ping</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relais</b><span class="ip">198.51.100.68</span><span>9,0 ms, perte 0 %</span></div><div class="pt key last" style="--c:var(--medium)"><i></i><b>Destination</b><span class="ip">8.8.8.8</span><span>11 ms, perte 0,3 %</span></div></div><p>Cliquez sur un point pour voir le détail du chemin réseau complet.</p></div>
+        <div><div class="route net"><div class="branch" style="left:calc(100% * 2 / 6 + 11px);width:calc(100% / 6)"><svg viewBox="0 0 26 26"><path d="M0 25L24 1.5" stroke="var(--good)" stroke-width="3"/></svg><u></u><div class="pt key" style="--c:var(--good)"><i></i><b>Internet</b><span class="ip">1.1.1.1</span><span>9,0 ms, perte 0 %</span></div></div><div class="pt key" style="--c:var(--good)"><i></i><b>Ce poste</b><span class="ip">192.168.1.50</span><span>Ethernet, 100 Mb/s</span></div><div class="pt key" style="--c:var(--good)"><i></i><b>Box</b><span class="ip">192.168.1.254</span><span>2,0 ms, perte 0 %</span></div><div class="pt key mute" style="--c:var(--good)"><i></i><b>Opérateur</b><span class="ip">203.0.113.1</span><span>6,0 ms, perte 0 %</span></div><div class="pt mute" style="--c:var(--muted)"><i></i><b>Équipement muet</b><span>ne répond pas au ping</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relais</b><span class="ip">198.51.100.68</span><span>9,0 ms, perte 0 %</span></div><div class="pt key last" style="--c:var(--medium)"><i></i><b>Destination</b><span class="ip">8.8.8.8</span><span>11 ms, perte 0,3 %</span></div></div><div class="zone"><span>Carte et compteurs</span><span>Détail du chemin réseau, équipement par équipement</span></div></div>
       </div>
       <div class="svc" style="position:relative">
         <span class="callout">4</span>
@@ -614,6 +616,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div class="split" title="Séparateur"></div>
         <div class="side" style="position:relative">
           <span class="callout" style="right:6px;top:18px">6</span>
+          <div class="seg" style="margin-bottom:10px"><span class="on">Récapitulatif</span><span>Ce poste</span><span>Chemin réseau</span></div>
           <h6>Ce qui s'est passé</h6>
           <div class="rc"><span class="h">14:06:46</span><div><b class="">1 perte</b><span>Destination seule, le reste de la route répond.</span></div></div>
           <div class="rc"><span class="h">14:05:52</span><div><b class="k-host">Vitesse changée</b><span>1 Gb/s → 100 Mb/s</span></div></div>
@@ -634,7 +637,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <ol class="zones">
     <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant. <span class="ui">+</span> ouvre un nouveau test, le dossier un <a href="#enregistrer">test enregistré</a>, les deux colonnes une <a href="#comparer">comparaison</a>, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
     <li><span class="num">2</span><span><strong>Barre de contrôle</strong> : destination, carte réseau, intervalle, Démarrer (ou Pause et Arrêter), enregistrement, export. Dans une fenêtre étroite, les deux derniers boutons n'ont plus que leur icône.</span></li>
-    <li><span class="num">3</span><span><strong>Voyant et route</strong> : l'état de la dernière minute, puis chaque point traversé, de ce poste à la destination, avec sa latence et sa perte. La branche du haut mène à un repère Internet. <strong>Cliquez sur un point</strong> pour ouvrir son détail : <a href="#poste">ce poste</a> ou le <a href="#chemin">chemin réseau</a>.</span></li>
+    <li><span class="num">3</span><span><strong>Voyant et route</strong> : l'état de la dernière minute, puis chaque point traversé, de ce poste à la destination, avec sa latence et sa perte. La branche du haut mène à un repère Internet. Cliquez sur <strong>Ce poste</strong> pour <a href="#poste">sa carte et ses compteurs</a>, sur tout autre point pour le <a href="#chemin">chemin réseau</a> : c'est rappelé sous la route.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (facultatif) : un port à tester en plus du ping, avec l'étape qui bloque. Voir <a href="#service">Tester un service</a>.</span></li>
     <li><span class="num">5</span><span><strong>Grille de signal</strong>, en vue « Destination » ou <a href="#points">« Tous les points »</a>, et sa <strong>bande d'ensemble</strong> à droite : tout le test en miniature. Une coupure (3 pertes d'affilée ou plus) est une zone rouge, une perte isolée une ligne rouge très fine, un événement du poste est en bleu.</span></li>
     <li><span class="num">6</span><span><strong>Ce qui s'est passé</strong>, du plus récent au plus ancien, puis la <strong>synthèse</strong> : où commence le problème et quoi vérifier. Le séparateur se glisse à la souris.</span></li>
@@ -737,7 +740,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="chemin">
   <div class="eyebrow">Lecture · 4</div>
   <h2>Chemin réseau</h2>
-  <p>La <strong>route</strong> en haut du test résume le chemin. Cliquez sur un de ses points, sauf « Ce poste », pour ouvrir le <strong>chemin réseau</strong> complet à droite ; <span class="ui">Récapitulatif</span> vous ramène à la synthèse. Le chemin montre chaque équipement (« saut ») traversé pour atteindre la destination : votre box, les routeurs de l'opérateur, puis ceux d'Internet. Il est relevé en continu, un tour par seconde, et redécouvert toutes les 30 s, à chaque changement de réseau et sur <span class="ui">Relancer</span>.</p>
+  <p>La <strong>route</strong> en haut du test résume le chemin. Cliquez sur un de ses points, sauf « Ce poste », ou sur <span class="ui">Chemin réseau</span> dans le panneau de droite, pour ouvrir le <strong>chemin réseau</strong> complet ; <span class="ui">Récapitulatif</span> vous ramène à la synthèse. Le chemin montre chaque équipement (« saut ») traversé pour atteindre la destination : votre box, les routeurs de l'opérateur, puis ceux d'Internet. Il est relevé en continu, un tour par seconde, et redécouvert toutes les 30 s, à chaque changement de réseau et sur <span class="ui">Relancer</span>.</p>
   <p>Chaque ligne donne le numéro du saut, son adresse, son rôle (Passerelle, Réseau privé, Destination), son nom et le fabricant de la box, une <strong>mini-grille</strong> alignée dans le temps (colonne de droite = maintenant), la latence moyenne et la perte de la dernière minute (orange à partir de 5 %).</p>
   <h3>Trois lectures à connaître</h3>
   <div class="readings" id="paths"></div>
@@ -752,12 +755,14 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="poste">
   <div class="eyebrow">Lecture · 5</div>
   <h2>Poste : quand la cause est sur la machine</h2>
-  <p>Pendant chaque test, PacketWatch relit chaque seconde l'état de la carte réseau utilisée : lien, vitesse, adresses, passerelle, DNS, bail DHCP, VPN, compteurs d'erreurs et, pour une carte Wi-Fi, le point d'accès et le signal. Chaque changement devient un <strong>événement du poste</strong>, marqué en <span class="k-host">bleu</span> dans la grille et listé à droite, dans « Ce qui s'est passé ». Cliquez sur <strong>Ce poste</strong>, au début de la route, pour l'état complet de la carte.</p>
+  <p>Pendant chaque test, PacketWatch relit chaque seconde l'état de la carte réseau utilisée : lien, vitesse, adresses, passerelle, DNS, bail DHCP, VPN, compteurs d'erreurs et, pour une carte Wi-Fi, le point d'accès et le signal. Chaque changement devient un <strong>événement du poste</strong>, marqué en <span class="k-host">bleu</span> dans la grille et listé à droite, dans « Ce qui s'est passé ». Cliquez sur <strong>Ce poste</strong>, au début de la route ou dans le panneau de droite, pour l'état complet de la carte et ses compteurs d'erreurs.</p>
   <div class="two">
     <figure style="margin-top:6px">
-      <div class="win"><div class="win-title"><span class="btn">‹ Récapitulatif</span></div>
+      <div class="win"><div class="win-title"><div class="seg" style="margin:0;font-family:var(--f-body)"><span>Récapitulatif</span><span class="on">Ce poste</span><span>Chemin réseau</span></div></div>
       <div class="host" style="padding:10px 12px">
         <div class="cause"><b>Cause probable : lien réseau</b><span>2 séries de pertes, toutes précédées d'un événement du poste (5 s)</span></div>
+        <h5>Compteurs de la carte <span style="text-transform:none;letter-spacing:0;font-family:var(--f-body)">· depuis le début du test</span></h5>
+        <dl class="kv"><dt>Reçus en erreur</dt><dd style="color:var(--bad)">+12</dd><dt>Reçus rejetés</dt><dd>0</dd><dt>Envoyés en erreur</dt><dd>0</dd></dl>
         <h5>État actuel · Ethernet</h5>
         <dl class="kv">
           <dt>Carte</dt><dd>Ethernet · Ethernet</dd>
@@ -768,8 +773,6 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
           <dt>DHCP</dt><dd>serveur 192.168.1.254</dd>
           <dt>VPN</dt><dd>non</dd>
         </dl>
-        <h5>Compteurs de la carte <span style="text-transform:none;letter-spacing:0;font-family:var(--f-body)">· depuis le début du test</span></h5>
-        <dl class="kv"><dt>Reçus en erreur</dt><dd style="color:var(--bad)">+12</dd><dt>Reçus rejetés</dt><dd>0</dd><dt>Envoyés en erreur</dt><dd>0</dd></dl>
         <h5>Événements</h5>
         <div class="ev"><span class="h">14:05:12</span><span class="l">Lien coupé (8 s)</span><span class="i">38 pertes dans les 5 s</span></div>
         <div class="ev"><span class="h">14:05:20</span><span class="l">Lien rétabli après 8 s · 1 Gb/s</span><span class="i ok">aucune perte dans les 5 s</span></div>
