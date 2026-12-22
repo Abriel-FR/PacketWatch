@@ -452,6 +452,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         Info = InfoTooltip = null;
 
         var shared = _services.Shared;
+        shared.NoteInterval(SelectedInterval.Milliseconds);
         IMonitoringSession session;
         try
         {

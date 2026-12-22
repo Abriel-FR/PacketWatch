@@ -479,7 +479,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         ArgumentNullException.ThrowIfNull(options);
 
         _draftDestination = options.Destination?.Trim() ?? "";
-        if (ProbeOptions.AllowedIntervalsMs.Contains(options.IntervalMs)) Shared.IntervalMs = options.IntervalMs;
+        if (options.IntervalSpecified) Shared.IntervalMs = options.IntervalMs;
         Shared.TimeoutMs = options.TimeoutMs;
         Shared.Family = options.Family;
         Shared.PathEnabled = !options.NoPath;

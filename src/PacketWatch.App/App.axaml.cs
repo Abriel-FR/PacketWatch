@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using PacketWatch.App.Diagnostics;
+using PacketWatch.App.Settings;
 using PacketWatch.App.ViewModels;
 using PacketWatch.App.Views;
 using PacketWatch.Core.Export;
@@ -41,10 +42,15 @@ public sealed class App : Application
                 openUri: OpenUri,
                 multiFactory: MonitoringSessionFactoryDefaults.CreateMulti(new PingSenderPolicy(options.PingDotNet)),   // lot 30
                 pickFolder: () => window is null ? Task.FromResult<string?>(null) : PickFolderAsync(window));          // lot 32
+            var store = new SettingsStore();
+            var settings = store.Load();
+            vm.Shared.Restore(settings);   // la ligne de commande passe après : elle a priorité
             vm.ApplyCommandLine(options);
             _viewModel = vm;
 
             window = new MainWindow { DataContext = vm };
+            window.ApplySettings(settings);
+            window.Closing += (_, _) => store.Save(vm.Shared.Snapshot(window.CaptureSettings()));
 
             // Lot 18 / 26 : bilan périodique au journal (une ligne par onglet actif) ; dernier bilan avant l'arrêt des sondes.
             var monitor = new RunMonitor(vm);

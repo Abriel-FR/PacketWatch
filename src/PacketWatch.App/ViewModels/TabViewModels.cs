@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using PacketWatch.App.Controls;
+using PacketWatch.App.Settings;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -71,13 +72,48 @@ public sealed class NearbyTabViewModel : TabViewModel
 
 /// <summary>
 /// Réglages communs à tous les onglets de test (lot 26) : options de la ligne de commande (§6.4) appliquées à chaque onglet,
-/// format de la fenêtre d'export, état « masqué » et largeur du panneau « Chemin réseau ». Mémorisés pendant le lancement
-/// seulement (aucun fichier de réglages).
+/// format de la fenêtre d'export, état « masqué » et largeur du panneau « Chemin réseau ». Sprint 2 : les choix de
+/// l'utilisateur sont repris au lancement suivant (<see cref="Restore"/>, <see cref="Snapshot"/>) ; les options de la ligne de
+/// commande ne valent que pour le lancement.
 /// </summary>
 public sealed partial class TestTabShared : ObservableObject
 {
-    /// <summary>Intervalle proposé à l'ouverture d'un onglet (<c>--interval</c>, sinon 200 ms).</summary>
+    private int _chosenIntervalMs = ProbeOptions.DefaultIntervalMs;   // sans --interval : seule valeur enregistrée
+
+    /// <summary>Intervalle proposé à l'ouverture d'un onglet (<c>--interval</c>, sinon dernier choix, 200 ms au départ).</summary>
     public int IntervalMs { get; internal set; } = ProbeOptions.DefaultIntervalMs;
+
+    /// <summary>Intervalle d'un test démarré : un autre choix que la valeur proposée devient la nouvelle proposition.</summary>
+    internal void NoteInterval(int intervalMs)
+    {
+        if (intervalMs == IntervalMs) return;
+        IntervalMs = _chosenIntervalMs = intervalMs;
+    }
+
+    /// <summary>Applique les réglages enregistrés (avant la ligne de commande).</summary>
+    internal void Restore(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        IntervalMs = _chosenIntervalMs = settings.IntervalMs;
+        ExportFormat = settings.ExportFormat;
+        PathPanelWidth = settings.PanelWidth;
+        PathVisibility.IsHidden = settings.PanelHidden;
+        PanelSegment = settings.PanelSegment;
+    }
+
+    /// <summary>Réglages à enregistrer ; ce qui ne dépend pas des onglets (fenêtre) est repris de <paramref name="settings"/>.</summary>
+    internal AppSettings Snapshot(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return settings with
+        {
+            IntervalMs = _chosenIntervalMs,
+            ExportFormat = ExportFormat,
+            PanelWidth = PathPanelWidth,
+            PanelHidden = PathVisibility.IsHidden,
+            PanelSegment = PanelSegment,
+        };
+    }
 
     /// <summary><c>--timeout</c>.</summary>
     public int TimeoutMs { get; internal set; } = ProbeOptions.DefaultTimeoutMs;
