@@ -65,10 +65,8 @@ public static class Ui
     public static string Compared => Lang.T("Comparé", "Compared");
     public static string LatencyOfBothTests => Lang.T("Latence des deux tests", "Latency of both tests");
     public static string LatencyOfBothTestsHint => Lang.T("En ms, depuis le début de chaque test. En dessous, les pertes en rouge. Glissez la souris sur les courbes pour zoomer sur une période : tous les chiffres la suivent. Double-clic : toute la durée.", "In ms, from the start of each test. Below, losses in red. Drag the mouse over the curves to zoom in on a period: all the figures follow it. Double-click: whole duration.");
-    public static string PeriodFrom => Lang.T("Période, de", "Period, from");
+    public static string ComparedPeriodFrom => Lang.T("Période, de", "Period, from");
     public static string PeriodTo => Lang.T("à", "to");
-    public static string PeriodStart => Lang.T("Début de la période", "Start of the period");
-    public static string PeriodEnd => Lang.T("Fin de la période", "End of the period");
     public static string PeriodTip => Lang.T("Temps depuis le début de chaque test : 3:20 pour 3 min 20 s, 1:03:20 pour 1 h 03 min 20 s", "Time since the start of each test: 3:20 for 3 min 20 s, 1:03:20 for 1 h 03 min 20 s");
     public static string ShowPeriod => Lang.T("Afficher", "Show");
     public static string WholeDuration => Lang.T("Toute la durée", "Whole duration");

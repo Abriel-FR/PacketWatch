@@ -164,7 +164,7 @@
                   <StackPanel x:Name="PeriodBar" x:DataType="vm:ComparisonTabViewModel" Spacing="4" Margin="0,8,0,0"
                               DataContext="{Binding $parent[v:ComparisonView].((vm:ComparisonTabViewModel)DataContext)}">
                     <WrapPanel>
-                      <TextBlock Text="{x:Static l:Ui.PeriodFrom}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBlock Text="{x:Static l:Ui.ComparedPeriodFrom}" VerticalAlignment="Center" Margin="0,0,8,0" />
                       <TextBox x:Name="PeriodStartBox" Width="92" Text="{Binding PeriodStart}" FontFamily="{StaticResource MonoFont}"
                                AutomationProperties.Name="{x:Static l:Ui.PeriodStart}" ToolTip.Tip="{x:Static l:Ui.PeriodTip}">
                         <TextBox.KeyBindings>
