@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
+using PacketWatch.Core.Saving;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.ViewModels;
@@ -192,13 +193,13 @@ public sealed partial class MainWindowViewModel
 
             // 2. « Réseaux à proximité » : un seul relevé, partagé par tous les fichiers de test (Excel)
             NearbySnapshot? nearby = null;
-            var firstTest = jobs.FirstOrDefault();
+            var firstTest = jobs.FirstOrDefault(j => !j.IsReopened);
             if (format == ExportFileFormat.Excel && firstTest is not null)
             {
                 ExportAllProgressText = Lang.T("Relevé des réseaux à proximité…", "Reading nearby networks…");
                 var capture = await _services.NearbyCapture.CaptureAsync(firstTest.Source, token);
                 nearby = capture.Snapshot;
-                Log($"PacketWatch : tout exporter · relevé « Réseaux à proximité » partagé par {jobs.Count} "
+                Log($"PacketWatch : tout exporter · relevé « Réseaux à proximité » partagé par {jobs.Count(j => !j.IsReopened)} "
                     + $"fichier(s) de test ({capture.Describe()})");
             }
 
@@ -369,6 +370,9 @@ public sealed partial class MainWindowViewModel
         }
 
         public string Title => _tab.Title;
+
+        /// <summary>Test relu d'un fichier : le relevé « Réseaux à proximité » d'aujourd'hui ne le concerne pas.</summary>
+        public bool IsReopened => _session is SavedSession;
         public ExportSource Source { get; }
         public bool HasData { get; }
         public long EstimatedRows { get; }
@@ -379,7 +383,7 @@ public sealed partial class MainWindowViewModel
 
         public Task<ExportResult> ExportAsync(string path, NearbySnapshot? nearby, IProgress<ExportProgress> progress, CancellationToken ct) =>
             _options.FileFormat == ExportFileFormat.Excel
-                ? _services.Report.ExportAsync(Source with { Nearby = nearby }, _options, path, progress, ct)
+                ? _services.Report.ExportAsync(Source with { Nearby = IsReopened ? null : nearby }, _options, path, progress, ct)
                 : _services.Exporter.ExportAsync(Source, _options, path, null, progress, ct);
 
         public void MarkExported(ExportResult result) => _tab.MarkExported(_session, result);

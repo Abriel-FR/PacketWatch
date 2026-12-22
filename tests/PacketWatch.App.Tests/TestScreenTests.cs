@@ -9,6 +9,7 @@ using PacketWatch.App.Controls;
 using PacketWatch.App.ViewModels;
 using PacketWatch.App.Views;
 using PacketWatch.Core.Localization;
+using PacketWatch.Core.Saving;
 
 namespace PacketWatch.UiTests;
 
@@ -122,6 +123,9 @@ public sealed class TestScreenTests
         var port = InWindow(window.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "ServicePortBox"), window);
         Assert.InRange(port.Left - test.Right, 0, 20);   // « Tester » juste avant le port
 
+        var export = InWindow(window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ExportButton"), window);
+        Assert.True(export.Right <= width, "barre de contrôle hors de la fenêtre");
+
         var texts = VisibleTexts(window);
         Assert.Contains(tab.Recap.Headline, texts);
         Assert.Contains(tab.DiagnosisText, texts);
@@ -176,6 +180,39 @@ public sealed class TestScreenTests
         Assert.Empty(grid.Points);
         Assert.Equal(symbols, grid.Layout.RowSymbols);
         Assert.Equal(height, grid.ContentHeight);
+    });
+
+    [Fact]
+    public Task Saved_test_opens_with_the_same_screen() => Show(1380, 700, UiLanguage.French, (window, tab) =>
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"pw-{Guid.NewGuid():N}.pwtest");
+        try
+        {
+            Assert.True(TestFile.Write(tab.DisplayedSession!, path).Success);
+            var vm = (MainWindowViewModel)window.DataContext!;
+            var opened = vm.OpenTestTab("", null)!;
+            opened.Reopen(TestFile.Read(path).Session!);
+            Render(window);
+
+            var points = RoutePoints(window);
+            Assert.Equal(tab.Route.Points.Count, points.Length);
+            AssertAligned(points, window);
+            AssertBranch(points, opened, window);
+            var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
+            AssertFilled(grid);
+            Assert.Equal(300, opened.DisplayedSession!.Results.Count);
+            var texts = VisibleTexts(window);
+            Assert.Contains(opened.Recap.Headline, texts);
+            Assert.Contains(opened.ProgressText, texts);
+
+            opened.ViewPointsCommand.Execute(null);
+            Render(window);
+            Assert.Equal(3, grid.Points.Count);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
     });
 
     [Fact]

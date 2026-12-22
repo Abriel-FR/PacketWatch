@@ -89,7 +89,7 @@ public sealed class RunMonitor : IDisposable
         var current = new Dictionary<IMonitoringSession, string>(ReferenceEqualityComparer.Instance);
         foreach (var tab in _vm.TestTabs)
         {
-            if (tab.DisplayedSession is { } s) current[s] = tab.Title;
+            if (tab.DisplayedSession is { } s && !tab.IsReopened) current[s] = tab.Title;
         }
 
         foreach (var old in _watched.Keys.Where(s => !current.ContainsKey(s)).ToArray())

@@ -117,6 +117,7 @@ The [user guide](docs/user-guide.html) explains the method step by step: look ar
 ### And also
 
 - **Nearby networks**: targets to test in one click (router, DNS, neighboring devices).
+- **Saved tests**: keep a test in a file and open it again later, with its grid, path and events.
 - **Excel or CSV export**, even during a test: summary, colored grid, path, events and raw data.
 - **Long tests**: the tool can run for hours to catch an intermittent outage.
 
@@ -205,7 +206,7 @@ The signing rules, the roles and the privacy policy are described in [CODE_SIGNI
 
 ## Personal data
 
-Exports, the log (`%TEMP%\PacketWatch`) and the captures made by the programs in `tools` may contain IP and MAC addresses, Wi-Fi network names and the computer name. Read them before attaching them to a public issue.
+Saved tests (`.pwtest`), exports, the log (`%TEMP%\PacketWatch`) and the captures made by the programs in `tools` may contain IP and MAC addresses, Wi-Fi network names and the computer name. Read them before attaching them to a public issue.
 
 Display settings (language, interval, export format, window and panel size) are kept in `%APPDATA%\PacketWatch\settings.json`, or `~/.config/PacketWatch` on Linux. This file contains no address and no network name. Delete it to go back to the initial values.
 

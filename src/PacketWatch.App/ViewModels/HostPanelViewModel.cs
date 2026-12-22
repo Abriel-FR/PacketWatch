@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using PacketWatch.Core.Host;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Routing;
+using PacketWatch.Core.Saving;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.ViewModels;
@@ -129,6 +130,13 @@ public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
         _tracker.Reset(session?.Results);
         _baseline = null;
         _baselineCard = null;
+        if (session is SavedSession && _host is IHostInitialSnapshot { Initial: { } initial })
+        {
+            // Test rouvert : ses compteurs ne bougent plus, l'écart se calcule depuis l'état au début du test.
+            _baseline = initial.Counters;
+            _baselineCard = initial.InterfaceId;
+        }
+
         _lastCount = -1;
         _lastEventsSignature = 0;
         Correlation = null;
@@ -291,15 +299,16 @@ public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
 
     private void ApplyState(HostSnapshot? s)
     {
+        var title = _session is SavedSession ? Lang.T("État à l'enregistrement", "Status when saved") : Lang.T("État actuel", "Current status");
         var rows = new List<HostStateRow>(8);
         if (s is null)
         {
-            StateTitle = Lang.T("État actuel", "Current status");
+            StateTitle = title;
             rows.Add(new HostStateRow(Lang.T("Carte", "Card"), Lang.T("absente ou illisible", "missing or unreadable"), null, true));
         }
         else
         {
-            StateTitle = Lang.T("État actuel · ", "Current status · ") + (s.InterfaceName ?? Lang.T("carte absente", "card missing"));
+            StateTitle = title + " · " + (s.InterfaceName ?? Lang.T("carte absente", "card missing"));
             rows.Add(new HostStateRow(Lang.T("Carte", "Card"), s.InterfaceName is null ? Lang.T("absente", "missing") : $"{s.InterfaceName} · {KindName(s.Kind)}", null, s.InterfaceName is null));
             var speed = HostText.Speed(s.SpeedBitsPerSecond);
             rows.Add(s.IsUp
