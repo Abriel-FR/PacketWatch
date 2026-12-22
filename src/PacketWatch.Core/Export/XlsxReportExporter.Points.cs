@@ -3,6 +3,7 @@ using PacketWatch.Core.Export.Xlsx;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
+using PacketWatch.Core.Statistics;
 
 namespace PacketWatch.Core.Export;
 

@@ -32,7 +32,7 @@ PacketWatch pings a destination several times per second and draws each reply as
 | --- | --- |
 | Is my connection stable? | the signal grid and the indicator |
 | Where do these occasional outages come from? | a long test, which timestamps every outage |
-| Where do the losses begin? | the route and the summary of a test, or the multi-target diagnostic |
+| Where do the losses begin? | the “All points” view and the summary of a test |
 | A website or a server does not reply: what is blocking? | the “Service” line of a test |
 | Is it my computer? | network card monitoring |
 | Which card or which Wi-Fi is better? | two tabs, two cards, the same destination |
@@ -63,9 +63,9 @@ At the top, the **route** shows every device up to the destination. On the right
 
 ### Locating the losses
 
-The **multi-target diagnostic** pings the gateway, the provider, an Internet reference and the destination at the same moment. From this it works out the zone where the losses begin.
+With each ping to the destination, PacketWatch also pings, at the same moment, the router, the provider and an Internet reference (`1.1.1.1`, except for a destination on the local network). The **“All points”** view shows them one below the other: the first red row tells where the outage starts.
 
-<img src="docs/images/en/multi-target.png" alt="Multi-target diagnostic: the losses begin at the provider access" width="100%">
+<img src="docs/images/en/all-points.png" alt="“All points” view: the router replies, the provider and everything after it lose at the same time" width="100%">
 
 The **network path** follows every device along the way, and tells a real loss from a router that simply limits its replies.
 

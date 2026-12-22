@@ -229,30 +229,19 @@ td.nw{white-space:nowrap}
 .note-box.warn{border-left-color:var(--bad);background:var(--warn-bg)}
 .note-box b:first-child{font:600 11.5px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:3px;color:var(--muted)}
 
-/* multi-cibles */
-.verdict{border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:6px;padding:9px 12px;margin:10px 12px}
-.verdict.ok{border-color:var(--ok-line);background:var(--ok-bg)}
-.verdict.pend{border-color:var(--line);background:var(--panel-2)}
-.verdict .vt{font-weight:700;font-size:13.5px}
-.verdict .vd{color:var(--muted);font-size:12px}
-.chain{display:flex;align-items:center;flex-wrap:wrap;gap:0;padding:4px 12px 10px;font-size:11.5px}
-.node{border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--panel-2);text-align:center;min-width:72px}
-.node small{display:block;font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
-.node.warn{border-color:var(--bad)} .node.warn small{color:var(--bad)}
-.node.cause{border:2px solid var(--bad)}
-.link{width:22px;height:2px;flex:none}
-.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 4px}
-.cp{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11.5px;background:var(--panel-2);white-space:nowrap}
-.cp small{font-family:var(--f-mono);color:var(--muted)}
-.cp .rm{color:var(--dim)}
-.cp.add{border-style:dashed;color:var(--muted)}
+/* tous les points */
+.views{display:inline-flex;background:var(--panel-2);border-radius:6px;padding:2px;margin:0 0 8px;font-size:11.5px}
+.views span{padding:3px 11px;border-radius:4px;color:var(--muted)} .views .on{background:var(--line);color:var(--fg);font-weight:600}
+.pts .t{width:10ch} .pts .n{width:12ch;flex:none;color:var(--muted);font-family:var(--f-body);font-size:12px} .pts .n.d{color:var(--fg)}
+.pts .r.first{margin-top:7px}
+.route.net{position:relative;padding-top:24px}
+.branch{position:absolute;top:0;display:flex;align-items:center;font-size:11px;color:var(--muted);white-space:nowrap}
+.branch svg{position:absolute;left:0;top:9px;width:26px;height:26px;overflow:visible} .branch u{position:absolute;left:24px;right:0;top:9px;height:3px;background:var(--good)}
+.branch .pt{position:absolute;left:100%;top:0;padding:0 0 0 27px;margin-left:-11px;display:flex;gap:7px;line-height:21px} .branch .pt::before{display:none}
+.branch .pt b,.branch .pt span{display:inline;overflow:visible}
 .mt{font-size:11.5px;margin:6px 0 0}
 .mt th{font-size:10px;padding:5px 8px}
 .mt td{padding:4px 8px;font-family:var(--f-mono);font-size:11.5px;white-space:nowrap}
-.mt td.o{color:var(--bad)}
-.lanes{padding:8px 12px 12px}
-.lanes .blk{color:var(--dim);font:500 11px var(--f-mono);margin:6px 0 2px}
-.lanes .sg .t{width:16ch;color:var(--muted);font-family:var(--f-body);font-size:11.5px}
 
 /* poste */
 .host{font-size:11.5px}
@@ -368,7 +357,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><a href="#voyant">Voyant et statistiques</a></li>
     <li><a href="#chemin">Chemin réseau</a></li>
     <li><a href="#poste">Poste</a></li>
-    <li><a href="#multi">Diagnostic multi-cibles</a></li>
+    <li><a href="#points">Tous les points</a></li>
   </ol>
   <div class="lab">Outils</div>
   <ol>
@@ -389,7 +378,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="eyebrow">Présentation</div>
   <h2>L'essentiel</h2>
   <p class="lead">PacketWatch envoie un petit « ping » à une destination plusieurs fois par seconde et dessine chaque réponse sous forme d'un symbole coloré. En quelques secondes, vous voyez si la connexion est saine, si elle perd des paquets, et à quel moment.</p>
-  <p>Autour de cette grille, l'outil vous aide à trouver <strong>où</strong> et <strong>pourquoi</strong> : il suit chaque équipement traversé (chemin réseau), surveille la carte réseau de votre poste (câble, Wi-Fi, veille, adresse), et peut interroger plusieurs points du chemin au même instant pour localiser l'endroit où les pertes commencent (multi-cibles).</p>
+  <p>Autour de cette grille, l'outil vous aide à trouver <strong>où</strong> et <strong>pourquoi</strong> : il suit chaque équipement traversé (chemin réseau), surveille la carte réseau de votre poste (câble, Wi-Fi, veille, adresse), et interroge au même instant la box, l'opérateur, Internet et la destination pour localiser l'endroit où les pertes commencent (vue « Tous les points »).</p>
   <div class="two">
     <div class="note-box tip"><b>Ce qu'il fait</b>Il mesure, horodate et explique. Plusieurs tests peuvent tourner en parallèle, chacun dans son onglet. Tout s'exporte en Excel ou en CSV pour un ticket.</div>
     <div class="note-box"><b>Ce qu'il ne fait pas</b>Il ne modifie rien sur le poste ni sur le réseau, ne change jamais de Wi-Fi, ne demande pas d'Internet pour fonctionner et ne se ferme jamais tout seul.</div>
@@ -398,6 +387,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <ul>
     <li><strong>Tester un service</strong> : un site ou un serveur ne répond pas ? La ligne <em>Service</em> du test vérifie DNS, ping, port puis HTTPS dans l'ordre, et désigne l'étape qui bloque avec une piste. Voir <a href="#service">Tester un service</a>.</li>
     <li><strong>Nouvel écran de test</strong> : la <a href="#fenetre">route</a> complète en haut, « Ce qui s'est passé » et une synthèse à côté de la grille.</li>
+    <li><strong>Tous les points</strong> : box, opérateur, Internet et destination interrogés au même instant, dans la même grille. Cette vue remplace l'onglet « Diagnostic multi-cibles ». Voir <a href="#points">Tous les points</a>.</li>
     <li><strong>Langue</strong> : deux drapeaux et un interrupteur, en haut à droite.</li>
   </ul>
   <h3>Nouveautés de la version 1.1</h3>
@@ -412,7 +402,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><strong>Plusieurs tests en parallèle</strong>, chacun dans son onglet (jusqu'à 6), sans effacer les précédents.</li>
     <li><strong>Choix de la carte réseau</strong> (liste <span class="ui">Interface</span>) : comparer l'Ethernet et le Wi-Fi, ou deux clés Wi-Fi, vers la même destination.</li>
     <li><strong>Segment Poste</strong> : les événements de votre carte réseau (lien coupé, veille, DHCP, Wi-Fi…) en <span class="k-host">bleu</span> dans la grille, et une <strong>cause probable</strong> quand ils expliquent les pertes.</li>
-    <li><strong>Diagnostic multi-cibles</strong> : passerelle, opérateur, Internet et destination interrogés au même instant, avec un verdict « Pertes à partir de… ».</li>
+    <li><strong>Diagnostic multi-cibles</strong> : passerelle, opérateur, Internet et destination interrogés au même instant, avec un verdict « Pertes à partir de… » (remplacé en 1.2 par la vue « Tous les points »).</li>
     <li><strong>Gigue</strong> dans les statistiques, onglet <strong>Poste</strong> dans le rapport Excel, et <span class="ui">Tout exporter…</span> pour enregistrer tous les onglets d'un coup.</li>
   </ul>
 </section>
@@ -423,7 +413,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h2>Démarrage rapide</h2>
   <ol>
     <li>Double-cliquez sur <code>PacketWatch.exe</code>. L'application s'ouvre en anglais : cliquez sur l'<strong>interrupteur entre les deux drapeaux</strong>, en haut à droite, pour la passer en français, comme dans ce guide. L'onglet <strong>Réseaux à proximité</strong> s'ouvre et liste ce que vous pouvez tester.</li>
-    <li>Cliquez sur <span class="ui">Tester</span> à côté d'une cible (votre box, par exemple), <em>ou</em> sur <span class="ui">+</span> → <strong>Nouveau test</strong> et tapez une destination : <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>…</li>
+    <li>Cliquez sur <span class="ui">Tester</span> à côté d'une cible (votre box, par exemple), <em>ou</em> sur <span class="ui">+</span> et tapez une destination : <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>…</li>
     <li>Appuyez sur <kbd>Entrée</kbd> ou <span class="ui">▶ Démarrer</span>. La grille se remplit, cinq symboles par seconde.</li>
     <li>Regardez le <strong>voyant</strong> en haut à gauche : <span class="k-good">vert</span>, tout va bien ; <span class="k-medium">jaune</span>, <span class="k-lost">rouge</span> ou gris, il se passe quelque chose. La grille vous dit quand, la synthèse à droite vous dit où.</li>
     <li>Quand vous avez ce qu'il vous faut : <span class="ui">⏹ Arrêter</span> puis <span class="ui">Exporter les données</span> pour joindre un rapport Excel à votre ticket.</li>
@@ -435,10 +425,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td>votre Wi-Fi ou votre câble fonctionne bien</td><td>votre box ou routeur (souvent <code>192.168.1.1</code> ou <code>192.168.1.254</code>)</td><td>LAN</td></tr>
       <tr><td>l'accès à Internet est stable</td><td><code>8.8.8.8</code> ou <code>1.1.1.1</code></td><td>Internet</td></tr>
       <tr><td>un serveur, un NAS ou une imprimante répond</td><td>son adresse IP ou son nom</td><td>selon l'adresse</td></tr>
-      <tr><td>où, entre vous et un serveur, les pertes commencent</td><td>le serveur, en <strong>diagnostic multi-cibles</strong></td><td>par cible</td></tr>
+      <tr><td>où, entre vous et un serveur, les pertes commencent</td><td>le serveur, avec la vue <strong>Tous les points</strong></td><td>par point</td></tr>
     </tbody>
   </table></div>
-  <div class="note-box tip"><b>Règle d'or</b>Testez d'abord la box. Si la box répond mal, le problème est chez vous (Wi-Fi, câble, carte). Si la box répond bien mais pas <code>8.8.8.8</code>, regardez du côté de l'accès Internet. Le multi-cibles fait les deux à la fois.</div>
+  <div class="note-box tip"><b>Règle d'or</b>Testez d'abord la box. Si la box répond mal, le problème est chez vous (Wi-Fi, câble, carte). Si la box répond bien mais pas <code>8.8.8.8</code>, regardez du côté de l'accès Internet. La vue <a href="#points">Tous les points</a> fait les deux à la fois.</div>
 </section>
 
 <!-- ================================================================ -->
@@ -449,7 +439,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="uses">
     <a class="use" href="#u-stable"><span class="glyph"><span class="k-good">||||||||</span><span class="k-lost">|</span><span class="k-good">|||</span></span><span class="q">Ma connexion est-elle stable ?</span><span class="a">Un test simple vers la box puis vers Internet.</span><span class="go">→ test simple</span></a>
     <a class="use" href="#u-intermittent"><span class="glyph"><span class="k-good">|||||</span><span class="k-lost">||||</span><span class="k-good">|||</span></span><span class="q">J'ai des coupures de temps en temps</span><span class="a">Un test long qui attrape la coupure et la date.</span><span class="go">→ test longue durée</span></a>
-    <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Où les pertes commencent-elles ?</span><span class="a">Chez vous, chez l'opérateur, ou plus loin.</span><span class="go">→ multi-cibles</span></a>
+    <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Où les pertes commencent-elles ?</span><span class="a">Chez vous, chez l'opérateur, ou plus loin.</span><span class="go">→ tous les points</span></a>
     <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Est-ce mon poste ?</span><span class="a">Câble, carte, veille, DHCP ou Wi-Fi qui décroche.</span><span class="go">→ détail « Ce poste »</span></a>
     <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-good">||</span><span class="k-medium">|</span><span class="k-good">|</span><span class="k-medium">|</span></span><span class="q">Quelle carte ou quel Wi-Fi est le meilleur ?</span><span class="a">Deux onglets, deux cartes, même destination.</span><span class="go">→ onglets + Interface</span></a>
     <a class="use" href="#service"><span class="glyph"><span class="k-good">DNS ✓</span> <span class="k-lost">Port ✗</span></span><span class="q">Un site ou un serveur ne répond pas</span><span class="a">Nom, machine, port ou site : quelle étape bloque ?</span><span class="go">→ tester un service</span></a>
@@ -467,7 +457,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <div><h4>Lire</h4><ul>
         <li>Box saine et Internet sain : le réseau n'est pas en cause.</li>
         <li>Box en défaut : le problème est local (Wi-Fi, câble, carte, box).</li>
-        <li>Box saine, Internet en défaut : accès opérateur ou au-delà. Passez au <a href="#u-where">multi-cibles</a>.</li>
+        <li>Box saine, Internet en défaut : accès opérateur ou au-delà. Passez à la vue <a href="#u-where">Tous les points</a>.</li>
       </ul></div>
     </div>
   </article>
@@ -489,17 +479,17 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   </article>
 
   <article class="scen" id="u-where">
-    <header><h3>Où les pertes commencent-elles ?</h3><span class="tag">diagnostic multi-cibles · 200 ms · verdict après ~20 s</span></header>
+    <header><h3>Où les pertes commencent-elles ?</h3><span class="tag">vue « Tous les points » · 200 ms</span></header>
     <div class="in">
       <div><h4>Faire</h4><ol>
-        <li><span class="ui">+</span> → <strong>Nouveau diagnostic multi-cibles</strong>, tapez la destination, <span class="ui">Démarrer</span>.</li>
-        <li>PacketWatch propose seul la passerelle, le premier routeur de l'opérateur, une référence Internet et la destination. Ajoutez un serveur intermédiaire avec <span class="ui">+ Ajouter</span> si besoin.</li>
-        <li>Attendez que le bandeau quitte « Analyse en cours… ».</li>
+        <li>Lancez un test vers la <strong>destination</strong> qui pose problème : un site, un serveur, <code>8.8.8.8</code>.</li>
+        <li>Au-dessus de la grille, cliquez sur <span class="ui">Tous les points</span>.</li>
+        <li>Laissez tourner jusqu'à la coupure. Tous les points sont interrogés dès le départ, même si vous regardez l'autre vue.</li>
       </ol></div>
       <div><h4>Lire</h4><ul>
-        <li>Le bandeau orange donne la zone : <strong>réseau local</strong>, <strong>accès opérateur</strong>, <strong>au-delà de l'opérateur</strong> ou <strong>côté destination</strong>.</li>
-        <li>La chaîne de maillons montre le premier maillon en cause, bordé d'orange.</li>
-        <li>Détails dans <a href="#multi">Diagnostic multi-cibles</a>.</li>
+        <li>Regardez une colonne rouge de haut en bas : <strong>la première ligne rouge</strong> dit où la coupure commence.</li>
+        <li>La <strong>synthèse</strong> le dit aussi en toutes lettres, avec quoi vérifier.</li>
+        <li>Détails dans <a href="#points">Tous les points</a>.</li>
       </ul></div>
     </div>
   </article>
@@ -564,7 +554,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="tab">📡 Réseaux à proximité</span>
         <span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · Ethernet <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--good)"></i>192.168.1.254 · Wi-Fi <span class="x">×</span></span>
-        <span class="tab"><i class="pd" style="background:var(--bad)"></i>≡ srv-prod-01 · Auto… <span class="x">×</span></span>
+        <span class="tab"><i class="pd" style="background:var(--bad)"></i>srv-prod-01 · Auto… <span class="x">×</span></span>
         <span class="tab plus">+</span>
         <span class="sp"></span>
         <span class="btn" style="margin-bottom:5px">Tout exporter…</span>
@@ -582,7 +572,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div><div class="lampbig"><i style="background:var(--medium)"></i>Instabilité légère</div>
           <p>1 perte sur 1 min · 2 réponses lentes.</p>
           <p>Test en cours, démarré le 26/10/2026 14:02:00</p></div>
-        <div><div class="route"><div class="pt key" style="--c:var(--good)"><i></i><b>Ce poste</b><span class="ip">192.168.1.50</span><span>Ethernet, 100 Mb/s</span></div><div class="pt key" style="--c:var(--good)"><i></i><b>Box</b><span class="ip">192.168.1.254</span><span>2,0 ms, perte 0 %</span></div><div class="pt key mute" style="--c:var(--good)"><i></i><b>Opérateur</b><span class="ip">203.0.113.1</span><span>6,0 ms, perte 0 %</span></div><div class="pt mute" style="--c:var(--muted)"><i></i><b>Équipement muet</b><span>ne répond pas au ping</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relais</b><span class="ip">198.51.100.68</span><span>9,0 ms, perte 0 %</span></div><div class="pt key last" style="--c:var(--medium)"><i></i><b>Destination</b><span class="ip">8.8.8.8</span><span>11 ms, perte 0,3 %</span></div></div><p>Cliquez sur un point pour voir le détail du chemin réseau complet.</p></div>
+        <div><div class="route net"><div class="branch" style="left:calc(100% * 2 / 6 + 11px);width:calc(100% / 6)"><svg viewBox="0 0 26 26"><path d="M0 25L24 1.5" stroke="var(--good)" stroke-width="3"/></svg><u></u><div class="pt key" style="--c:var(--good)"><i></i><b>Internet</b><span class="ip">1.1.1.1</span><span>9,0 ms, perte 0 %</span></div></div><div class="pt key" style="--c:var(--good)"><i></i><b>Ce poste</b><span class="ip">192.168.1.50</span><span>Ethernet, 100 Mb/s</span></div><div class="pt key" style="--c:var(--good)"><i></i><b>Box</b><span class="ip">192.168.1.254</span><span>2,0 ms, perte 0 %</span></div><div class="pt key mute" style="--c:var(--good)"><i></i><b>Opérateur</b><span class="ip">203.0.113.1</span><span>6,0 ms, perte 0 %</span></div><div class="pt mute" style="--c:var(--muted)"><i></i><b>Équipement muet</b><span>ne répond pas au ping</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relais</b><span class="ip">198.51.100.68</span><span>9,0 ms, perte 0 %</span></div><div class="pt key last" style="--c:var(--medium)"><i></i><b>Destination</b><span class="ip">8.8.8.8</span><span>11 ms, perte 0,3 %</span></div></div><p>Cliquez sur un point pour voir le détail du chemin réseau complet.</p></div>
       </div>
       <div class="svc" style="position:relative">
         <span class="callout">4</span>
@@ -591,14 +581,14 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <div class="body">
         <div class="gridp" style="position:relative">
           <span class="callout" style="top:12px;transform:none">5</span>
-          <div class="sg" id="appGrid"></div>
+          <div style="flex:1;min-width:0"><div class="views"><span class="on">Destination</span><span>Tous les points</span></div><div class="sg" id="appGrid"></div></div>
           <div class="overview" title="Vue d'ensemble"></div>
         </div>
         <div class="split" title="Séparateur"></div>
         <div class="side" style="position:relative">
           <span class="callout" style="right:6px;top:18px">6</span>
           <h6>Ce qui s'est passé</h6>
-          <div class="rc"><span class="h">14:06:46</span><div><b class="">1 perte</b><span>Trop brève pour être située sur la route.</span></div></div>
+          <div class="rc"><span class="h">14:06:46</span><div><b class="">1 perte</b><span>Destination seule, le reste de la route répond.</span></div></div>
           <div class="rc"><span class="h">14:05:52</span><div><b class="k-host">Vitesse changée</b><span>1 Gb/s → 100 Mb/s</span></div></div>
           <div class="rc"><span class="h">14:05:46</span><div><b class="">10 pertes d'affilée</b><span>Dès la box, premier équipement de la route.</span></div></div>
           <h6 class="syn">Synthèse</h6>
@@ -615,17 +605,17 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <figcaption><b>Fig. 1</b> · un onglet de test vers 8.8.8.8, carte Ethernet imposée, deux autres tests en parallèle</figcaption>
   </figure>
   <ol class="zones">
-    <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant ; l'icône ≡ marque un multi-cibles. <span class="ui">+</span> ouvre un test ou un multi-cibles, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
+    <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant. <span class="ui">+</span> ouvre un nouveau test, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
     <li><span class="num">2</span><span><strong>Barre de contrôle</strong> : destination, carte réseau, intervalle, Démarrer (ou Pause et Arrêter), export.</span></li>
-    <li><span class="num">3</span><span><strong>Voyant et route</strong> : l'état de la dernière minute, puis chaque point traversé, de ce poste à la destination, avec sa latence et sa perte. <strong>Cliquez sur un point</strong> pour ouvrir son détail : <a href="#poste">ce poste</a> ou le <a href="#chemin">chemin réseau</a>.</span></li>
+    <li><span class="num">3</span><span><strong>Voyant et route</strong> : l'état de la dernière minute, puis chaque point traversé, de ce poste à la destination, avec sa latence et sa perte. La branche du haut mène à un repère Internet. <strong>Cliquez sur un point</strong> pour ouvrir son détail : <a href="#poste">ce poste</a> ou le <a href="#chemin">chemin réseau</a>.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (facultatif) : un port à tester en plus du ping, avec l'étape qui bloque. Voir <a href="#service">Tester un service</a>.</span></li>
-    <li><span class="num">5</span><span><strong>Grille de signal</strong> et sa <strong>bande d'ensemble</strong> à droite : tout le test en miniature, pertes en rouge et événements du poste en bleu.</span></li>
+    <li><span class="num">5</span><span><strong>Grille de signal</strong>, en vue « Destination » ou <a href="#points">« Tous les points »</a>, et sa <strong>bande d'ensemble</strong> à droite : tout le test en miniature, pertes en rouge et événements du poste en bleu.</span></li>
     <li><span class="num">6</span><span><strong>Ce qui s'est passé</strong>, du plus récent au plus ancien, puis la <strong>synthèse</strong> : où commence le problème et quoi vérifier. Le séparateur se glisse à la souris.</span></li>
     <li><span class="num">7</span><span><strong>Légende</strong> (seuils du profil LAN ou Internet) et <strong>statistiques</strong> depuis le début du test.</span></li>
   </ol>
   <h3>Lire la synthèse</h3>
-  <p>PacketWatch compare chaque coupure avec les relevés de la route faits au même moment, puis désigne le premier point touché : ce poste, la box, un équipement plus loin, ou la destination seule. Les textes suivent des règles fixes, sans Internet ni envoi de données.</p>
-  <p>La route est relevée une fois par seconde. Une perte isolée est donc souvent « trop brève pour être située » : laissez tourner le test, une coupure de quelques secondes suffit pour conclure. Sur une route longue, les équipements intermédiaires sont regroupés (« 8 équipements ») : survolez le groupe ou cliquez dessus pour les voir tous.</p>
+  <p>PacketWatch compare chaque coupure avec les relevés de la route et les <a href="#points">autres points</a> interrogés au même moment, puis désigne le premier point touché : ce poste, la box, un équipement plus loin, ou la destination seule. Les textes suivent des règles fixes, sans Internet ni envoi de données.</p>
+  <p>La route complète est relevée une fois par seconde : une coupure de quelques secondes suffit pour conclure. Une perte plus brève est située grâce aux points interrogés au même instant ; si aucun ne répond au ping, elle reste « trop brève pour être située ». Sur une route longue, les équipements intermédiaires sont regroupés (« 8 équipements ») : survolez le groupe ou cliquez dessus pour les voir tous.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -767,7 +757,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <li>Une série est <strong>liée</strong> au poste si un événement survient entre 5 s avant et 3 s après son début (le relevé a jusqu'à une seconde de retard sur le ping).</li>
         <li>Dès que <strong>2 séries ou plus</strong> sont liées à <strong>50 % ou plus</strong>, l'encart affiche la catégorie la plus fréquente. Un lien coupé l'emporte toujours sur la perte d'adresse qu'il entraîne.</li>
       </ol>
-      <p>Pas d'encart ? Les pertes ne coïncident pas avec un événement du poste : regardez le <a href="#chemin">chemin</a> ou lancez un <a href="#multi">multi-cibles</a>.</p>
+      <p>Pas d'encart ? Les pertes ne coïncident pas avec un événement du poste : regardez le <a href="#chemin">chemin</a> ou passez à la vue <a href="#points">Tous les points</a>.</p>
       <div class="note-box tip"><b>Lecture rapide</b>Ligne bleue <em>puis</em> pertes : le poste est en cause. Pertes <em>sans</em> ligne bleue : le problème est ailleurs sur le réseau.</div>
     </div>
   </div>
@@ -788,32 +778,31 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 </section>
 
 <!-- ================================================================ -->
-<section id="multi">
+<section id="points">
   <div class="eyebrow">Lecture · 6</div>
-  <h2>Diagnostic multi-cibles</h2>
-  <p>Un test simple vous dit <em>qu'il y a</em> des pertes. Le multi-cibles vous dit <em>où elles commencent</em>. À chaque <strong>tour</strong>, il interroge toutes les cibles au même instant : la passerelle, le premier routeur de l'opérateur, une référence Internet (<code>1.1.1.1</code>) et la destination. Si la destination perd en même temps qu'une cible plus proche, la panne est au moins aussi proche que cette cible.</p>
+  <h2>Tous les points</h2>
+  <p>La grille « Destination » vous dit <em>qu'il y a</em> des pertes. La vue <strong>Tous les points</strong> vous montre <em>où elles commencent</em>. À chaque ping vers la destination, PacketWatch interroge aussi, au même instant, votre box, le premier équipement de l'opérateur et un repère Internet. Les deux boutons au-dessus de la grille changent de vue sans arrêter le test.</p>
   <figure>
-    <div class="scroll"><div class="win" style="min-width:720px" id="multiMock"></div></div>
-    <figcaption><b>Fig. 5</b> · coupure côté opérateur : la passerelle répond, l'opérateur et tout ce qui suit perdent ensemble</figcaption>
+    <div class="scroll"><div class="win" style="min-width:720px" id="pointsMock"></div></div>
+    <figcaption><b>Fig. 5</b> · coupure côté opérateur : la box répond, l'opérateur et tout ce qui suit perdent ensemble</figcaption>
   </figure>
-  <h3>Les éléments de l'onglet</h3>
-  <ul>
-    <li><strong>Puces des cibles</strong> : libellé, adresse, <span class="ui">×</span> pour retirer (sauf la destination). « Passerelle · DNS » quand la box est aussi le serveur DNS. <span class="ui">+ Ajouter</span> accepte une IP ou un nom ; la cible est placée du plus proche au plus lointain (adresse privée après la passerelle, publique avant la destination). Six cibles au plus.</li>
-    <li><strong>Bandeau du verdict</strong> : gris pendant l'analyse, vert sans perte, orange quand une zone est désignée. Le détail donne la perte de la destination sur 1 min et la part de ces pertes tombées au même tour que la cible en cause.</li>
-    <li><strong>Chaîne</strong> : Ce poste → cibles → Destination, avec la perte sur 1 min de chaque maillon. Traits verts jusqu'à la cause, orange vers elle, gris après.</li>
-    <li><strong>Tableau</strong> : envoyés, perte cumulée, perte sur 1 min, moyenne, max, gigue, et <strong>pertes en même temps que la destination</strong> (1 min / cumul). Les valeurs au-dessus des seuils passent en orange.</li>
-    <li><strong>Couloirs</strong> : une ligne par cible, en blocs de 60 tours. Une colonne = un tour : lisez verticalement pour voir qui perd en même temps. Une cible ajoutée en cours de route a des cases vides avant son ajout.</li>
-  </ul>
-  <h3>Les verdicts</h3>
+  <p>Une colonne est un même instant. Lisez une zone rouge de haut en bas : <strong>la première ligne rouge désigne l'endroit où la coupure commence</strong>.</p>
   <div class="tbl"><table>
-    <thead><tr><th>Bandeau</th><th>Ce que ça veut dire</th><th>Que faire</th></tr></thead>
-    <tbody id="verdicts"></tbody>
+    <thead><tr><th>Première ligne rouge</th><th>Ce que ça veut dire</th><th>Que faire</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><strong>Box</strong></td><td>la coupure commence chez vous</td><td>Wi-Fi, câble, switch, box ; regardez aussi <a href="#poste">Ce poste</a></td></tr>
+      <tr><td class="nw"><strong>Opérateur</strong></td><td>la box répond, l'opérateur ne répond plus</td><td>ligne ou raccordement : à signaler à l'opérateur avec le rapport</td></tr>
+      <tr><td class="nw"><strong>Internet</strong></td><td>l'opérateur répond, plus rien au-delà</td><td>réseau de l'opérateur ou plus loin ; souvent hors de votre portée</td></tr>
+      <tr><td class="nw"><strong>Destination</strong> seule</td><td>tout le reste répond</td><td>le serveur, son pare-feu ou son hébergeur ; transmettez à l'équipe concernée</td></tr>
+    </tbody>
   </table></div>
-  <div class="note-box"><b>Comment le verdict est calculé</b>Il porte sur la dernière minute et attend assez de tours (environ 20 s à 200 ms, 60 s à 1000 ms). La destination doit perdre au moins 1 %. La zone retenue est celle de la <em>première</em> cible, de la plus proche à la plus lointaine, qui perd au moins 1 % <em>et</em> dont au moins la moitié des pertes de la destination tombent au même tour. Les pings envoyés pendant un « Réseau perdu » ne comptent jamais dans le verdict.</div>
   <ul>
-    <li><span class="ui">Ouvrir la destination dans un onglet de test</span> ouvre (ou retrouve) un test simple vers la même destination et la même carte, avec sa route et son récapitulatif.</li>
-    <li>Quand le verdict désigne le réseau local et que des événements du poste ont eu lieu dans la minute, le lien <strong>voir Poste</strong> les déplie sous le bandeau.</li>
+    <li><strong>Point gris</strong> au lieu d'un <code>|</code> : cet équipement ne répond pas au ping. Ce n'est pas une panne, il est ignoré dans la synthèse.</li>
+    <li><strong>Case vide</strong> : ce point n'était pas encore connu. L'opérateur est trouvé quelques secondes après le début du test.</li>
+    <li>Le repère Internet est <code>1.1.1.1</code>, le DNS public de Cloudflare (<code>2606:4700:4700::1111</code> en IPv6). Il n'est pas sur la route de votre destination : la route le montre sur une branche à part.</li>
+    <li>Pour une destination de votre réseau local, Internet n'est pas interrogé. Si vous testez la box elle-même, il ne reste que la destination et les deux boutons disparaissent.</li>
   </ul>
+  <div class="note-box"><b>Dans la synthèse</b>PacketWatch s'appuie d'abord sur le relevé complet de la route. Quand il ne suffit pas, par exemple pour une coupure très courte, il compare les points interrogés au même instant. Le rapport Excel reprend cette vue dans son onglet <strong>Tous les points</strong>.</div>
 </section>
 
 <!-- ================================================================ -->
@@ -821,8 +810,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="eyebrow">Outils · 1</div>
   <h2>Onglets et choix de la carte</h2>
   <ul>
-    <li><span class="ui">+</span> propose <strong>Nouveau test</strong>, <strong>Nouveau diagnostic multi-cibles</strong> et <strong>Tout exporter…</strong>. Six onglets actifs au plus (tests et multi-cibles confondus) : au-delà, <span class="ui">+</span> est grisé, fermez un onglet pour en ouvrir un autre.</li>
-    <li>Le titre d'un onglet est <code>destination · carte</code>. Sa pastille suit le voyant (ou le verdict pour un multi-cibles), et son infobulle indique l'état : en cours, en pause, terminé, non exporté.</li>
+    <li><span class="ui">+</span> ouvre un nouveau test. Six tests actifs au plus : au-delà, <span class="ui">+</span> est grisé, fermez un onglet pour en ouvrir un autre.</li>
+    <li>Le titre d'un onglet est <code>destination · carte</code>. Sa pastille suit le voyant, et son infobulle indique l'état : en cours, en pause, terminé, non exporté.</li>
     <li>Tous les tests continuent quel que soit l'onglet affiché.</li>
     <li><strong>Fermer un onglet</strong> (croix) dont le test tourne encore ou n'a pas été exporté affiche un bandeau : <span class="ui">Exporter</span>, <span class="ui">Fermer sans exporter</span> ou <span class="ui">Annuler</span>. « Exporter » ne ferme l'onglet qu'une fois le fichier enregistré.</li>
   </ul>
@@ -959,41 +948,29 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="export">
   <div class="eyebrow">Outils · 5</div>
   <h2>Exporter</h2>
-  <p><span class="ui">Exporter les données</span> (en haut à droite d'un test) ou <span class="ui">Exporter</span> (multi-cibles) ouvre la fenêtre d'export de l'onglet affiché, titrée « Exporter : destination · carte ». L'export fonctionne aussi test en cours : le fichier décrit l'instant du clic, et le test continue.</p>
-  <div class="two">
-    <div>
+  <p><span class="ui">Exporter les données</span> (en haut à droite d'un test) ouvre la fenêtre d'export de l'onglet affiché, titrée « Exporter : destination · carte ». L'export fonctionne aussi test en cours : le fichier décrit l'instant du clic, et le test continue.</p>
       <h3>Rapport Excel d'un test</h3>
-      <div class="book"><span class="sheet">Récap</span><span class="sheet">Chemin réseau</span><span class="sheet">Réseaux à proximité</span><span class="sheet">Poste</span><span class="sheet opt">Données</span></div>
+      <div class="book"><span class="sheet">Récap</span><span class="sheet">Tous les points</span><span class="sheet">Chemin réseau</span><span class="sheet">Réseaux à proximité</span><span class="sheet">Poste</span><span class="sheet opt">Données</span></div>
       <ul>
         <li><strong>Récap</strong> : destination, adresses, carte (automatique ou imposée), période, statistiques avec gigue, voyant expliqué et cause probable, événements horodatés avec leur <em>origine</em> (test, chemin, poste, coupure), grille complète en cases colorées dont les lignes bleues du poste.</li>
+        <li><strong>Tous les points</strong> : box, opérateur, Internet et destination l'un sous l'autre, en cases colorées. Une même colonne est un même instant. Absent si seule la destination a été interrogée.</li>
         <li><strong>Chemin réseau</strong> : un saut par ligne, analyse, changements de chemin.</li>
         <li><strong>Réseaux à proximité</strong> : cibles et Wi-Fi, avec l'heure du relevé.</li>
         <li><strong>Poste</strong> : état de la carte au début et à l'export, compteurs d'erreurs, événements et leur impact, corrélation avec les pertes.</li>
         <li><strong>Données</strong> (case <em>Données brutes</em>, décochée par défaut) : chaque mesure sur une ligne, filtrable.</li>
       </ul>
-    </div>
-    <div>
-      <h3>Rapport Excel d'un multi-cibles</h3>
-      <div class="book"><span class="sheet">Récap</span><span class="sheet">Couloirs</span><span class="sheet">Poste</span><span class="sheet opt">Données</span></div>
-      <ul>
-        <li><strong>Récap</strong> : verdict, chaîne en texte, tableau des cibles (depuis quel tour, pertes, latences, gigue, pertes simultanées), événements.</li>
-        <li><strong>Couloirs</strong> : les couloirs en cases colorées, par blocs de 60 tours, comme à l'écran.</li>
-        <li><strong>Poste</strong> et <strong>Données</strong> : comme pour un test, avec une colonne <code>cible</code>.</li>
-      </ul>
-    </div>
-  </div>
   <h3>Options de la fenêtre</h3>
   <ul>
     <li><strong>Format</strong> : Rapport Excel (.xlsx, par défaut) ou CSV. Le dernier choix est repris pour tous les onglets, et au lancement suivant.</li>
     <li><strong>Période</strong> : tout le test, ou une plage « De … à … » (HH:mm:ss). Statistiques et grille sont recalculées sur la plage.</li>
     <li><strong>Estimation</strong> du nombre de lignes et de la taille avant d'exporter.</li>
-    <li>En <strong>CSV</strong> : format Excel français (<code>;</code>, virgule décimale) ou International (<code>,</code>, point décimal, proposé quand l'application est en anglais), découpage en plusieurs fichiers pour un test très long, et pour un test simple un <strong>résumé .txt</strong> lisible à coller dans un message.</li>
+    <li>En <strong>CSV</strong> : format Excel français (<code>;</code>, virgule décimale) ou International (<code>,</code>, point décimal, proposé quand l'application est en anglais), découpage en plusieurs fichiers pour un test très long, et un <strong>résumé .txt</strong> lisible à coller dans un message.</li>
     <li>Excel est limité à environ un million de lignes : un bandeau propose de réduire la période ou de décocher les données brutes.</li>
   </ul>
   <h3>Tout exporter…</h3>
-  <p>Bouton à droite des onglets (et menu <span class="ui">+</span>). Choisissez un dossier : PacketWatch écrit <strong>un fichier par onglet</strong> démarré, dans le dernier format choisi (Excel sans données brutes, ou CSV français). Les tests continuent pendant l'export.</p>
+  <p>Bouton à droite des onglets. Choisissez un dossier : PacketWatch écrit <strong>un fichier par onglet</strong> démarré, dans le dernier format choisi (Excel sans données brutes, ou CSV français). Les tests continuent pendant l'export.</p>
   <ul>
-    <li>Les noms sont ceux proposés d'habitude (<code>PacketWatch_8.8.8.8_20261026-1402.xlsx</code>, <code>PacketWatch_multi_…</code>) ; un nom déjà pris reçoit <code>_2</code>, <code>_3</code>… Rien n'est jamais écrasé.</li>
+    <li>Les noms sont ceux proposés d'habitude (<code>PacketWatch_8.8.8.8_20261026-1402.xlsx</code>) ; un nom déjà pris reçoit <code>_2</code>, <code>_3</code>… Rien n'est jamais écrasé.</li>
     <li>Un bandeau montre la progression ; <span class="ui">Annuler</span> garde les fichiers déjà écrits.</li>
     <li>Le bilan indique les fichiers enregistrés, les échecs et les onglets sans données ; survolez-le pour le détail par onglet.</li>
   </ul>
@@ -1036,7 +1013,6 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td>IP source « Réseau indisponible »</td><td>le poste n'a plus de connexion</td><td>câble, Wi-Fi, mode avion ; le test reprend seul</td></tr>
       <tr><td>Message de carte au démarrage (pas de route, carte indisponible…)</td><td>la carte imposée ne peut pas joindre la destination</td><td>choisissez une autre carte ou « Automatique (route) »</td></tr>
       <tr><td>Segment Poste « En attente de la route… »</td><td>pas encore de carte suivie (réseau absent)</td><td>il se remplit dès que le réseau revient</td></tr>
-      <tr><td>Multi-cibles : puce grisée « non résolue »</td><td>le nom de cette cible n'a pas pu être résolu</td><td>elle n'est pas sondée ; retirez-la ou ajoutez son adresse IP</td></tr>
       <tr><td>« Erreur inattendue, l'application continue »</td><td>un incident interne a été intercepté</td><td>rien à faire ; si cela se répète, transmettez le journal</td></tr>
       <tr><td>Export : « dépasserait la limite d'Excel »</td><td>plus d'environ un million de lignes</td><td>réduisez la période, décochez Données brutes ou passez en CSV découpé</td></tr>
       <tr><td>Message d'erreur après un export</td><td>fichier ouvert dans Excel, dossier protégé, disque plein</td><td>fermez le fichier ou choisissez un autre dossier</td></tr>
@@ -1149,7 +1125,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
      d:'<b>Ensuite :</b> comparez avec la box. Si la box est propre, ce n\'est pas votre réseau local. Au-dessous de 0,5 %, l\'impact est rarement ressenti.'},
     {t:'Micro-coupure',p:pill('var(--lost)','forte'),rows:[['09:00:00','|60'],['09:00:12','|34X9|17','≈ 1,8 s','e'],['09:00:24','|60']],
      s:'Un bloc de <b class="k-lost">|</b> rouges de quelques secondes puis tout revient. Le voyant passe gris pendant la coupure, puis rouge. La Pire série la mesure.',
-     d:'<b>Ensuite :</b> cherchez une ligne bleue juste avant (« Ce qui s\'est passé »). Sans événement du poste, passez au multi-cibles.'},
+     d:'<b>Ensuite :</b> cherchez une ligne bleue juste avant (« Ce qui s\'est passé »). Sans événement du poste, passez à la vue « Tous les points ».'},
     {t:'Coupure longue',p:pill('var(--muted)','coupure'),rows:[['09:00:00','|22X38'],['09:00:12','X60'],['09:00:24','X46|14']],
      s:'Des lignes entières de <b class="k-lost">|</b> rouges. La destination, ou tout le chemin, ne répond plus pendant de longues secondes.',
      d:'<b>Ensuite :</b> le chemin réseau montre le dernier saut qui répondait encore. Notez l\'heure pour l\'opérateur ou l\'équipe serveur.'},
@@ -1244,38 +1220,11 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   const L=[['var(--good)','Connexion stable','aucune perte ni réponse lente sur 1 min'],['var(--medium)','Instabilité légère','1 perte sur 1 min'],['var(--lost)','Instabilité forte','série de 4 pertes sur 1 min · cause probable : lien réseau'],['var(--muted)','Coupure en cours','aucune réponse depuis 3 s']];
   $('lamps').innerHTML=L.map(l=>'<div class="win"><div class="status" style="border-top:none"><span class="lamp"><i style="background:'+l[0]+'"></i>'+l[1]+'</span><span class="why">'+l[2]+'</span></div></div>').join('');
 
-  // ---------- multi-cibles ----------
-  const lanes=[
-    ['Passerelle · DNS','|60'],
-    ['Opérateur','|21X14|25'],
-    ['Internet','|21X14|25'],
-    ['8.8.8.8','|21X14|25']
-  ];
-  const node=(l,v,cls)=>'<span class="node '+(cls||'')+'">'+l+'<small>'+v+'</small></span>';
-  const lk=c=>'<i class="link" style="background:'+c+'"></i>';
-  $('multiMock').innerHTML=
-    '<div class="win-title"><span>≡ 8.8.8.8 · Automatique</span><span style="margin-left:auto">tour 1 840 · 200 ms</span></div>'+
-    '<div class="chips"><span class="cp">Passerelle · DNS <small>192.168.1.254</small><span class="rm">×</span></span><span class="cp">Opérateur <small>203.0.113.1</small><span class="rm">×</span></span><span class="cp">Internet <small>1.1.1.1</small><span class="rm">×</span></span><span class="cp">Destination <small>8.8.8.8</small></span><span class="cp add">+ Ajouter</span></div>'+
-    '<div class="verdict"><div class="vt">Pertes à partir de : accès opérateur</div><div class="vd">Pertes de la destination sur 1 min : 4,7 %. 100 % de ces pertes tombent au même tour qu\'une perte de « Opérateur ».</div></div>'+
-    '<div class="chain">'+node('Ce poste','192.168.1.50')+lk('var(--good)')+node('Passerelle','0 %')+lk('var(--bad)')+node('Opérateur','4,7 %','warn cause')+lk('var(--dim)')+node('Internet','4,7 %','warn')+lk('var(--dim)')+node('Destination','4,7 %','warn')+'</div>'+
-    '<div class="scroll" style="padding:0 12px"><table class="mt"><thead><tr><th>Cible</th><th>Adresse</th><th>Envoyés</th><th>Perte</th><th>Perte 1 min</th><th>Moy.</th><th>Max</th><th>Gigue</th><th>Simultanées 1 min / cumul</th></tr></thead><tbody>'+
-    '<tr><td>Passerelle · DNS</td><td>192.168.1.254</td><td>1 840</td><td>0,00 %</td><td>0,00 %</td><td>1 ms</td><td>4 ms</td><td>0,3 ms</td><td>0 % / 0 %</td></tr>'+
-    '<tr><td>Opérateur</td><td>203.0.113.1</td><td>1 840</td><td class="o">0,76 %</td><td class="o">4,7 %</td><td>6 ms</td><td>21 ms</td><td>0,9 ms</td><td class="o">100 % / 100 %</td></tr>'+
-    '<tr><td>Internet</td><td>1.1.1.1</td><td>1 840</td><td class="o">0,76 %</td><td class="o">4,7 %</td><td>9 ms</td><td>24 ms</td><td>1,1 ms</td><td class="o">100 % / 100 %</td></tr>'+
-    '<tr><td>Destination</td><td>8.8.8.8</td><td>1 840</td><td class="o">0,76 %</td><td class="o">4,7 %</td><td>10 ms</td><td>26 ms</td><td>1,2 ms</td><td>—</td></tr>'+
-    '</tbody></table></div>'+
-    '<div class="lanes"><div class="blk">14:08:00 · tours 1 781 à 1 840 &nbsp;—&nbsp; une colonne = un tour : toutes les cibles sont interrogées au même instant</div><div class="sg">'+lanes.map(l=>'<div class="r"><span class="t">'+l[0]+'</span>'+cells(l[1],10)+'</div>').join('')+'</div></div>';
-
-  // ---------- verdicts ----------
-  const V=[
-    ['var(--muted)','Analyse en cours…','pas encore assez de tours pour conclure','patientez ~20 s à 200 ms'],
-    ['var(--good)','Aucune perte à localiser','la destination perd moins de 1 % sur la dernière minute','rien à localiser ; laissez tourner si le problème est intermittent'],
-    ['var(--bad)','Pertes à partir de : réseau local','la passerelle (ou une cible privée) perd en même temps que la destination','Wi-Fi, câble, switch, box ; ouvrez « voir Poste » s\'il est proposé'],
-    ['var(--bad)','Pertes à partir de : accès opérateur','la box répond, le premier routeur de l\'opérateur perd avec la destination','ligne, modem, raccordement : à signaler à l\'opérateur avec le rapport'],
-    ['var(--bad)','Pertes à partir de : au-delà de l\'opérateur','l\'opérateur répond, la référence Internet perd avec la destination','réseau de transit ou Internet ; souvent hors de votre portée'],
-    ['var(--bad)','Pertes côté destination','aucune cible intermédiaire ne perd en même temps','le serveur, son pare-feu ou son hébergeur ; transmettez à l\'équipe concernée']
-  ];
-  $('verdicts').innerHTML=V.map(v=>'<tr><td class="nw"><span style="color:'+v[0]+'">●</span> <strong>'+v[1]+'</strong></td><td>'+v[2]+'</td><td>'+v[3]+'</td></tr>').join('');
+  // ---------- tous les points ----------
+  const pts=[['14:05:04',['|60','|60','|60','|60']],['14:05:16',['|60','|21X14|25','|21X14|25','|21X14|25']],['14:05:28',['|60','|60','|60','|47:1|12']]];
+  const names=['Box', 'Opérateur', 'Internet', 'Destination'];
+  $('pointsMock').innerHTML='<div style="padding:10px 14px 14px"><div class="views"><span>Destination</span><span class="on">Tous les points</span></div><div class="sg pts">'+
+    pts.map(b=>b[1].map((p,i)=>'<div class="r'+(i?'':' first')+'"><span class="t">'+(i?'':b[0])+'</span><span class="n'+(i==3?' d':'')+'">'+names[i]+'</span>'+cells(p,10)+'</div>').join('')).join('')+'</div></div>';
 
   // ---------- sommaire actif ----------
   const links=[...document.querySelectorAll('nav.toc a')];
