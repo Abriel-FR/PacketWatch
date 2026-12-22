@@ -277,7 +277,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
 
     private bool CanCompare() => _pickTestFile is not null;
 
-    /// <summary>« Comparer » : nouvel onglet avant / après. Il n'envoie rien : la limite des onglets de test ne le concerne pas.</summary>
+    /// <summary>« Comparer » : nouvel onglet de comparaison. Il n'envoie rien : la limite des onglets de test ne le concerne pas.</summary>
     [RelayCommand(CanExecute = nameof(CanCompare))]
     private void Compare()
     {

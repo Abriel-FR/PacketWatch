@@ -388,7 +388,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h3>New in version 1.3</h3>
   <ul>
     <li><strong>Save a test and open it again</strong>: keep a test in a file and get it back on screen later, with its grid, path and events. See <a href="#enregistrer">Saving and opening a test</a>.</li>
-    <li><strong>Compare before / after</strong>: two saved tests side by side, with a conclusion and what has changed. See <a href="#comparer">Comparing two tests</a>.</li>
+    <li><strong>Compare two saved tests</strong>: a conclusion, both curves, the place where it changes and both paths. See <a href="#comparer">Comparing two tests</a>.</li>
   </ul>
   <h3>New in version 1.2</h3>
   <ul>
@@ -970,21 +970,21 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="comparer">
   <div class="eyebrow">Tools · 6</div>
   <h2>Comparing two tests</h2>
-  <p>You changed the Wi-Fi channel, a cable or the router: is it really better? The comparison puts a “before” test and an “after” test side by side and answers.</p>
+  <p>You changed the Wi-Fi channel, a cable or the router: is it really better? The comparison puts a <strong>reference</strong> test and a <strong>compared</strong> test side by side, answers, and shows where it changes.</p>
   <ol>
     <li>Before the change, run a test for 5 to 10 minutes and <a href="#enregistrer">save it</a>.</li>
     <li>Make <strong>a single change</strong>, then save a second test: same destination, same interval, same duration if possible.</li>
-    <li>Click the <strong>two columns</strong>, to the right of the folder, and choose the two files. <span class="ui">Swap</span> exchanges them.</li>
+    <li>Click the <strong>two columns</strong>, to the right of the folder, and choose the reference, then the test to compare with it. <span class="ui">Swap</span> exchanges them.</li>
   </ol>
   <figure><div class="tbl"><table>
-    <thead><tr><th>Measurement</th><th>Before</th><th>After</th><th>Difference</th></tr></thead>
+    <thead><tr><th>Measurement</th><th>Reference</th><th>Compared</th><th>Difference</th></tr></thead>
     <tbody>
       <tr><td>Loss</td><td>3.00%</td><td>0.00%</td><td class="k-good">−3.00 pt · better</td></tr>
       <tr><td>Outages</td><td>10 (60 per hour)</td><td>0</td><td class="k-good">−60 / h · better</td></tr>
       <tr><td>Average latency</td><td>12 ms</td><td>11 ms</td><td>−1 ms</td></tr>
     </tbody>
   </table></div>
-  <figcaption><b>Fig. 11</b> · part of a comparison: “The connection is better after.”</figcaption></figure>
+  <figcaption><b>Fig. 11</b> · part of a comparison: “The compared test is better, and the change is on your side.”</figcaption></figure>
   <h3>Reading the conclusion</h3>
   <ul>
     <li><strong>Better</strong> or <strong>worse</strong>: at least one measurement clearly changes, and none goes the other way. The text says which ones.</li>
@@ -993,10 +993,16 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><strong>Too few events to conclude</strong>: one or two outages on one side, none on the other. It may be chance. Run longer tests.</li>
     <li><strong>Not enough data</strong>: one of the tests holds less than one minute of measurements.</li>
   </ul>
+  <h3>Seeing and locating the change</h3>
+  <ul>
+    <li><strong>Latency of both tests</strong>: both curves on the same chart, each from the start of its own test, with losses in red below. Hover to read both values at the same moment. When a few peaks exceed the scale, the top of the axis shows a “+”.</li>
+    <li><strong>Where it changes</strong>: router, provider, Internet and destination in each test. The first point that shows at least half of the destination's difference tells the place. If a closer point could not be compared, the text says the place remains uncertain.</li>
+    <li><strong>Paths side by side</strong>: each device is “same”, “faster”, “slower”, “replaced”, “gone” or “added”. The provider sometimes changes the route by itself, and a relay may reply slowly to pings without slowing the connection.</li>
+  </ul>
   <p>An <strong>outage</strong> counts from 3 pings lost in a row, or when this computer loses its network. Pauses do not count in the duration.</p>
   <ul>
     <li>If the destination, duration, interval or card differ, the comparison is still made, with a <strong>warning</strong>.</li>
-    <li>Only the measurements of the <strong>destination</strong> are compared, not those of the router, the provider or the Internet. To judge a Wi-Fi, test the router.</li>
+    <li>The conclusion is about the <strong>destination</strong>. The other points are used to locate the change.</li>
     <li><span class="ui">Copy the result</span> puts the conclusion and the measurements into text, to paste into a ticket or a message.</li>
   </ul>
 </section>

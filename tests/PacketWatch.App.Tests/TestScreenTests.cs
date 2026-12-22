@@ -239,11 +239,11 @@ public sealed class TestScreenTests
             vm.Tabs.Add(comparison);
             vm.SelectedTab = comparison;
             Render(window);
-            Assert.Contains(comparison.Before.PickText, VisibleTexts(window));
+            Assert.Contains(comparison.Reference.PickText, VisibleTexts(window));
 
-            // Avant : 10 min avec des coupures ; après : 10 min sans perte.
-            comparison.Before.Show(measures with { MeasuredMs = 600_000, Outages = 8, LossRuns = 8, LongestOutageMs = 2000 }, path);
-            comparison.After.Show(measures with
+            // Référence : 10 min avec des coupures ; comparé : 10 min sans perte.
+            comparison.Reference.Show(measures with { MeasuredMs = 600_000, Outages = 8, LossRuns = 8, LongestOutageMs = 2000 }, path);
+            comparison.Compared.Show(measures with
             {
                 MeasuredMs = 600_000, Outages = 0, LossRuns = 0, LongestOutageMs = 0, StartedAt = measures.StartedAt.AddHours(1),
                 Statistics = new StatisticsSnapshot(3000, 3000, 0, 9, 11, 30, 0, null, 1.2),
@@ -255,7 +255,14 @@ public sealed class TestScreenTests
             var texts = VisibleTexts(window);
             Assert.Contains(comparison.Result!.Headline, texts);
             Assert.All(comparison.Result.Rows, r => Assert.Contains(r.Label, texts));
-            var slots = window.GetVisualDescendants().OfType<ContentControl>().Where(c => c.Name is "BeforeSlot" or "AfterSlot").Select(c => InWindow(c, window)).ToArray();
+            Assert.Equal(4, comparison.Result.Points.Count);
+            Assert.All(comparison.Result.Points, p => Assert.Contains(p.Status, texts));
+            Assert.Equal(12, comparison.Result.Route!.Rows.Count);
+            Assert.Contains(comparison.Result.Route.Hint, texts);
+            var chart = window.GetVisualDescendants().OfType<ComparisonChart>().Single();
+            Assert.True(chart.IsEffectivelyVisible && chart.Bounds.Width >= 500, $"courbes de {chart.Bounds.Width} px");
+            Assert.Contains(language == UiLanguage.French ? "Référence : 3 pertes" : "Reference: 3 losses", chart.Describe(20_500), StringComparison.Ordinal);
+            var slots = window.GetVisualDescendants().OfType<ContentControl>().Where(c => c.Name is "ReferenceSlot" or "ComparedSlot").Select(c => InWindow(c, window)).ToArray();
             Assert.Equal(2, slots.Length);
             Assert.Equal(slots[0].Width, slots[1].Width, 1.5);   // arrondi au pixel
             Assert.True(slots[0].Width >= 260, $"emplacement de {slots[0].Width} px");
