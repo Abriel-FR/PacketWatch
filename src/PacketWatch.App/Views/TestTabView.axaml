@@ -189,46 +189,50 @@
     </StackPanel>
 
     <!-- La largeur de cette zone fixe le nombre de points affichés (TestTabView.axaml.cs) -->
-    <Panel Grid.Column="1" x:Name="RouteArea">
-      <ItemsControl ItemsSource="{Binding Route.Points}" IsVisible="{Binding Route.HasRoute}">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <UniformGrid Rows="1" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:RoutePointViewModel">
-            <Button Classes="point" Click="OnRoutePointClick" AutomationProperties.Name="{Binding Name}"
-                    ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="400">
-              <StackPanel>
-                <!-- Le point est à gauche de sa case : la ligne arrive du bord et repart jusqu'à la case suivante -->
-                <!-- Tailles impaires et sans arrondi au pixel : anneau, rond et ligne gardent le même centre à toutes les échelles -->
-                <Panel Height="27" UseLayoutRounding="False">
-                  <Border Height="3" Width="14" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding !IsFirst}"
-                          Background="{Binding LineBefore, Converter={x:Static v:ToneBrushConverter.Instance}}" />
-                  <Border Height="3" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding !IsLast}"
-                          Background="{Binding LineAfter, Converter={x:Static v:ToneBrushConverter.Instance}}" />
-                  <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding IsKey}">
-                    <Ellipse Width="23" Height="23" StrokeThickness="2" Fill="{StaticResource WindowBackgroundBrush}"
-                             Stroke="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
-                    <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+    <StackPanel Grid.Column="1" Spacing="4">
+      <Panel x:Name="RouteArea">
+        <ItemsControl ItemsSource="{Binding Route.Points}" IsVisible="{Binding Route.HasRoute}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RoutePointViewModel">
+              <Button Classes="point" Click="OnRoutePointClick" AutomationProperties.Name="{Binding Name}"
+                      ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="400">
+                <StackPanel>
+                  <!-- Le point est à gauche de sa case : la ligne arrive du bord et repart jusqu'à la case suivante -->
+                  <!-- Tailles impaires et sans arrondi au pixel : anneau, rond et ligne gardent le même centre à toutes les échelles -->
+                  <Panel Height="27" UseLayoutRounding="False">
+                    <Border Height="3" Width="14" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding !IsFirst}"
+                            Background="{Binding LineBefore, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                    <Border Height="3" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding !IsLast}"
+                            Background="{Binding LineAfter, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                    <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding IsKey}">
+                      <Ellipse Width="23" Height="23" StrokeThickness="2" Fill="{StaticResource WindowBackgroundBrush}"
+                               Stroke="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                      <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                    </Panel>
+                    <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding !IsKey}">
+                      <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                    </Panel>
                   </Panel>
-                  <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding !IsKey}">
-                    <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
-                  </Panel>
-                </Panel>
-                <StackPanel Margin="2,4,10,0" Spacing="1">
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="13"
-                             TextTrimming="CharacterEllipsis" IsVisible="{Binding HasAddress}" />
-                  <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Margin="2,4,10,0" Spacing="1">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="13"
+                               TextTrimming="CharacterEllipsis" IsVisible="{Binding HasAddress}" />
+                    <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
                 </StackPanel>
-              </StackPanel>
-            </Button>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </Panel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Panel>
+      <TextBlock Text="{x:Static l:Ui.RouteHint}" Classes="muted" FontSize="12" Margin="2,0,0,0" TextWrapping="Wrap"
+                 IsVisible="{Binding Route.HasRoute}" />
+    </StackPanel>
   </Grid>
 
   <!-- 4. Ligne « Service » (DNS, ping, port, HTTPS), facultative -->

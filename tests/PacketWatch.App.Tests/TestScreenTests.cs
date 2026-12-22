@@ -92,6 +92,7 @@ public sealed class TestScreenTests
         var texts = VisibleTexts(window);
         Assert.Contains(tab.Recap.Headline, texts);
         Assert.Contains(tab.DiagnosisText, texts);
+        Assert.Contains(language == UiLanguage.French ? "Cliquez sur un point de la route pour voir son détail." : "Click a point on the route to see its details.", texts);
         var losses = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.LostOfSentText);
         Assert.True(InWindow(losses, window).Bottom <= height + 0.5, "statistiques hors de la fenêtre");
     });
