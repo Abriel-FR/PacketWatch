@@ -1,4 +1,5 @@
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Routing;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Wifi;
@@ -24,6 +25,9 @@ public static class NearbyDefaults
         MacVendors,
         MonitoringSessionFactoryDefaults.ReverseNames,
         SignalClassifier.Instance);
+
+    /// <summary>Recherche discrète des appareils (mDNS, UPnP).</summary>
+    public static IDeviceDiscovery CreateDeviceDiscovery() => new DeviceDiscovery();
 
     /// <summary>Lot 16b : analyse Wi-Fi câblée sur <c>wlanapi.dll</c> et la base des fabricants partagée.</summary>
     public static IWifiScanner CreateWifiScanner() => new WifiScanner(MacVendors);

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Routing;
 
 namespace PacketWatch.Core.Nearby;
@@ -34,7 +35,11 @@ public sealed record NearbyTarget(
     PhysicalAddress? Mac,
     MacVendor Vendor,
     TimeSpan? LastSeenAgo,
-    ThresholdProfile Profile);
+    ThresholdProfile Profile)
+{
+    /// <summary>Ce que l'appareil dit de lui-même (mDNS, UPnP) ; <c>null</c> s'il ne s'est pas présenté.</summary>
+    public DeviceIdentity? Device { get; init; }
+}
 
 /// <summary>Résultat d'un relevé des cibles.</summary>
 /// <param name="CapturedAt">Instant du relevé (heure locale).</param>

@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
+using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -73,6 +74,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="pickSavePath">Sprint 5 : boîte native d'enregistrement d'un test (nom proposé), <c>null</c> si annulé ;
     /// <c>null</c> désactive « Enregistrer ».</param>
     /// <param name="pickTestFile">Sprint 5 : boîte native de choix d'un test à rouvrir, <c>null</c> si annulé ; <c>null</c> désactive « Ouvrir » et « Comparer ».</param>
+    /// <param name="deviceDiscovery">Sprint 7 : recherche des appareils ; <c>null</c> → recherche réelle avec le relevé réel des cibles, aucune avec un relevé fourni.</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
@@ -80,7 +82,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
                                Func<Task<string?>>? pickFolder = null,
                                Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null,
                                IServiceTester? serviceTester = null,
-                               Func<string, Task<string?>>? pickSavePath = null, Func<Task<string?>>? pickTestFile = null)
+                               Func<string, Task<string?>>? pickSavePath = null, Func<Task<string?>>? pickTestFile = null,
+                               IDeviceDiscovery? deviceDiscovery = null)
     {
         _pickTestFile = pickTestFile;
         _switchLanguage = switchLanguage;
@@ -91,7 +94,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var intervals = ProbeOptions.AllowedIntervalsMs.Select(ms => new IntervalOption(ms)).ToArray();
         var targets = nearbyTargets ?? NearbyDefaults.CreateTargetsProvider();
         var wifi = wifiScanner ?? NearbyDefaults.CreateWifiScanner();
-        Nearby = new NearbyViewModel(targets, wifi, TestNearbyAsync, openUri);
+        Nearby = new NearbyViewModel(targets, wifi, TestNearbyAsync, openUri,
+            deviceDiscovery ?? (nearbyTargets is null ? NearbyDefaults.CreateDeviceDiscovery() : null));
         var exporter = new CsvExporter();
         var report = new XlsxReportExporter(exporter, StabilityThresholds.Default);
         var capture = new NearbyExportCapture(targets, wifi, () => Nearby.LastTargets, () => Nearby.LastWifi);

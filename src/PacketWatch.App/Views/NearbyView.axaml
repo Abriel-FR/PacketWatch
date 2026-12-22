@@ -67,6 +67,13 @@
     <Style Selector="Border.badge.connected > TextBlock">
       <Setter Property="Foreground" Value="#56D364" />
     </Style>
+    <!-- Appareil qui s'est présenté -->
+    <Style Selector="Border.badge.recognized">
+      <Setter Property="Background" Value="#1F2D3D" />
+    </Style>
+    <Style Selector="Border.badge.recognized > TextBlock">
+      <Setter Property="Foreground" Value="#79C0FF" />
+    </Style>
     <!-- Carte d'une cible -->
     <Style Selector="Border.target">
       <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
@@ -139,6 +146,10 @@
                        Text="{x:Static l:Ui.TargetsToTestHint}" />
             <ProgressBar Grid.Column="2" IsIndeterminate="True" Width="60" MinWidth="0" Height="3" VerticalAlignment="Center"
                          IsVisible="{Binding IsLoadingTargets}" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsDiscovering}">
+              <ProgressBar IsIndeterminate="True" Width="60" MinWidth="0" Height="3" VerticalAlignment="Center" />
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.DiscoveringDevices}" />
+            </StackPanel>
             <TextBlock Grid.Column="3" Classes="muted" Text="{Binding TargetsTimeText}" />
             <Button Grid.Column="4" Classes="small" Content="{x:Static l:Ui.Refresh}" Command="{Binding RefreshTargetsCommand}"
                     ToolTip.Tip="{x:Static l:Ui.RefreshTargetsTip}" />
@@ -156,25 +167,25 @@
                 <Border Classes="target" Classes.current="{Binding IsCurrent}">
                   <StackPanel Spacing="6">
                     <Grid ColumnDefinitions="Auto,*,Auto">
-                      <Border Classes="badge">
+                      <Border Classes="badge" Classes.recognized="{Binding IsRecognized}">
                         <TextBlock Text="{Binding RoleText}" />
                       </Border>
                       <TextBlock Grid.Column="2" Text="{Binding ProfileText}" FontSize="11"
                                  Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center" />
                     </Grid>
-                    <!-- Titre : nom d'hôte s'il est connu (police normale), sinon l'adresse IP (police à chasse fixe) -->
+                    <!-- Titre : nom s'il est connu (police normale), sinon l'adresse IP (police à chasse fixe) -->
                     <SelectableTextBlock Text="{Binding TitleText}" FontSize="14" FontWeight="SemiBold"
                                          TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TitleText}"
-                                         IsVisible="{Binding HasHostName}" />
+                                         IsVisible="{Binding HasName}" />
                     <SelectableTextBlock Text="{Binding TitleText}" FontFamily="{StaticResource MonoFont}" FontSize="14"
-                                         IsVisible="{Binding !HasHostName}" />
+                                         IsVisible="{Binding !HasName}" />
                     <!-- Sous-titre : « IP · fabricant » si nommé, sinon « Nom inconnu · fabricant » -->
                     <SelectableTextBlock Text="{Binding SubtitleText}" FontSize="12" Foreground="#C9D1D9"
                                          FontFamily="{StaticResource MonoFont}" TextTrimming="CharacterEllipsis"
-                                         ToolTip.Tip="{Binding SubtitleText}" IsVisible="{Binding HasHostName}" />
+                                         ToolTip.Tip="{Binding SubtitleText}" IsVisible="{Binding HasName}" />
                     <TextBlock Text="{Binding SubtitleText}" FontSize="12" Foreground="#C9D1D9"
                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SubtitleText}"
-                               IsVisible="{Binding !HasHostName}" />
+                               IsVisible="{Binding !HasName}" />
                     <TextBlock Text="{Binding DetailText}" FontSize="11" Foreground="{StaticResource MutedTextBrush}"
                                TextWrapping="Wrap" />
                     <Button Classes="test" Classes.current="{Binding IsCurrent}" Margin="0,2,0,0"

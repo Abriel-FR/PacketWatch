@@ -88,9 +88,10 @@ public static class Ui
     public static string NearbyNetworks => Lang.T("Réseaux à proximité", "Nearby networks");
     public static string NearbyInfo => Lang.T("Informations uniquement · un clic sur « Tester » lance le test dans l'onglet Test", "Information only · clicking “Test” starts the test in a test tab");
     public static string TargetsToTest => Lang.T("Cibles à tester", "Targets to test");
-    public static string TargetsToTestHint => Lang.T("Déduites de la configuration réseau et des équipements vus récemment par la machine", "Taken from the network configuration and the devices recently seen by this computer");
+    public static string TargetsToTestHint => Lang.T("Configuration réseau, équipements vus récemment et appareils qui se présentent d'eux-mêmes", "Network configuration, recently seen devices and devices that introduce themselves");
     public static string Refresh => Lang.T("Actualiser", "Refresh");
-    public static string RefreshTargetsTip => Lang.T("Relit la configuration réseau et les équipements voisins (sans balayage Wi-Fi)", "Reads the network configuration and neighboring devices again (no Wi-Fi scan)");
+    public static string RefreshTargetsTip => Lang.T("Relit la configuration réseau et demande aux appareils de se présenter (aucun balayage d'adresses ni de Wi-Fi)", "Reads the network configuration again and asks devices to introduce themselves (no address or Wi-Fi scan)");
+    public static string DiscoveringDevices => Lang.T("Recherche des appareils…", "Looking for devices…");
     public static string TestTargetTip => Lang.T("Ouvre un onglet de test sur cette adresse (ou revient à l'onglet déjà ouvert)", "Opens a test tab on this address (or returns to the tab already open)");
     public static string NearbyWifi => Lang.T("Wi-Fi à proximité", "Nearby Wi-Fi");
     public static string AllBands => Lang.T("Toutes", "All");

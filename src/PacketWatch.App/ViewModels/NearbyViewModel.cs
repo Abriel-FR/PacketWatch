@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Nearby;
@@ -34,6 +35,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     private readonly IWifiScanner _wifiScanner;
     private readonly Func<string, Task> _testTarget;
     private readonly Action<string>? _openUri;
+    private readonly IDeviceDiscovery? _discovery;
 
     private CancellationTokenSource? _cts;
     private NearbyTargetsSnapshot? _targets;
@@ -46,13 +48,15 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     /// <param name="wifiScanner">Analyse Wi-Fi (<see cref="NearbyDefaults.CreateWifiScanner"/>).</param>
     /// <param name="testTarget">Lance le test sur une destination et ramène à l'onglet Test.</param>
     /// <param name="openUri">Ouvre un lien <c>ms-settings:</c> ; <c>null</c> : boutons sans effet.</param>
+    /// <param name="discovery">Recherche discrète des appareils ; <c>null</c> : aucune.</param>
     public NearbyViewModel(INearbyTargetsProvider targetsProvider, IWifiScanner wifiScanner,
-                           Func<string, Task> testTarget, Action<string>? openUri = null)
+                           Func<string, Task> testTarget, Action<string>? openUri = null, IDeviceDiscovery? discovery = null)
     {
         _targetsProvider = targetsProvider;
         _wifiScanner = wifiScanner;
         _testTarget = testTarget;
         _openUri = openUri;
+        _discovery = discovery;
     }
 
     /// <summary>
@@ -60,8 +64,8 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     /// une cible déjà testée dans un onglet reste cliquable (« Voir le test » : bascule sur l'onglet existant).
     /// </summary>
     public NearbyViewModel(INearbyTargetsProvider targetsProvider, IWifiScanner wifiScanner,
-                           Func<NearbyTestRequest, Task> testRequest, Action<string>? openUri = null)
-        : this(targetsProvider, wifiScanner, d => testRequest(new NearbyTestRequest(d, null)), openUri)
+                           Func<NearbyTestRequest, Task> testRequest, Action<string>? openUri = null, IDeviceDiscovery? discovery = null)
+        : this(targetsProvider, wifiScanner, d => testRequest(new NearbyTestRequest(d, null)), openUri, discovery)
     {
         _testRequest = testRequest;
     }
@@ -89,6 +93,8 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     public ObservableCollection<NearbyTargetViewModel> Targets { get; } = [];
 
     [ObservableProperty] public partial bool IsLoadingTargets { get; private set; }
+    /// <summary>Recherche des appareils en cours : la liste est déjà utilisable, les noms arrivent ensuite.</summary>
+    [ObservableProperty] public partial bool IsDiscovering { get; private set; }
     [ObservableProperty] public partial string? TargetsStatus { get; private set; }
 
     /// <summary>« relevé à HH:mm:ss » : heure du dernier relevé des cibles réussi ; vide avant le premier.</summary>
@@ -152,6 +158,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         _cts?.Dispose();
         _cts = null;
         IsLoadingTargets = false;
+        IsDiscovering = false;
         IsScanning = false;
         RefreshWifiCommand.NotifyCanExecuteChanged();
         RefreshTargetsCommand.NotifyCanExecuteChanged();
@@ -182,6 +189,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     private async Task LoadTargetsAsync(IPAddress? reference, CancellationToken token)
     {
         IsLoadingTargets = true;
+        IsDiscovering = false;
         RefreshTargetsCommand.NotifyCanExecuteChanged();
         if (Targets.Count == 0) TargetsStatus = Lang.T("Relevé des cibles en cours…", "Reading the targets…");
         NearbyTargetsSnapshot? snapshot;
@@ -204,6 +212,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
         if (token.IsCancellationRequested || _disposed) return;
         IsLoadingTargets = false;
+        IsDiscovering = snapshot?.Route is not null && _discovery is not null;
         RefreshTargetsCommand.NotifyCanExecuteChanged();
         if (snapshot is null)
         {
@@ -212,6 +221,41 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // Appareils déjà reconnus gardés pendant la nouvelle recherche : les cartes ne changent pas de nom deux fois.
+        ShowTargets(NearbyDevices.CarryOver(snapshot, _targets));
+        TargetsTimeText = Lang.T($"relevé à {DateTimeOffset.Now:HH:mm:ss}", $"read at {DateTimeOffset.Now:HH:mm:ss}");
+        UpdateMachineText();
+        if (IsDiscovering) await DiscoverDevicesAsync(snapshot, token);
+    }
+
+    /// <summary>Demande aux appareils de se présenter et complète les cartes déjà affichées.</summary>
+    private async Task DiscoverDevicesAsync(NearbyTargetsSnapshot snapshot, CancellationToken token)
+    {
+        IReadOnlyList<DiscoveredDevice> devices;
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            devices = await _discovery!.DiscoverAsync(snapshot.Route!.SourceAddress, token);
+            Trace.TraceInformation("PacketWatch : appareils reconnus : {0} ({1} ms)", devices.Count, watch.ElapsedMilliseconds);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : recherche des appareils : {0}", ex);
+            devices = [];
+        }
+
+        if (token.IsCancellationRequested || _disposed) return;
+        IsDiscovering = false;
+        RefreshTargetsCommand.NotifyCanExecuteChanged();
+        if (devices.Count > 0) ShowTargets(NearbyDevices.Apply(_targets ?? snapshot, devices));
+    }
+
+    private void ShowTargets(NearbyTargetsSnapshot snapshot)
+    {
         _targets = snapshot;
         Targets.Clear();
         foreach (var t in snapshot.Targets)
@@ -220,8 +264,6 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         }
 
         TargetsStatus = snapshot.Targets.Count == 0 ? Lang.T("Aucune cible trouvée.", "No target found.") : null;
-        TargetsTimeText = Lang.T($"relevé à {DateTimeOffset.Now:HH:mm:ss}", $"read at {DateTimeOffset.Now:HH:mm:ss}");
-        UpdateMachineText();
     }
 
     /// <summary>Bouton « Actualiser » des cibles : nouveau relevé (configuration réseau + table des voisins), sans balayage Wi-Fi.</summary>
@@ -233,7 +275,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         return LoadTargetsAsync(_reference ?? _currentTargets.FirstOrDefault(), _cts.Token);
     }
 
-    private bool CanRefreshTargets() => !_disposed && !IsLoadingTargets;
+    private bool CanRefreshTargets() => !_disposed && !IsLoadingTargets && !IsDiscovering;
 
     [RelayCommand(CanExecute = nameof(CanRefreshWifi))]
     private Task RefreshWifiAsync()
@@ -420,11 +462,14 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
         Target = target;
         Address = target.Address;
         Destination = target.Address.ToString();
-        RoleText = NearbyFormat.Role(target.Roles, target.Address);
+        var kind = target.Roles == TargetRoles.Neighbor && target.Device is { } device ? NearbyText.Kind(device.Kind) : null;
+        IsRecognized = kind is not null;
+        RoleText = kind ?? NearbyFormat.Role(target.Roles, target.Address);
         NameText = NearbyFormat.TargetName(target);
-        HasHostName = !string.IsNullOrWhiteSpace(target.HostName);
-        TitleText = HasHostName ? target.HostName!.Trim() : Destination;
-        SubtitleText = HasHostName ? NearbyFormat.TargetAddressLine(target, Destination) : NameText;
+        var name = NearbyText.Name(target);
+        HasName = name is not null;
+        TitleText = name ?? Destination;
+        SubtitleText = HasName ? NearbyFormat.TargetAddressLine(target, Destination) : NameText;
         DetailText = NearbyFormat.TargetDetail(target, route);
         ProfileText = Lang.T($"Profil {target.Profile.DisplayName}", $"{target.Profile.DisplayName} profile");
         IsCurrent = isCurrent;
@@ -436,14 +481,19 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
     /// <summary>Texte passé au test (zone incluse pour une adresse lien-local : <c>fe80::1%12</c>).</summary>
     public string Destination { get; }
 
+    /// <summary>Type d'appareil (« Imprimante ») s'il est connu, sinon rôle de la cible.</summary>
     public string RoleText { get; }
+
+    /// <summary>L'appareil a dit ce qu'il est : pastille en couleur.</summary>
+    public bool IsRecognized { get; }
+
     public string NameText { get; }
 
-    /// <summary>Titre de la carte : nom d'hôte si la résolution inverse a abouti, sinon l'adresse IP.</summary>
+    /// <summary>Titre de la carte : nom de l'appareil ou nom d'hôte, sinon l'adresse IP.</summary>
     public string TitleText { get; }
 
-    /// <summary>Nom d'hôte connu : titre en police normale, adresse en sous-titre.</summary>
-    public bool HasHostName { get; }
+    /// <summary>Nom connu : titre en police normale, adresse en sous-titre.</summary>
+    public bool HasName { get; }
 
     /// <summary>Sous le titre : « 192.168.1.20 · Synology » si le nom est connu, sinon <see cref="NameText"/>.</summary>
     public string SubtitleText { get; }
@@ -568,15 +618,15 @@ internal static class NearbyFormat
     /// <summary>« nas.lan · Synology », « Nom inconnu · adresse aléatoire possible ».</summary>
     public static string TargetName(NearbyTarget t)
     {
-        var name = string.IsNullOrWhiteSpace(t.HostName) ? Lang.T("Nom inconnu", "Unknown name") : t.HostName!;
-        var vendor = Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
+        var name = NearbyText.Name(t) ?? Lang.T("Nom inconnu", "Unknown name");
+        var vendor = t.Device?.Model ?? Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
         return vendor is null ? name : $"{name} · {vendor}";
     }
 
     /// <summary>Sous-titre d'une carte nommée : « 192.168.1.20 · Synology », « fe80::1%12 · fabricant inconnu ».</summary>
     public static string TargetAddressLine(NearbyTarget t, string address)
     {
-        var vendor = Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
+        var vendor = t.Device?.Model ?? Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
         return vendor is null ? address : $"{address} · {vendor}";
     }
 
@@ -602,6 +652,8 @@ internal static class NearbyFormat
             parts.Add(Lang.T("Serveur DHCP de la connexion", "DHCP server of the connection"));
         }
 
+        // Nom DNS remplacé dans le titre par celui de l'appareil : il reste utile pour retrouver la machine.
+        if (!string.IsNullOrWhiteSpace(t.HostName) && NearbyText.Name(t) != t.HostName.Trim()) parts.Add(t.HostName.Trim());
         if (t.LastSeenAgo is { } ago) parts.Add(Lang.T($"Vu il y a {Ago(ago)}", $"Seen {Ago(ago)} ago"));
         if (t.Mac is not null) parts.Add("MAC " + Mac(t.Mac));
         return parts.Count == 0 ? DisplayFormat.None : string.Join(" · ", parts);
