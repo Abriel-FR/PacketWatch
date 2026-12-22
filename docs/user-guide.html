@@ -124,7 +124,7 @@ figcaption b{color:var(--muted)}
 .body{display:grid;grid-template-columns:minmax(0,1.45fr) 6px minmax(0,1fr);min-height:220px}
 .body .gridp{padding:10px 8px 10px 12px;display:flex;gap:8px}
 .body .gridp .sg{flex:1;font-size:12px}
-.overview{width:10px;border-radius:3px;background:linear-gradient(180deg,var(--good) 0 30%,var(--lost) 30% 34%,var(--good) 34% 61%,var(--medium) 61% 66%,var(--good) 66%);opacity:.75;flex:none}
+.overview{width:14px;border-radius:3px;background:linear-gradient(180deg,var(--good) 0 58%,var(--lost) 58% 61%,var(--host) 61% 63%,var(--good) 63% 90%,var(--lost) 90% 92%,var(--good) 92%);flex:none}
 .split{background:var(--line);opacity:.6;cursor:col-resize}
 .side{padding:8px 10px;border-left:1px solid var(--line);min-width:0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}
@@ -139,6 +139,25 @@ figcaption b{color:var(--muted)}
 .hop .mini{font:500 11px/1 var(--f-mono);letter-spacing:.02em;white-space:nowrap}
 .hop .st{grid-column:2/4;display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px}
 .hop.hot .st b{color:var(--bad)}
+.app .btn.acc{background:#2B5C8A;border-color:#2B5C8A}
+.langsw{display:inline-flex;align-items:center;gap:6px;margin:0 6px 9px 10px}
+.langsw i{width:30px;height:16px;border-radius:8px;background:radial-gradient(circle at 22px 8px,#fff 0 6px,transparent 6.5px),#2B5C8A}
+.langsw.en i{background:radial-gradient(circle at 8px 8px,#fff 0 6px,transparent 6.5px),#2B5C8A}
+.langsw.en svg:last-child,.langsw.fr svg:first-child{opacity:.4}
+.diag{display:grid;grid-template-columns:210px minmax(0,1fr);gap:18px;padding:14px 12px 12px 36px;border-bottom:1px solid var(--line)}
+.diag p{margin:4px 0 0;color:var(--muted);font-size:11.5px;line-height:1.4}
+.lampbig{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:600;line-height:1.2} .lampbig i{width:11px;height:11px;border-radius:50%}
+.route{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.pt{position:relative;padding:26px 6px 0 0;font-size:11px;line-height:1.45;color:var(--muted);white-space:nowrap}
+.pt::before{content:"";position:absolute;left:0;right:0;top:9px;height:3px;background:var(--good)}
+.pt.mute::before{background:var(--dim)} .pt.last::before{right:auto;width:8px}
+.pt i{position:absolute;left:0;top:5px;width:11px;height:11px;border-radius:50%;background:var(--c)}
+.pt.key i{left:2px;top:1px;width:19px;height:19px;box-sizing:border-box;border:4px solid var(--panel);box-shadow:0 0 0 2px var(--c)}
+.pt b,.pt span{display:block;overflow:hidden;text-overflow:ellipsis} .pt b{color:var(--fg);font-weight:600;font-size:12px} .pt .ip{font-family:var(--f-mono);color:var(--fg)}
+.app h6{margin:0 0 6px;font:600 13.5px/1.3 var(--f-body);color:var(--fg)} .app h6.syn{border-top:1px solid var(--line);margin-top:8px;padding-top:9px}
+.app .side{padding:10px 14px} .app .side p{margin:0 0 5px;font-size:12px;line-height:1.45}
+.rc{display:grid;grid-template-columns:62px minmax(0,1fr);font-size:12px;line-height:1.4;margin-bottom:6px} .rc .h{font-family:var(--f-mono);font-size:11px;color:var(--muted)} .rc b,.rc div span{display:block} .rc div span{color:var(--muted)}
+.foot{display:flex;justify-content:space-between;flex-wrap:wrap;padding-left:24px;border-top:1px solid var(--line);background:#0F141B} .app .foot .legend,.app .foot .stats{border:0;padding-left:12px}
 .svc{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;white-space:nowrap}
 #serviceMock .svc:last-child{border-bottom:0}
 .svc .lbl,.svc .sep{color:var(--dim)} .svc .sp{flex:1}
@@ -155,7 +174,7 @@ figcaption b{color:var(--muted)}
 .status .why{color:var(--muted);font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pin{position:relative}
 .callout{position:absolute;z-index:2;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);font:700 11px/20px var(--f-mono);text-align:center;box-shadow:0 0 0 3px var(--bg)}
-.app .tabs,.app .ctl,.app .info,.app .svc,.app .legend,.app .stats,.app .status{padding-left:36px;position:relative}
+.app .tabs,.app .ctl,.app .svc{padding-left:36px;position:relative}
 .app .body .gridp{padding-left:36px}
 .app .callout{left:8px;top:50%;transform:translateY(-50%)}
 .app .side .callout{left:auto}
@@ -378,10 +397,12 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h3>New in version 1.2</h3>
   <ul>
     <li><strong>Test a service</strong>: a website or a server does not reply? The <em>Service</em> line of the test checks DNS, ping, port then HTTPS in order, and names the step that blocks, with a lead to follow. See <a href="#service">Testing a service</a>.</li>
+    <li><strong>New test screen</strong>: the full <a href="#fenetre">route</a> at the top, “What happened” and a summary next to the grid.</li>
+    <li><strong>Language</strong>: two flags and a switch, at the top right.</li>
   </ul>
   <h3>New in version 1.1</h3>
   <ul>
-    <li><strong>English or French</strong>: the application, its reports and this guide exist in both languages, with the <span class="ui">ENG / FR</span> button.</li>
+    <li><strong>English or French</strong>: the application, its reports and this guide exist in both languages.</li>
     <li><strong>Settings are kept</strong>: language, interval, export format, window and panel size.</li>
     <li><strong>A single symbol, “|”</strong>, in the grid and in Excel: only the color shows the quality, with a brighter yellow.</li>
     <li><strong><span class="ui">?</span> button</strong> that opens this guide, and a section on <strong>choosing the right Wi-Fi</strong>.</li>
@@ -390,7 +411,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <ul>
     <li><strong>Several tests in parallel</strong>, each in its own tab (up to 6), without erasing the previous ones.</li>
     <li><strong>Choice of network card</strong> (<span class="ui">Interface</span> list): compare Ethernet and Wi-Fi, or two Wi-Fi adapters, to the same destination.</li>
-    <li><strong>Computer segment</strong>: the events of your network card (link down, sleep, DHCP, Wi-Fi…) in <span class="k-host">blue</span> in the grid, and a <strong>probable cause</strong> when they explain the losses.</li>
+    <li><strong>Computer monitoring</strong>: the events of your network card (link down, sleep, DHCP, Wi-Fi…) in <span class="k-host">blue</span> in the grid, and a <strong>probable cause</strong> when they explain the losses.</li>
     <li><strong>Multi-target diagnostic</strong>: gateway, provider, Internet and destination pinged at the same moment, with a “Losses starting from…” verdict.</li>
     <li><strong>Jitter</strong> in the statistics, a <strong>Computer</strong> sheet in the Excel report, and <span class="ui">Export all…</span> to save every tab at once.</li>
   </ul>
@@ -401,10 +422,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="eyebrow">In 1 minute</div>
   <h2>Quick start</h2>
   <ol>
-    <li>Double-click <code>PacketWatch.exe</code>. The <strong>Nearby networks</strong> tab opens and lists what you can test. The <span class="ui">ENG / FR</span> button, at the top right, switches the application to French.</li>
+    <li>Double-click <code>PacketWatch.exe</code>. The <strong>Nearby networks</strong> tab opens and lists what you can test. The <strong>switch between the two flags</strong>, at the top right, sets the application to French.</li>
     <li>Click <span class="ui">Test</span> next to a target (your router, for example), <em>or</em> <span class="ui">+</span> → <strong>New test</strong> and type a destination: <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>…</li>
     <li>Press <kbd>Enter</kbd> or <span class="ui">▶ Start</span>. The grid fills up, five symbols per second.</li>
-    <li>Look at the <strong>indicator</strong> at the bottom left: <span class="k-good">green</span>, all is well; <span class="k-medium">yellow</span>, <span class="k-lost">red</span> or gray, something is happening. The grid tells you when.</li>
+    <li>Look at the <strong>indicator</strong> at the top left: <span class="k-good">green</span>, all is well; <span class="k-medium">yellow</span>, <span class="k-lost">red</span> or gray, something is happening. The grid tells you when, the summary on the right tells you where.</li>
     <li>When you have what you need: <span class="ui">⏹ Stop</span>, then <span class="ui">Export data</span> to attach an Excel report to your ticket.</li>
   </ol>
   <h3>Which destination should I choose?</h3>
@@ -429,7 +450,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <a class="use" href="#u-stable"><span class="glyph"><span class="k-good">||||||||</span><span class="k-lost">|</span><span class="k-good">|||</span></span><span class="q">Is my connection stable?</span><span class="a">A simple test to the router, then to the Internet.</span><span class="go">→ simple test</span></a>
     <a class="use" href="#u-intermittent"><span class="glyph"><span class="k-good">|||||</span><span class="k-lost">||||</span><span class="k-good">|||</span></span><span class="q">I get outages from time to time</span><span class="a">A long test that catches the outage and its time.</span><span class="go">→ long test</span></a>
     <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Where do the losses begin?</span><span class="a">On your side, at the provider, or further away.</span><span class="go">→ multi-target</span></a>
-    <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Is it my computer?</span><span class="a">Cable, card, sleep, DHCP or Wi-Fi dropping out.</span><span class="go">→ Computer segment</span></a>
+    <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Is it my computer?</span><span class="a">Cable, card, sleep, DHCP or Wi-Fi dropping out.</span><span class="go">→ “This computer” detail</span></a>
     <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-good">||</span><span class="k-medium">|</span><span class="k-good">|</span><span class="k-medium">|</span></span><span class="q">Which card or which Wi-Fi is better?</span><span class="a">Two tabs, two cards, same destination.</span><span class="go">→ tabs + Interface</span></a>
     <a class="use" href="#service"><span class="glyph"><span class="k-good">DNS ✓</span> <span class="k-lost">Port ✗</span></span><span class="q">A website or a server does not reply</span><span class="a">Name, machine, port or website: which step blocks?</span><span class="go">→ test a service</span></a>
     <a class="use" href="#u-report"><span class="glyph k-muted">Summary · Computer · …</span><span class="q">I need to provide evidence</span><span class="a">A timestamped Excel report, ready for a ticket.</span><span class="go">→ export</span></a>
@@ -484,11 +505,11 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   </article>
 
   <article class="scen" id="u-host">
-    <header><h3>Is it my computer?</h3><span class="tag">Computer segment · any test</span></header>
+    <header><h3>Is it my computer?</h3><span class="tag">click “This computer” · any test</span></header>
     <div class="in">
       <div><h4>Do</h4><ol>
         <li>Nothing special: computer monitoring starts with every test (one reading per second).</li>
-        <li>To the right of the grid, click the <strong>Computer</strong> segment. A blue badge counts the events that occurred.</li>
+        <li>On the route, click <strong>This computer</strong>. Events also appear in blue under “What happened”.</li>
       </ol></div>
       <div><h4>Read</h4><ul>
         <li>A <strong>Probable cause</strong> box appears when most loss series follow a computer event.</li>
@@ -547,18 +568,21 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="tab plus">+</span>
         <span class="sp"></span>
         <span class="btn" style="margin-bottom:5px">Export all…</span>
-        <span class="btn" style="margin:0 0 5px 4px">?</span>
+        <span class="langsw en"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="10" fill="#23367A"/><path d="M3 3l14 14M17 3L3 17" stroke="#fff" stroke-width="3.4"/><path d="M3 3l14 14M17 3L3 17" stroke="#C8283C" stroke-width="1.3"/><path d="M10 0v20M0 10h20" stroke="#fff" stroke-width="6"/><path d="M10 0v20M0 10h20" stroke="#C8283C" stroke-width="3.4"/></svg><i></i><svg viewBox="0 0 20 20" width="16" height="16"><path d="M6.7.6a10 10 0 0 0 0 18.8z" fill="#2A4B9B"/><path d="M6.7.6a10 10 0 0 1 6.6 0v18.8a10 10 0 0 1-6.6 0z" fill="#fff"/><path d="M13.3.6a10 10 0 0 1 0 18.8z" fill="#D8303F"/></svg></span><span class="btn" style="margin:0 0 5px 4px">?</span>
       </div>
       <div class="ctl" style="position:relative">
         <span class="callout">2</span>
-        <span class="field" style="min-width:120px">8.8.8.8</span>
-        <span class="lbl">Interface</span><span class="field">Ethernet (index 13, 192.168.1.50) ▾</span>
+        <span class="field" style="flex:1">8.8.8.8</span>
+        <span class="field">Ethernet (index 13, 192.168.1.50) ▾</span>
         <span class="field">200 ms ▾</span>
-        <span class="btn dis">▶ Start</span><span class="btn">⏸ Pause</span><span class="btn">⏹ Stop</span>
+        <span class="btn">⏸ Pause</span><span class="btn">⏹ Stop</span><span class="btn acc">Export data</span>
       </div>
-      <div class="info" style="position:relative">
-        <span class="callout">3</span>
-        <div><span>Target IP </span><b>8.8.8.8</b></div><div><span>Source IP </span><b>192.168.1.50</b></div><div><span>Interface </span><b>Ethernet</b></div><div><span>Started </span><b>2026-10-26 14:02:00</b></div>
+      <div class="diag" style="position:relative">
+        <span class="callout" style="top:24px">3</span>
+        <div><div class="lampbig"><i style="background:var(--medium)"></i>Slight instability</div>
+          <p>1 loss over 1 min · 2 slow replies.</p>
+          <p>Test running, started 2026-10-26 14:02:00</p></div>
+        <div class="route"><div class="pt key" style="--c:var(--good)"><i></i><b>This computer</b><span class="ip">192.168.1.50</span><span>Ethernet, 100 Mb/s</span></div><div class="pt key" style="--c:var(--good)"><i></i><b>Router</b><span class="ip">192.168.1.254</span><span>2.0 ms, loss 0%</span></div><div class="pt key mute" style="--c:var(--good)"><i></i><b>Provider</b><span class="ip">203.0.113.1</span><span>6.0 ms, loss 0%</span></div><div class="pt mute" style="--c:var(--muted)"><i></i><b>Silent device</b><span>does not reply to pings</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relay</b><span class="ip">198.51.100.68</span><span>9.0 ms, loss 0%</span></div><div class="pt key last" style="--c:var(--medium)"><i></i><b>Destination</b><span class="ip">8.8.8.8</span><span>11 ms, loss 0.3%</span></div></div>
       </div>
       <div class="svc" style="position:relative">
         <span class="callout">4</span>
@@ -573,42 +597,35 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div class="split" title="Separator"></div>
         <div class="side" style="position:relative">
           <span class="callout" style="right:6px;top:18px">6</span>
-          <div class="seg"><span class="on">Network path</span><span>Computer <span class="badge">2</span></span></div>
-          <div class="hop"><span class="n">1</span><span class="ip">192.168.1.254 <span class="role">Gateway · Router</span></span><span class="mini" data-p="|30"></span><span class="st"><span>2 ms</span><b style="color:var(--muted);font-weight:400">0%</b></span></div>
-          <div class="hop"><span class="n">2</span><span class="ip">203.0.113.1</span><span class="mini" data-p="|30"></span><span class="st"><span>6 ms</span><span>0%</span></span></div>
-          <div class="hop"><span class="n">3</span><span class="ip">*</span><span class="mini" data-p="·30"></span><span class="st"><span>Silent</span><span></span></span></div>
-          <div class="hop"><span class="n">4</span><span class="ip">198.51.100.68</span><span class="mini" data-p="|10:2|18"></span><span class="st"><span>9 ms</span><span>0%</span></span></div>
-          <div class="hop"><span class="n">5</span><span class="ip">8.8.8.8 <span class="role">Destination</span></span><span class="mini" data-p="|10:2|17X"></span><span class="st"><span>10 ms</span><span>0.3%</span></span></div>
+          <h6>What happened</h6>
+          <div class="rc"><span class="h">14:06:50</span><div><b class="">1 loss</b><span>Too short to be located on the route.</span></div></div>
+          <div class="rc"><span class="h">14:05:52</span><div><b class="k-host">Speed changed</b><span>1 Gb/s → 100 Mb/s</span></div></div>
+          <div class="rc"><span class="h">14:05:46</span><div><b class="">10 losses in a row</b><span>From the router, the first device on the route.</span></div></div>
+          <h6 class="syn">Summary</h6>
+          <p><b class="k-bad">The outage starts on your side.</b><br>At 14:05:46, the router was not replying either. Check the cable or the Wi-Fi, then the router.</p>
+          <p class="k-muted">1 other loss is not covered by this explanation.</p>
         </div>
       </div>
-      <div class="legend" style="position:relative">
+      <div class="foot" style="position:relative">
         <span class="callout">7</span>
-        <span><b class="k-good">|</b> &lt; 50 ms</span><span><b class="k-medium">|</b> 50–149 ms</span><span><b class="k-bad">|</b> ≥ 150 ms</span><span><b class="k-lost">|</b> lost</span><span><b class="k-muted">·</b> silent hop (path)</span><span><b class="k-host">◆</b> computer event</span><span style="margin-left:auto">Internet profile</span>
-      </div>
-      <div class="stats" style="position:relative">
-        <span class="callout">8</span>
-        <div><span>Sent </span><b>1,520</b></div><div><span>Replies </span><b>1,515</b></div><div><span>Lost </span><b class="k-lost">5</b></div><div><span>Loss </span><b>0.33%</b></div><div><span>Min </span><b>4 ms</b></div><div><span>Avg </span><b>11 ms</b></div><div><span>Max </span><b>187 ms</b></div><div><span>Jitter </span><b>2.4 ms</b></div><div><span>Worst streak </span><b>4 at 14:02:26</b></div>
-      </div>
-      <div class="status" style="position:relative">
-        <span class="callout">9</span>
-        <span class="lamp"><i style="background:var(--medium)"></i>Slight instability</span>
-        <span class="why">1 loss over 1 min · 2 slow replies</span>
-        <span class="btn">Export data</span>
+        <div class="legend"><span><b class="k-good">|</b> &lt; 50 ms</span><span><b class="k-medium">|</b> 50–149 ms</span><span><b class="k-bad">|</b> ≥ 150 ms</span><span><b class="k-lost">|</b> lost</span><span><b class="k-host">◆</b> computer event</span></div>
+        <div class="stats"><div><span>Lost </span><b class="k-lost">11 of 1520</b></div><div><span>Loss </span><b class="">0.72%</b></div><div><span>Min </span><b class="">4 ms</b></div><div><span>Avg </span><b class="">11 ms</b></div><div><span>Max </span><b class="">187 ms</b></div><div><span>Worst streak </span><b class="">10 (at 14:05:46)</b></div><div><span>Jitter </span><b class="">2.4 ms</b></div></div>
       </div>
     </div></div>
     <figcaption><b>Fig. 1</b> · a test tab to 8.8.8.8, forced Ethernet card, two other tests in parallel</figcaption>
   </figure>
   <ol class="zones">
     <li><span class="num">1</span><span><strong>Tabs</strong>: Nearby networks, then one tab per test. The dot takes the color of the indicator; the ≡ icon marks a multi-target diagnostic. <span class="ui">+</span> opens a test or a multi-target diagnostic, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
-    <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start / Pause / Stop.</span></li>
-    <li><span class="num">3</span><span><strong>Information</strong>: address tested, address of your computer actually used, card used, start time.</span></li>
+    <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start (or Pause and Stop), export.</span></li>
+    <li><span class="num">3</span><span><strong>Indicator and route</strong>: the state over the last minute, then every point along the way, from this computer to the destination, with its latency and loss. <strong>Click a point</strong> to open its detail: <a href="#poste">this computer</a> or the <a href="#chemin">network path</a>.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (optional): a port to test in addition to the ping, with the step that blocks. See <a href="#service">Testing a service</a>.</span></li>
-    <li><span class="num">5</span><span><strong>Signal grid</strong> and its <strong>overview strip</strong> on the right, which sums up the whole test in miniature.</span></li>
-    <li><span class="num">6</span><span><strong>Side panel</strong> with two segments: <em>Network path</em> and <em>Computer</em>. Drag the separator with the mouse.</span></li>
-    <li><span class="num">7</span><span><strong>Legend</strong>: color thresholds of the profile in use (LAN or Internet).</span></li>
-    <li><span class="num">8</span><span><strong>Statistics</strong> accumulated since the start of the test.</span></li>
-    <li><span class="num">9</span><span><strong>Status bar</strong>: stability indicator, explanation in figures, export.</span></li>
+    <li><span class="num">5</span><span><strong>Signal grid</strong> and its <strong>overview strip</strong> on the right: the whole test in miniature, losses in red and computer events in blue.</span></li>
+    <li><span class="num">6</span><span><strong>What happened</strong>, most recent first, then the <strong>summary</strong>: where the problem starts and what to check. Drag the separator with the mouse.</span></li>
+    <li><span class="num">7</span><span><strong>Legend</strong> (thresholds of the LAN or Internet profile) and <strong>statistics</strong> since the start of the test.</span></li>
   </ol>
+  <h3>Reading the summary</h3>
+  <p>PacketWatch compares each outage with the readings of the route taken at the same moment, then names the first point affected: this computer, the router, a device further along, or the destination alone. The texts follow fixed rules, without Internet access and without sending any data.</p>
+  <p>The route is read once per second. An isolated loss is therefore often “too short to be located”: keep the test running, an outage of a few seconds is enough to reach a conclusion. On a long route, the devices in between are grouped (“8 devices”): hover over the group or click it to see them all.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -627,7 +644,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     </tbody>
   </table></div>
   <div class="note-box tip"><b>Colors hard to tell apart?</b>A lost ping always has a red background, and hovering over a symbol shows its result in words (good, fair, poor or lost).</div>
-  <p>The profile is chosen automatically from the address: <strong>LAN</strong> for a private address (router, printer, internal server), <strong>Internet</strong> for everything else. It is shown in the legend. Beyond 150 ms, voice and video calls start to degrade.</p>
+  <p>The profile is chosen automatically from the address: <strong>LAN</strong> for a private address (router, printer, internal server), <strong>Internet</strong> for everything else. It is shown when you hover over the legend. Beyond 150 ms, voice and video calls start to degrade.</p>
 
   <h3>Event rows</h3>
   <p>Between two rows of pings, PacketWatch inserts a timestamped row whenever something changes. Its color tells where the event comes from.</p>
@@ -679,12 +696,12 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td class="nw"><span class="k-muted">●</span> Outage in progress</td><td>at least the last 5 pings are lost: the destination no longer replies</td></tr>
     </tbody>
   </table></div>
-  <p>When the Computer segment has found a cause, the explanation repeats it: “3 losses over 1 min · probable cause: network link”. Hover over the indicator for the detailed figures and rules.</p>
+  <p>When computer monitoring has found a cause, the explanation repeats it: “3 losses over 1 min · probable cause: network link”. Hover over the indicator for the detailed figures and rules.</p>
   <h3>The statistics</h3>
   <div class="tbl"><table>
     <thead><tr><th>Value</th><th>What it says</th><th>What to watch</th></tr></thead>
     <tbody>
-      <tr><td class="nw">Sent, Replies, Lost, Loss</td><td>the totals since the start of the test</td><td>a lasting loss above 1% is noticeable in everyday use</td></tr>
+      <tr><td class="nw">Lost (of sent), Loss</td><td>the totals since the start of the test</td><td>a lasting loss above 1% is noticeable in everyday use</td></tr>
       <tr><td class="nw">Min, Avg, Max</td><td>shortest, average and longest response time; “&lt; 1 ms” for a very close device</td><td>a Max far above the Avg points to isolated spikes</td></tr>
       <tr><td class="nw">Jitter</td><td>average difference between two successive response times (“—” before two replies)</td><td>beyond 20 to 30 ms, voice and video stutter even without loss</td></tr>
       <tr><td class="nw">Worst streak</td><td>the highest number of pings lost in a row, with its time</td><td>multiply by the interval to get the duration of the longest outage</td></tr>
@@ -703,14 +720,14 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="chemin">
   <div class="eyebrow">Reading · 4</div>
   <h2>Network path</h2>
-  <p>The <strong>Network path</strong> segment shows every device (“hop”) crossed to reach the destination: your router, the provider's routers, then those of the Internet. It is read continuously, one round per second, and rediscovered every 30 s, at each network change and with <span class="ui">Restart</span>.</p>
+  <p>The <strong>route</strong> at the top of the test sums up the path. Click any of its points, except “This computer”, to open the full <strong>network path</strong> on the right; <span class="ui">Back to the recap</span> returns to the summary. The path shows every device (“hop”) crossed to reach the destination: your router, the provider's routers, then those of the Internet. It is read continuously, one round per second, and rediscovered every 30 s, at each network change and with <span class="ui">Restart</span>.</p>
   <p>Each row gives the hop number, its address, its role (Gateway, Private network, Destination), its name and the vendor of the router, a <strong>mini grid</strong> aligned in time (right-hand column = now), the average latency and the loss over the last minute (orange from 5%).</p>
   <h3>Three readings to know</h3>
   <div class="readings" id="paths"></div>
   <ul>
     <li><strong>“2 addresses”</strong>: several routers take turns at this hop (load balancing). This is normal.</li>
     <li>The <strong>explanation box</strong> below the hops puts the situation into plain words (“losses starting from hop 3”, “the router limits its replies”).</li>
-    <li><span class="ui">Hide</span> gives the grid its full width back; the panel button in the legend shows it again. Drag the separator with the mouse: the wider the panel, the further back its mini grids go. Double-click: default width. Width, selected segment and hidden state are shared by all tabs.</li>
+    <li>Drag the separator with the mouse: the wider the panel, the further back its mini grids go. Double-click: default width. The width is shared by all tabs.</li>
   </ul>
 </section>
 
@@ -718,10 +735,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="poste">
   <div class="eyebrow">Reading · 5</div>
   <h2>Computer: when the cause is on the machine</h2>
-  <p>During each test, PacketWatch reads the state of the network card in use every second: link, speed, addresses, gateway, DNS, DHCP lease, VPN, error counters and, for a Wi-Fi card, the access point and the signal. Each change becomes a <strong>computer event</strong>, marked in <span class="k-host">blue</span> in the grid and listed in the <strong>Computer</strong> segment.</p>
+  <p>During each test, PacketWatch reads the state of the network card in use every second: link, speed, addresses, gateway, DNS, DHCP lease, VPN, error counters and, for a Wi-Fi card, the access point and the signal. Each change becomes a <strong>computer event</strong>, marked in <span class="k-host">blue</span> in the grid and listed on the right, under “What happened”. Click <strong>This computer</strong>, at the start of the route, for the full state of the card.</p>
   <div class="two">
     <figure style="margin-top:6px">
-      <div class="win"><div class="win-title"><span class="seg" style="margin:0"><span>Network path</span><span class="on">Computer <span class="badge">3</span></span></span><span style="margin-left:auto">read every second</span></div>
+      <div class="win"><div class="win-title"><span class="btn">‹ Back to the recap</span></div>
       <div class="host" style="padding:10px 12px">
         <div class="cause"><b>Probable cause: network link</b><span>2 loss series, all preceded by a computer event (5 s)</span></div>
         <h5>Current status · Ethernet</h5>
@@ -741,7 +758,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div class="ev"><span class="h">14:05:20</span><span class="l">Link restored after 8 s · 1 Gb/s</span><span class="i ok">no loss within 5 s</span></div>
         <div class="ev"><span class="h">14:11:47</span><span class="l">Link down · 3 link drops (5 s)</span><span class="i">21 losses within 5 s</span></div>
       </div></div>
-      <figcaption><b>Fig. 4</b> · Computer segment after the cable was unplugged twice</figcaption>
+      <figcaption><b>Fig. 4</b> · “This computer” detail after the cable was unplugged twice</figcaption>
     </figure>
     <div>
       <h3 style="margin-top:6px">How the probable cause is found</h3>
@@ -767,7 +784,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td class="nw">sleep</td><td>Resumed from sleep (duration)</td><td>power management of the computer or the card; losses during sleep are not a network fault</td></tr>
     </tbody>
   </table></div>
-  <p class="muted">On Linux, the Computer segment shows neither DHCP nor Wi-Fi. With <code>--no-host</code>, monitoring is disabled and the segment says so.</p>
+  <p class="muted">On Linux, the computer detail shows neither DHCP nor Wi-Fi. With <code>--no-host</code>, monitoring is disabled and the panel says so.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -794,7 +811,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   </table></div>
   <div class="note-box"><b>How the verdict is computed</b>It covers the last minute and waits for enough rounds (about 20 s at 200 ms, 60 s at 1000 ms). The destination must lose at least 1%. The zone selected is that of the <em>first</em> target, from nearest to farthest, that loses at least 1% <em>and</em> shares its rounds with at least half of the destination's losses. Pings sent while “Network lost” applies never count in the verdict.</div>
   <ul>
-    <li><span class="ui">Open the destination in a test tab</span> opens (or finds) a simple test to the same destination with the same card, with its network path and Computer segment.</li>
+    <li><span class="ui">Open the destination in a test tab</span> opens (or finds) a simple test to the same destination with the same card, with its route and its recap.</li>
     <li>When the verdict points to the local network and computer events occurred within the minute, the <strong>see Computer</strong> link unfolds them below the banner.</li>
   </ul>
 </section>
@@ -942,7 +959,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="export">
   <div class="eyebrow">Tools · 5</div>
   <h2>Exporting</h2>
-  <p><span class="ui">Export data</span> (status bar of a test) or <span class="ui">Export</span> (multi-target diagnostic) opens the export window of the displayed tab, titled with its destination and card. Exporting also works while the test is running: the file describes the moment of the click, and the test continues.</p>
+  <p><span class="ui">Export data</span> (top right of a test) or <span class="ui">Export</span> (multi-target diagnostic) opens the export window of the displayed tab, titled with its destination and card. Exporting also works while the test is running: the file describes the moment of the click, and the test continues.</p>
   <div class="two">
     <div>
       <h3>Excel report of a test</h3>
@@ -1018,7 +1035,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td>Message saying that the name has no IPv6 address</td><td><code>-6</code> is forced, the destination has no IPv6</td><td>restart without <code>-6</code></td></tr>
       <tr><td>Source IP “Network unavailable”</td><td>the computer is no longer connected</td><td>cable, Wi-Fi, airplane mode; the test resumes by itself</td></tr>
       <tr><td>Card message at the start (no route, card unavailable…)</td><td>the forced card cannot reach the destination</td><td>choose another card or “Automatic (route)”</td></tr>
-      <tr><td>Computer segment “Waiting for the route…”</td><td>no card monitored yet (no network)</td><td>it fills in as soon as the network is back</td></tr>
+      <tr><td>Computer detail “Waiting for the route…”</td><td>no card monitored yet (no network)</td><td>it fills in as soon as the network is back</td></tr>
       <tr><td>Multi-target: grayed-out “unresolved” chip</td><td>the name of this target could not be resolved</td><td>it is not pinged; remove it or add its IP address</td></tr>
       <tr><td>Message about an unexpected error, the application continues</td><td>an internal incident was caught</td><td>nothing to do; if it happens again, send us the log</td></tr>
       <tr><td>Export: Excel limit exceeded</td><td>more than about one million rows</td><td>shorten the period, uncheck Raw data or switch to split CSV</td></tr>
@@ -1035,8 +1052,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>How long can I let a test run? And how many at once?</summary><p>As long as needed, even 24 h; at 500 or 1000 ms for very long durations. Six tabs can run together. PacketWatch never closes by itself.</p></details>
   <details class="faq"><summary>Does path or computer monitoring load the network?</summary><p>Very little: one small ping per hop per second for the path, nothing sent for the computer (it simply reads the state of the card). To turn them off: <code>--no-path</code>, <code>--no-host</code>.</p></details>
   <details class="faq"><summary>Windows shows a warning at first launch.</summary><p>This is common for an unsigned tool. If you trust the source of the file: “More info”, then “Run anyway”. No admin rights or installation are needed.</p></details>
-  <details class="faq"><summary>How do I switch the application to French?</summary><p>PacketWatch opens in English at first launch. Click <span class="ui">ENG / FR</span> at the top right: the window reopens in French, and this choice is kept. If a test tab is open, the change waits for the next launch so that nothing is erased. Exported reports and this guide follow the language of the application.</p></details>
-  <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p></details>
+  <details class="faq"><summary>How do I switch the application to French?</summary><p>PacketWatch opens in English at first launch. Click the switch between the two flags, at the top right: the window reopens in French, and this choice is kept. If a test tab is open, the change waits for the next launch so that nothing is erased. Exported reports and this guide follow the language of the application.</p></details>
+  <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the width of the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p></details>
   <details class="faq"><summary>What should I send to support?</summary><p>The Excel report exported during or just after the problem (or all tabs with <span class="ui">Export all…</span>). If you are asked for the technical log: <code>%TEMP%\PacketWatch</code> folder, to type in the address bar of File Explorer. The log is written in French.</p></details>
 
   <footer>PacketWatch 1.2 · Network Signal Monitor · user guide</footer>
@@ -1100,10 +1117,11 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
   // ---------- fenêtre annotée ----------
   $('appGrid').innerHTML=grid([
-    ['14:02:00','|40'],['14:02:08','|31:2|7'],['14:02:16','|40'],
-    ['14:02:24','|8X4|28'],['14:02:32','|32-|7'],
-    {m:'host',t:'14:02:40',l:'Speed changed: 1 Gb/s → 100 Mb/s'},
-    ['14:02:40','|24:|15'],['14:02:48','|27']
+    ['14:05:44','|10X10|20'],
+    {m:'host',t:'14:05:52',l:'Speed changed: 1 Gb/s → 100 Mb/s'},
+    ['14:05:52','|40'],['14:06:00','|31:2|7'],['14:06:08','|40'],
+    ['14:06:16','|24-|15'],['14:06:24','|40'],['14:06:32','|40'],
+    ['14:06:40','|6-|33'],['14:06:48','|10X|29'],['14:06:56','|40']
   ]);
   document.querySelectorAll('.mini[data-p]').forEach(el=>{el.innerHTML='<span class="sg" style="font-size:11px;overflow:visible">'+cells(el.dataset.p,100)+'</span>';});
 
@@ -1132,7 +1150,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
      d:'<b>Next:</b> compare with the router. If the router is clean, your local network is not the cause. Below 0.5%, the impact is rarely noticed.'},
     {t:'Micro-outage',p:pill('var(--lost)','severe'),rows:[['09:00:00','|60'],['09:00:12','|34X9|17','≈ 1.8 s','e'],['09:00:24','|60']],
      s:'A block of red <b class="k-lost">|</b> symbols for a few seconds, then everything comes back. The indicator turns gray during the outage, then red. Worst streak measures it.',
-     d:'<b>Next:</b> look for a blue row just before (Computer segment). Without a computer event, move on to the multi-target diagnostic.'},
+     d:'<b>Next:</b> look for a blue row just before (“What happened”). Without a computer event, move on to the multi-target diagnostic.'},
     {t:'Long outage',p:pill('var(--muted)','outage'),rows:[['09:00:00','|22X38'],['09:00:12','X60'],['09:00:24','X46|14']],
      s:'Whole rows of red <b class="k-lost">|</b> symbols. The destination, or the whole path, stops replying for many seconds.',
      d:'<b>Next:</b> the network path shows the last hop that still replied. Note the time for the provider or the server team.'},
@@ -1147,7 +1165,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
      d:'<b>Next:</b> think of a Wi-Fi scan by the computer, a scheduled task, a device that resets itself, a lease renewal.'},
     {t:'Gradual degradation',p:pill('var(--lost)','severe'),rows:[['09:00:00','|52:|7'],['09:00:12','|30:4|10:3|13'],['09:00:24',':12-2:10X:15-3:17'],['09:00:36','-8X2:6X3-11X4:26']],
      s:'Green gives way to yellow, then to orange and losses. The link is wearing out: Wi-Fi signal going down, congestion going up.',
-     d:'<b>Next:</b> Computer segment (“Weak Wi-Fi signal”, speed changed) and Nearby networks (congested channel).'},
+     d:'<b>Next:</b> “This computer” detail (“Weak Wi-Fi signal”, speed changed) and Nearby networks (congested channel).'},
     {t:'Losses preceded by a computer event',p:pill('var(--host)','computer'),rows:[['09:00:00','|60'],{m:'host',t:'09:00:12',l:'Wi-Fi access point changed: Home-5G (F4:CA…) → Home-5G (F4:CB…)'},['09:00:12','|3X7|50','4 losses within 5 s','h']],
      s:'A <b class="k-host">blue</b> row, then losses: the computer changed state just before. Here, the Wi-Fi switched access points.',
      d:'<b>Next:</b> if it happens again, the “Probable cause” box appears. Act on the computer or its connection, not on the network.'},
