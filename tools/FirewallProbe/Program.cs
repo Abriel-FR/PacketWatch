@@ -3,8 +3,19 @@ using System.Net.Sockets;
 using System.Text;
 using PacketWatch.Core.Discovery;
 
+System.Diagnostics.Trace.Listeners.Add(new System.Diagnostics.ConsoleTraceListener());
 switch (args[0])
 {
+    case "send":
+        using (var u = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+        {
+            u.Bind(new IPEndPoint(IPAddress.Parse(args[1]), 0));
+            if (args[4] == "if") u.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, IPAddress.Parse(args[1]).GetAddressBytes());
+            u.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastTimeToLive, int.Parse(args[3]));
+            var ep = IPEndPoint.Parse(args[2]);
+            for (var i = 0; i < 3; i++) { Console.WriteLine($"send {string.Join(' ', args[1..])}: {u.SendTo(Encoding.ASCII.GetBytes(string.Join(' ', args[2..])), ep)}"); await Task.Delay(200); }
+        }
+        break;
     case "discover":
         var found = await new DeviceDiscovery().DiscoverAsync(IPAddress.Parse(args[1]), CancellationToken.None);
         Console.WriteLine($"DISCOVER from {args[1]}: {found.Count} device(s)");
@@ -40,12 +51,16 @@ switch (args[0])
             using var u = new UdpClient(AddressFamily.InterNetwork);
             u.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
             u.Client.Bind(new IPEndPoint(IPAddress.Any, port));
-            u.JoinMulticastGroup(IPAddress.Parse(group));
+            foreach (var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+                foreach (var a in nic.GetIPProperties().UnicastAddresses.Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a.Address)))
+                {
+                    u.JoinMulticastGroup(IPAddress.Parse(group), a.Address); Console.WriteLine($"join {group} on {a.Address}");
+                }
             Console.WriteLine($"ready {port}");
             while (true)
             {
                 var r = await u.ReceiveAsync();
-                Console.WriteLine($"{port}: {r.Buffer.Length} bytes from {r.RemoteEndPoint}");
+                Console.WriteLine($"{port}: {r.Buffer.Length} bytes from {r.RemoteEndPoint} {(r.Buffer.Length < 60 ? Encoding.ASCII.GetString(r.Buffer) : "")}");
                 using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
                 probe.Connect(r.RemoteEndPoint);
                 await u.SendAsync(reply(((IPEndPoint)probe.LocalEndPoint!).Address), r.RemoteEndPoint);
@@ -61,6 +76,8 @@ switch (args[0])
         }
         await Task.WhenAll(
             Answer("224.0.0.251", 5353, Mdns),
+            Answer("239.1.2.3", 1901, Mdns),
+            Answer("239.255.255.250", 1902, Mdns),
             Answer("239.255.255.250", 1900, ip => Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nLOCATION: http://{ip}:8200/d.xml\r\nST: upnp:rootdevice\r\n\r\n")));
         break;
 }
