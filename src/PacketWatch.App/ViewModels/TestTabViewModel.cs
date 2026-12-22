@@ -239,7 +239,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         !IsReopened && string.Equals(TestDestination, destination.Trim(), StringComparison.OrdinalIgnoreCase)
         && string.Equals(TestCard?.Id, card?.Id, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>L'onglet affiche un test relu d'un fichier.</summary>
+    /// <summary>L'onglet affiche un test relu d'un fichier : lecture seule, il ne peut ni être relancé ni modifié.</summary>
     public bool IsReopened => _session is SavedSession;
 
     /// <summary>Fermeture à confirmer : test en cours (ou en démarrage), ou résultats ni enregistrés ni exportés.</summary>
@@ -343,7 +343,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     private SessionState DisplayedState => _session?.State ?? SessionState.Idle;
     private bool HasActiveTest => DisplayedState is SessionState.Running or SessionState.Paused;
 
-    private bool CanStart() => !_disposed && _starting is null && !HasActiveTest;
+    private bool CanStart() => !_disposed && !IsReopened && _starting is null && !HasActiveTest;
     private bool CanTogglePause() => !_stopping && HasActiveTest;
     private bool CanStop() => !_stopping && (_starting is not null || HasActiveTest);
     private bool CanExport() => !_disposed && !_exportOpen && _services.ShowExport is not null && _session?.Info is not null;
@@ -619,27 +619,26 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         await DisposeQuietlyAsync(previous);
     }
 
-    /// <summary>
-    /// Affiche un test relu d'un fichier. Destination, intervalle et carte sont repris : « Démarrer » relance le même test. Une
-    /// carte absente de ce poste devient « Automatique ».
-    /// </summary>
+    /// <summary>Affiche un test relu d'un fichier, en lecture seule. Destination, carte et intervalle sont ceux du test.</summary>
     internal void Reopen(SavedSession session)
     {
         Destination = session.Options.Destination;
         SelectedInterval = Intervals.FirstOrDefault(i => i.Milliseconds == session.Options.Probe.IntervalMs) ?? SelectedInterval;
-        LoadInterfaces(session.Options.SourceInterface);
-        if (SelectedInterfaceChoice?.Card is { } card && !IsActiveCard(card)) LoadInterfaces(null);
+        ShowSavedInterface(session.Options.SourceInterface);
         Show(session);
     }
 
-    private bool IsActiveCard(SourceInterface card)
+    /// <summary>La carte du test, même absente de ce poste : la liste ne sert plus à choisir.</summary>
+    private void ShowSavedInterface(SourceInterface? card)
     {
-        try { return _services.Interfaces.GetActive().Any(c => string.Equals(c.Id, card.Id, StringComparison.OrdinalIgnoreCase)); }
-        catch (Exception ex)
-        {
-            Trace.TraceError("PacketWatch UI : liste des cartes : {0}", ex);
-            return false;
-        }
+        _refreshingInterfaces = true;
+        var choice = card is null ? InterfaceChoice.Automatic : InterfaceChoice.For(card);
+        Interfaces.Clear();
+        Interfaces.Add(choice);
+        SelectedInterfaceChoice = choice;
+        _card = card;
+        _refreshingInterfaces = false;
+        OnPropertyChanged(nameof(SourceInterface));
     }
 
     /// <summary>Remplace le test affiché et rend le précédent, à libérer.</summary>
@@ -649,6 +648,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         Detach(previous);
         _session = session;
         DisplayedSession = session;
+        OnPropertyChanged(nameof(IsReopened));
         Attach(session);
         _recapTick = -RecapIntervalMs;
         Recap.Attach(session);
@@ -722,7 +722,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         var state = DisplayedState;
 
         IsPaused = state == SessionState.Paused;
-        CanEditSettings = !_disposed && _starting is null && !HasActiveTest;
+        CanEditSettings = CanStart();
         CanChooseInterface = CanEditSettings && SupportsInterfaceSelection;
         Service.HasTest = !_disposed && !IsReopened && s?.Info is not null;
         HasPoints = s?.Points.Count > 0;

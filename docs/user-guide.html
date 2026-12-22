@@ -959,7 +959,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><span class="ui">Save</span>, to the left of the export, writes a <code>.pwtest</code> file. Nothing is saved automatically. The test can be running: it continues, and the file holds the measurements received up to the moment it is saved.</li>
     <li>The <strong>folder</strong>, to the right of <span class="ui">+</span>, opens a file in a new tab. Its title is <code>destination · date</code>.</li>
     <li>You get back the grid, <a href="#points">all points</a>, the <a href="#chemin">network path</a>, <a href="#poste">this computer</a> as it was, “What happened”, the summary and the statistics. Exporting works too. Not included: the result of the Service line and the nearby networks.</li>
-    <li>An opened test sends nothing on the network. <span class="ui">Start</span> runs a <strong>new</strong> test to the same destination, in its place in the tab; the file is left untouched.</li>
+    <li>An opened test is a <strong>read-only</strong> snapshot: it sends nothing on the network, and can be neither restarted nor changed. A sentence above the grid says so. To run the test again, open a new tab with <span class="ui">+</span>.</li>
   </ul>
   <div class="note-box"><b>Before sharing a file</b>It contains IP and MAC addresses, device names and sometimes the name of your Wi-Fi network.</div>
 </section>

@@ -51,6 +51,8 @@ public static class Ui
     public static string OpenTest => Lang.T("Ouvrir un test enregistré", "Open a saved test");
     public static string Save => Lang.T("Enregistrer", "Save");
     public static string SaveTestTip => Lang.T("Enregistre le test dans un fichier .pwtest, à rouvrir plus tard dans PacketWatch avec sa grille, son chemin et ses événements", "Saves the test to a .pwtest file, to open again later in PacketWatch with its grid, path and events");
+    public static string ReadOnlyTest => Lang.T("Instantané en lecture seule", "Read-only snapshot");
+    public static string ReadOnlyTestHint => Lang.T("Ce test vient d'un fichier : il ne peut être ni relancé ni modifié. Pour refaire un test, ouvrez un nouvel onglet avec « + ».", "This test comes from a file: it can be neither restarted nor changed. To run a new test, open a new tab with “+”.");
     public static string InterfaceColon => Lang.T("Interface :", "Interface:");
     public static string Start => Lang.T("Démarrer", "Start");
     public static string Resume => Lang.T("Reprendre", "Resume");
