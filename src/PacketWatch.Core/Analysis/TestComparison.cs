@@ -51,6 +51,14 @@ public sealed record ComparisonResult(ComparisonVerdict Verdict, string Headline
     public TestCurve ReferenceCurve { get; init; } = TestCurve.Empty;
     public TestCurve ComparedCurve { get; init; } = TestCurve.Empty;
 
+    /// <summary>Période comparée ; <c>null</c> : les deux tests entiers.</summary>
+    public TimeWindow? Window { get; init; }
+
+    /// <summary>« Période : de 3:20 à 5:40, depuis le début de chaque test » ; <c>null</c> pour les tests entiers.</summary>
+    public string? Period => Window is not { } w ? null
+        : Lang.T($"Période : de {ElapsedTime.Format(w.StartMs)} à {ElapsedTime.Format(w.EndMs)}, depuis le début de chaque test",
+            $"Period: from {ElapsedTime.Format(w.StartMs)} to {ElapsedTime.Format(w.EndMs)}, from the start of each test");
+
     public bool HasWarnings => Warnings.Count > 0;
 
     public RecapTone Tone => Verdict switch
@@ -97,6 +105,7 @@ public static class TestComparison
         {
             Points = points,
             Route = RouteComparison.Compare(reference, compared),
+            Window = reference.Window,
             ReferenceCurve = reference.Curve,
             ComparedCurve = compared.Curve,
         };
@@ -109,6 +118,18 @@ public static class TestComparison
 
         if (new[] { reference, compared }.Any(IsTooShort))
         {
+            if (reference.Window is { } window)
+            {
+                return new ComparisonResult(ComparisonVerdict.NotEnoughData, Lang.T("Pas assez de données pour conclure.", "Not enough data to conclude."),
+                    (window.LengthMs < MinMeasuredMs ? Lang.T("La période choisie est courte", "The chosen period is short")
+                        : IsTooShort(reference) && IsTooShort(compared) ? Lang.T("Les deux tests ont trop peu de mesures sur cette période", "Both tests have too few measurements in this period")
+                        : IsTooShort(reference) ? Lang.T("Le test de référence a trop peu de mesures sur cette période", "The reference test has too few measurements in this period")
+                        : Lang.T("Le test comparé a trop peu de mesures sur cette période", "The compared test has too few measurements in this period"))
+                    + Lang.T(". Les chiffres sont justes, mais il faut au moins une minute de mesures dans chaque test pour en tirer une conclusion.",
+                        ". The figures are correct, but each test needs at least one minute of measurements to draw a conclusion."),
+                    null, warnings, Rows(reference, compared, new Trends()));
+            }
+
             var which = (IsTooShort(reference), IsTooShort(compared)) switch
             {
                 (true, true) => Lang.T("Les deux tests sont trop courts", "Both tests are too short"),
@@ -123,6 +144,14 @@ public static class TestComparison
 
         if (reference.Statistics.Received == 0 && compared.Statistics.Received == 0)
         {
+            if (reference.Window is not null)
+            {
+                return new ComparisonResult(ComparisonVerdict.NotEnoughData, Lang.T("Aucune réponse sur cette période.", "No reply in this period."),
+                    Lang.T("La destination n'a répondu dans aucun des deux tests : choisissez une autre période.",
+                        "The destination did not reply in either test: choose another period."),
+                    null, warnings, Rows(reference, compared, new Trends()));
+            }
+
             return new ComparisonResult(ComparisonVerdict.NotEnoughData, Lang.T("Aucune réponse dans les deux tests.", "No reply in either test."),
                 Lang.T("La destination ne répond pas au ping : il n'y a rien à comparer. Refaites les tests vers une autre destination, la box par exemple.",
                     "The destination does not reply to pings: there is nothing to compare. Run the tests again to another destination, the router for example."),
@@ -306,12 +335,12 @@ public static class TestComparison
     private static ComparisonRow[] Rows(TestMeasures b, TestMeasures a, Trends t) =>
         [
             new(Lang.T("Perte", "Loss"), Loss(b), Loss(a),
-                Change(b.Statistics.LossPercent, a.Statistics.LossPercent, "0.00", " pt", t.Loss), t.Loss),
+                Change(LossOf(b), LossOf(a), "0.00", " pt", t.Loss), t.Loss),
             new(Lang.T("Coupures", "Outages"), OutagesOf(b), OutagesOf(a),
-                Change(b.OutagesPerHour, a.OutagesPerHour, "0.#", " / h", t.Outages), t.Outages),
+                Change(b.MeasuredMs == 0 ? null : b.OutagesPerHour, a.MeasuredMs == 0 ? null : a.OutagesPerHour, "0.#", " / h", t.Outages), t.Outages),
             new(Lang.T("Plus longue coupure", "Longest outage"), LongestOf(b), LongestOf(a), "", ComparisonTrend.None),
             new(Lang.T("Réponses lentes", "Slow replies"), SlowOf(b), SlowOf(a),
-                b.Profile.BadFromMs == a.Profile.BadFromMs ? Change(b.SlowPercent, a.SlowPercent, "0.00", " pt", t.Slow) : "", t.Slow),
+                b.Profile.BadFromMs == a.Profile.BadFromMs ? Change(b.Statistics.Received == 0 ? null : b.SlowPercent, a.Statistics.Received == 0 ? null : a.SlowPercent, "0.00", " pt", t.Slow) : "", t.Slow),
             new(Lang.T("Latence moyenne", "Average latency"), Ms(b.Statistics.AvgRttMs), Ms(a.Statistics.AvgRttMs),
                 Change(b.Statistics.AvgRttMs, a.Statistics.AvgRttMs, "0.#", " ms", t.Latency), t.Latency),
             new(Lang.T("Gigue", "Jitter"), Ms(b.Statistics.JitterMs), Ms(a.Statistics.JitterMs),
@@ -319,7 +348,9 @@ public static class TestComparison
         ];
 
     private static string OutagesOf(TestMeasures m) =>
-        m.Outages == 0 ? "0" : Lang.T($"{m.Outages} ({Number(m.OutagesPerHour)} par heure)", $"{m.Outages} ({Number(m.OutagesPerHour)} per hour)");
+        m.Outages == 0 ? (m.MeasuredMs == 0 ? ReportFormat.None : "0")
+        : m.MeasuredMs == 0 ? ReportFormat.Count(m.Outages)
+        : Lang.T($"{m.Outages} ({Number(m.OutagesPerHour)} par heure)", $"{m.Outages} ({Number(m.OutagesPerHour)} per hour)");
 
     private static string LongestOf(TestMeasures m) =>
         m.Outages == 0 ? ReportFormat.None : m.LongestOutageMs < 1000 ? "< 1 s" : Duration(m.LongestOutageMs);
@@ -341,7 +372,9 @@ public static class TestComparison
         return change + unit + word;
     }
 
-    private static string Loss(TestMeasures m) => ReportFormat.Percent(m.Statistics.LossPercent);
+    private static string Loss(TestMeasures m) => LossOf(m) is { } loss ? ReportFormat.Percent(loss) : ReportFormat.None;
+
+    private static double? LossOf(TestMeasures m) => m.Statistics.Completed == 0 ? null : m.Statistics.LossPercent;
 
     internal static string Number(double value) => value.ToString("0.#", ReportFormat.Culture);
 
@@ -362,6 +395,7 @@ public static class TestComparison
         sb.AppendLine(Lang.T("PacketWatch · comparaison de deux tests", "PacketWatch · comparison of two tests"));
         sb.AppendLine(Lang.T("Référence : ", "Reference: ") + Describe(reference));
         sb.AppendLine(Lang.T("Comparé : ", "Compared: ") + Describe(compared));
+        if (result.Period is { } period) sb.AppendLine(period);
         sb.AppendLine();
         sb.AppendLine(result.Headline);
         sb.AppendLine(result.Text);
@@ -405,6 +439,6 @@ public static class TestComparison
     public static string Details(TestMeasures m)
     {
         ArgumentNullException.ThrowIfNull(m);
-        return $"{m.StartedAt.ToLocalTime().ToString(ReportFormat.DatePattern + " HH:mm:ss", ReportFormat.Culture)} · {Duration(m.MeasuredMs)} · {ReportFormat.Count(m.Statistics.Completed)} pings";
+        return $"{m.StartedAt.AddMilliseconds(m.Window?.StartMs ?? 0).ToLocalTime().ToString(ReportFormat.DatePattern + " HH:mm:ss", ReportFormat.Culture)} · {Duration(m.MeasuredMs)} · {ReportFormat.Count(m.Statistics.Completed)} pings";
     }
 }

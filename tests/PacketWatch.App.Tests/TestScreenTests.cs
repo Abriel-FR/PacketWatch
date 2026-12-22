@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -274,6 +275,86 @@ public sealed class TestScreenTests
             System.IO.Directory.Delete(folder, recursive: true);
         }
     });
+
+    [Theory]
+    [InlineData(1380, 700, UiLanguage.French)]
+    [InlineData(720, 560, UiLanguage.English)]
+    public Task Dragging_on_the_curves_zooms_and_a_double_click_comes_back(double width, double height, UiLanguage language) => Show(width, height, language, (window, tab) =>
+    {
+        var folder = System.IO.Directory.CreateTempSubdirectory("pw-ui-").FullName;
+        try
+        {
+            var path = System.IO.Path.Combine(folder, "test.pwtest");
+            Assert.True(TestFile.Write(tab.DisplayedSession!, path).Success);
+            var session = TestFile.Read(path).Session!;
+            var measures = TestMeasures.From(session);
+            var comparison = new ComparisonTabViewModel(() => Task.FromResult<string?>(null));
+            var vm = (MainWindowViewModel)window.DataContext!;
+            vm.Tabs.Add(comparison);
+            vm.SelectedTab = comparison;
+            comparison.Reference.Show(measures, path, session);
+            comparison.Compared.Show(measures, path, session);
+            comparison.Refresh();
+            Render(window);
+            var chart = window.GetVisualDescendants().OfType<ComparisonChart>().Single();
+            var start = window.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "PeriodStartBox");
+            var end = window.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "PeriodEndBox");
+            Assert.Equal(("0:00", "1:00"), (start.Text, end.Text));
+
+            // De 24 à 48 s : après la coupure.
+            chart.BringIntoView();
+            Render(window);
+            Point At(double share) => new(InWindow(chart, window).X + 56 + (chart.Bounds.Width - 64) * share, InWindow(chart, window).Y + 60);
+            window.MouseDown(At(0.405), MouseButton.Left);
+            window.MouseMove(At(0.795), RawInputModifiers.LeftMouseButton);
+            Render(window);
+            window.MouseUp(At(0.795), MouseButton.Left);
+            WaitFor(() => comparison.Period is not null);
+            Render(window);
+
+            Assert.Equal(new TimeWindow(24_000, 48_000), comparison.Period);
+            Assert.Equal(("0:24", "0:48"), (start.Text, end.Text));
+            Assert.Equal(0, comparison.Reference.Measures!.Statistics.Lost);
+            Assert.Contains(comparison.Result!.Period!, VisibleTexts(window));
+            Assert.All(window.GetVisualDescendants().OfType<ComparisonView>().Single().GetVisualDescendants().OfType<Control>().Where(c => c is TextBlock or TextBox or Button && c.IsEffectivelyVisible && c.Bounds.Width > 0),
+                c => Assert.True(InWindow(c, window).Right <= width + 0.5, $"{c.GetType().Name} {c.Name} hors de la fenêtre"));
+
+            // Entrée dans un champ : la période écrite.
+            start.Focus();
+            start.Text = "0:10";
+            window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            WaitFor(() => comparison.Period == new TimeWindow(10_000, 48_000));
+            Assert.Equal(10, comparison.Reference.Measures!.Statistics.Lost);
+
+            chart.BringIntoView();
+            Render(window);
+            for (var i = 0; i < 2; i++)
+            {
+                window.MouseDown(At(0.5), MouseButton.Left);
+                window.MouseUp(At(0.5), MouseButton.Left);
+            }
+
+            WaitFor(() => comparison.Period is null);
+            Render(window);
+            Assert.Equal(("0:00", "1:00"), (start.Text, end.Text));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(folder, recursive: true);
+        }
+    });
+
+    /// <summary>Attend un calcul fait hors de l'écran.</summary>
+    private static void WaitFor(Func<bool> isDone)
+    {
+        for (var i = 0; i < 500 && !isDone(); i++)
+        {
+            Thread.Sleep(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.True(isDone(), "calcul non terminé");
+    }
 
     [Fact]
     public Task Clicking_the_route_opens_the_details_and_comes_back() => Show(1380, 700, UiLanguage.French, (window, tab) =>

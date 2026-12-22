@@ -90,6 +90,9 @@ public sealed class TestPoint(TestPointRole role, IPAddress address, ThresholdPr
         _hop = nextHop;
     }
 
+    /// <summary>Période extraite d'un test : ce point a répondu à un autre moment.</summary>
+    internal void MarkReplied() => _hasReplied = true;
+
     /// <summary>Envoi : réserve la séquence, qui doit suivre la dernière.</summary>
     public void OnSent(in ProbeResult pending)
     {

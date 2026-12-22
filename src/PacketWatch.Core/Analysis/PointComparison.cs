@@ -157,7 +157,7 @@ internal static class PointComparison
         : Lang.T("trop peu de mesures", "too few measurements");
 
     private static string Loss(PointMeasures? m) =>
-        m is null || (m.Role is not null && !m.HasReplied) ? ReportFormat.None : ReportFormat.Percent(m.Statistics.LossPercent);
+        m is null || m.Statistics.Completed == 0 || (m.Role is not null && !m.HasReplied) ? ReportFormat.None : ReportFormat.Percent(m.Statistics.LossPercent);
 
     private static string Latency(PointMeasures? m) => TestComparison.Ms(m?.Statistics.AvgRttMs);
 }

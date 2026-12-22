@@ -11,7 +11,7 @@ public readonly record struct CurvePoint(int OffsetMs, double? AvgMs, int Lost);
 
 /// <summary>Latence et pertes d'un test, réduites à <see cref="MaxPoints"/> points au plus, quelle que soit sa durée.</summary>
 /// <param name="StepMs">Durée d'une tranche.</param>
-/// <param name="DurationMs">Fin de la dernière tranche mesurée.</param>
+/// <param name="DurationMs">Fin du dernier ping mesuré.</param>
 /// <param name="Points">Tranches mesurées, dans l'ordre ; une pause n'en a pas.</param>
 /// <param name="Outages">Coupures, y compris quand le poste n'avait plus de réseau et n'envoyait plus de pings.</param>
 public sealed record TestCurve(int StepMs, int DurationMs, IReadOnlyList<CurvePoint> Points, IReadOnlyList<(long Start, long End)> Outages)
@@ -35,7 +35,7 @@ public sealed record TestCurve(int StepMs, int DurationMs, IReadOnlyList<CurvePo
         var n = results.CopyTo(0, all);
         if (n == 0) return Empty;
 
-        var span = (long)all[n - 1].OffsetMs + intervalMs;
+        var span = (long)all[n - 1].OffsetMs - all[0].OffsetMs + intervalMs;
         var step = (int)Math.Max((span + MaxPoints - 1) / MaxPoints, (long)MinPingsPerStep * intervalMs);
         var points = new List<CurvePoint>();
         for (var i = 0; i < n;)
@@ -54,7 +54,9 @@ public sealed record TestCurve(int StepMs, int DurationMs, IReadOnlyList<CurvePo
             if (received + lost > 0) points.Add(new CurvePoint(slot * step, received == 0 ? null : (double)sum / received, lost));
         }
 
-        return points.Count == 0 ? Empty : new TestCurve(step, points[^1].OffsetMs + step, points, [.. outages]);
+        if (points.Count == 0) return Empty;
+        var end = Math.Min(points[^1].OffsetMs + step, all[n - 1].OffsetMs + intervalMs);   // la dernière tranche est rarement pleine
+        return new TestCurve(step, end, points, [.. outages]);
     }
 
     /// <summary>Vrai si la ligne relie ces deux tranches qui se suivent : ni perte totale, ni pause entre elles.</summary>
