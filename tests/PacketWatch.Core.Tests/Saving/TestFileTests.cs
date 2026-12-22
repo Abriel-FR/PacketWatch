@@ -255,13 +255,18 @@ public sealed class TestFileTests : IDisposable
         Assert.False(opened.Service.CanRetest);
         Assert.False(opened.Matches("8.8.8.8", null));
 
-        await opened.StartCommand.ExecuteAsync(null);   // nouveau test à la place du fichier
-        Assert.False(opened.IsReopened);
-        Assert.True(opened.IsActive);
+        // Lecture seule : rien ne peut le relancer ni le modifier
+        Assert.False(opened.StartCommand.CanExecute(null));
+        Assert.False(opened.CanEditSettings);
+        Assert.False(opened.CanChooseInterface);
+        Assert.False(opened.Path.RediscoverCommand.CanExecute(null));
+        await opened.StartNowAsync();
+        Assert.True(opened.IsReopened);
+        Assert.False(opened.IsActive);
     }
 
     [Fact]
-    public async Task Opened_test_shows_its_own_computer_and_an_absent_card_becomes_automatic()
+    public async Task Opened_test_shows_its_own_computer_and_card()
     {
         await using var vm = Window(openPath: FileWith(Version1));
         await vm.OpenTestCommand.ExecuteAsync(null);
@@ -269,7 +274,7 @@ public sealed class TestFileTests : IDisposable
         var tab = vm.CurrentTest!;
         Assert.Equal("exemple.fr", tab.Destination);
         Assert.Equal(500, tab.SelectedInterval.Milliseconds);
-        Assert.Null(tab.SourceInterface);
+        Assert.Equal("Ethernet", tab.SourceInterface!.Name);   // carte du test, absente de ce poste
         Assert.True(tab.HasPoints);
         Assert.Equal(2, tab.Path.Hops.Count);
         Assert.StartsWith("État à l'enregistrement", tab.Host.StateTitle, StringComparison.Ordinal);

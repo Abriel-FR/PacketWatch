@@ -959,7 +959,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><span class="ui">Enregistrer</span>, à gauche de l'export, écrit un fichier <code>.pwtest</code>. Rien n'est enregistré automatiquement. Le test peut être en cours : il continue, et le fichier contient les mesures reçues jusqu'à l'enregistrement.</li>
     <li>Le <strong>dossier</strong>, à droite de <span class="ui">+</span>, rouvre un fichier dans un nouvel onglet. Son titre est <code>destination · date</code>.</li>
     <li>Vous retrouvez la grille, <a href="#points">tous les points</a>, le <a href="#chemin">chemin réseau</a>, <a href="#poste">ce poste</a> tel qu'il était, « Ce qui s'est passé », la synthèse et les statistiques. L'export fonctionne aussi. Sont absents : le résultat de la ligne Service et les réseaux à proximité.</li>
-    <li>Un test rouvert n'envoie rien sur le réseau. <span class="ui">Démarrer</span> lance un <strong>nouveau</strong> test vers la même destination, à sa place dans l'onglet ; le fichier reste intact.</li>
+    <li>Un test rouvert est un instantané en <strong>lecture seule</strong> : il n'envoie rien sur le réseau, et ne peut être ni relancé ni modifié. Une phrase au-dessus de la grille le rappelle. Pour refaire le test, ouvrez un nouvel onglet avec <span class="ui">+</span>.</li>
   </ul>
   <div class="note-box"><b>Avant de partager un fichier</b>Il contient des adresses IP et MAC, des noms d'équipements et parfois le nom de votre réseau Wi-Fi.</div>
 </section>

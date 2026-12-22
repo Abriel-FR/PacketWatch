@@ -204,6 +204,12 @@ public sealed class TestScreenTests
             var texts = VisibleTexts(window);
             Assert.Contains(opened.Recap.Headline, texts);
             Assert.Contains(opened.ProgressText, texts);
+            Assert.Contains("Instantané en lecture seule", texts);
+            Assert.DoesNotContain("Démarrer", texts);
+            Assert.DoesNotContain("Pause", texts);
+            Assert.DoesNotContain("Enregistrer", texts);
+            Assert.DoesNotContain("Service", texts);
+            Assert.True(window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ExportButton").IsEffectivelyVisible);
 
             opened.ViewPointsCommand.Execute(null);
             Render(window);
