@@ -697,7 +697,7 @@ internal sealed class LineVisual
     public required IReadOnlyList<(int First, int Last)> LostRuns { get; init; }
     public required bool HasPending { get; init; }
 
-    /// <param name="firstSequence">Première séquence mesurée ; les cases d'avant restent vides.</param>
+    /// <summary>Les cases d'avant <paramref name="firstSequence"/> (première séquence mesurée) restent vides.</summary>
     public static LineVisual Build(GridMetrics m, GridBrushes b, FormattedText? name, IResultStore results, int firstSequence, in GridRow row,
                                    Func<ProbeResult, SignalLevel> classify)
     {

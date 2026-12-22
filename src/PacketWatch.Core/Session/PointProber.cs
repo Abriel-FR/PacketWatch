@@ -28,7 +28,7 @@ internal sealed class PointProber : IAsyncDisposable
     private volatile TestPoint[] _points = [];
     private bool _disposed;
 
-    /// <param name="sender">Envoi, libéré avec le relevé.</param>
+    /// <summary><paramref name="sender"/> est libéré avec le relevé.</summary>
     public PointProber(IPingSender sender, ProbeOptions options, ISignalClassifier classifier, IPAddress target)
     {
         _sender = sender;
