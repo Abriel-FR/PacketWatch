@@ -125,6 +125,7 @@ Vous avez changé de canal Wi-Fi, de câble ou de box ? Les deux colonnes, à dr
 
 - une conclusion en une phrase, avec les mesures qui ont changé ;
 - les deux courbes de latence sur le même graphique, et les pertes en dessous ;
+- un zoom : glissez la souris sur les courbes, et tous les chiffres suivent la période choisie ;
 - l'endroit où ça change : box, opérateur, Internet ou destination ;
 - les deux chemins côte à côte, avec les équipements remplacés, disparus ou apparus.
 

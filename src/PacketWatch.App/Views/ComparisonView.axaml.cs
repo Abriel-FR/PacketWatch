@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using PacketWatch.App.ViewModels;
+using PacketWatch.Core.Analysis;
 
 namespace PacketWatch.App.Views;
 
@@ -12,6 +13,16 @@ public sealed partial class ComparisonView : UserControl
     public ComparisonView()
     {
         InitializeComponent();
+    }
+
+    private async void OnPeriodSelected(object? sender, TimeWindow period)
+    {
+        if (DataContext is ComparisonTabViewModel tab) await tab.SelectPeriodAsync(period);
+    }
+
+    private async void OnPeriodReset(object? sender, EventArgs e)
+    {
+        if (DataContext is ComparisonTabViewModel tab) await tab.SelectPeriodAsync(null);
     }
 
     private async void OnCopyClick(object? sender, RoutedEventArgs e)

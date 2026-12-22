@@ -1,7 +1,9 @@
 using System.Net;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
+using PacketWatch.Core.Saving;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
@@ -26,6 +28,9 @@ public sealed record TestMeasures
     public required ThresholdProfile Profile { get; init; }
     public required DateTimeOffset StartedAt { get; init; }
     public required int IntervalMs { get; init; }
+
+    /// <summary>Période mesurée ; <c>null</c> : tout le test.</summary>
+    public TimeWindow? Window { get; init; }
 
     /// <summary>Carte réseau utilisée ; <c>null</c> si elle est inconnue.</summary>
     public string? Card { get; init; }
@@ -74,6 +79,21 @@ public sealed record TestMeasures
     public double SlowPercent => Statistics.Received == 0 ? 0 : Slow * 100.0 / Statistics.Received;
 
     public double OutagesPerHour => MeasuredMs <= 0 ? 0 : Outages * 3_600_000.0 / MeasuredMs;
+
+    /// <summary>Mesures d'une période du test, avec les mêmes règles que pour le test entier.</summary>
+    public static TestMeasures From(IMonitoringSession session, TimeWindow window)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var measures = From(SessionWindow.Cut(session, window));
+        var count = session.Results.Count;
+        return measures with
+        {
+            Window = window,
+            Synthesis = measures.Statistics.Completed > 0 ? measures.Synthesis
+                : new RecapSynthesis(RecapTone.Neutral, Lang.T("Aucune mesure sur cette période.", "No measurement in this period."), ""),
+            Curve = measures.Curve with { DurationMs = count == 0 ? 0 : session.Results[count - 1].OffsetMs + session.Options.Probe.IntervalMs },
+        };
+    }
 
     /// <param name="session">Test démarré ; les pings encore en vol sont ignorés.</param>
     public static TestMeasures From(IMonitoringSession session)

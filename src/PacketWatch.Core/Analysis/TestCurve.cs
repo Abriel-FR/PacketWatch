@@ -35,7 +35,7 @@ public sealed record TestCurve(int StepMs, int DurationMs, IReadOnlyList<CurvePo
         var n = results.CopyTo(0, all);
         if (n == 0) return Empty;
 
-        var span = (long)all[n - 1].OffsetMs + intervalMs;
+        var span = (long)all[n - 1].OffsetMs - all[0].OffsetMs + intervalMs;
         var step = (int)Math.Max((span + MaxPoints - 1) / MaxPoints, (long)MinPingsPerStep * intervalMs);
         var points = new List<CurvePoint>();
         for (var i = 0; i < n;)

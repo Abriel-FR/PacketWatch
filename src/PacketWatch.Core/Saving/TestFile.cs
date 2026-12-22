@@ -101,7 +101,7 @@ public static class TestFile
 
     // ------------------------------------------------------------------ Instantané
 
-    private static TestFileData? Capture(IMonitoringSession session)
+    internal static TestFileData? Capture(IMonitoringSession session)
     {
         if (session.Info is not { } info) return null;
 

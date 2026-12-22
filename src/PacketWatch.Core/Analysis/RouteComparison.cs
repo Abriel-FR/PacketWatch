@@ -139,8 +139,9 @@ internal static class RouteComparison
             HopRole.PrivateNetwork => Lang.T("Réseau privé", "Private network"),
             _ => Lang.T("Relais", "Relay"),
         };
-        return new ComparisonHop(hop.Number, name, address?.ToString() ?? "",
-            Lang.T($"{ReportFormat.AvgRtt(hop.Statistics.AvgRttMs)} · perte {ReportFormat.ShortPercent(hop.Statistics.LossPercent)}",
+        return new ComparisonHop(hop.Number, name, address?.ToString() ?? "", hop.Statistics.Completed == 0
+            ? Lang.T("aucune mesure", "no measurement")
+            : Lang.T($"{ReportFormat.AvgRtt(hop.Statistics.AvgRttMs)} · perte {ReportFormat.ShortPercent(hop.Statistics.LossPercent)}",
                 $"{ReportFormat.AvgRtt(hop.Statistics.AvgRttMs)} · loss {ReportFormat.ShortPercent(hop.Statistics.LossPercent)}"));
     }
 }

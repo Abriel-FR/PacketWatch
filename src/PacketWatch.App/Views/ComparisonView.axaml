@@ -103,6 +103,8 @@
             <StackPanel Spacing="14">
               <Border Classes="panel" Padding="16,14">
                 <StackPanel Spacing="6">
+                  <TextBlock Text="{Binding Period}" Classes="muted" TextWrapping="Wrap"
+                             IsVisible="{Binding Period, Converter={x:Static ObjectConverters.IsNotNull}}" />
                   <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Headline}"
                              Foreground="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
                   <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
@@ -158,7 +160,32 @@
                     </StackPanel>
                   </Grid>
                   <TextBlock Classes="muted" Text="{x:Static l:Ui.LatencyOfBothTestsHint}" TextWrapping="Wrap" />
-                  <c:ComparisonChart Height="230" Margin="0,6,0,0" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                  <!-- Période : la même que celle choisie en glissant la souris sur les courbes -->
+                  <StackPanel x:Name="PeriodBar" x:DataType="vm:ComparisonTabViewModel" Spacing="4" Margin="0,8,0,0"
+                              DataContext="{Binding $parent[v:ComparisonView].((vm:ComparisonTabViewModel)DataContext)}">
+                    <WrapPanel>
+                      <TextBlock Text="{x:Static l:Ui.PeriodFrom}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <TextBox x:Name="PeriodStartBox" Width="92" Text="{Binding PeriodStart}" FontFamily="{StaticResource MonoFont}"
+                               AutomationProperties.Name="{x:Static l:Ui.PeriodStart}" ToolTip.Tip="{x:Static l:Ui.PeriodTip}">
+                        <TextBox.KeyBindings>
+                          <KeyBinding Gesture="Enter" Command="{Binding ApplyPeriodCommand}" />
+                        </TextBox.KeyBindings>
+                      </TextBox>
+                      <TextBlock Text="{x:Static l:Ui.PeriodTo}" VerticalAlignment="Center" Margin="8,0" />
+                      <TextBox x:Name="PeriodEndBox" Width="92" Text="{Binding PeriodEnd}" FontFamily="{StaticResource MonoFont}"
+                               AutomationProperties.Name="{x:Static l:Ui.PeriodEnd}" ToolTip.Tip="{x:Static l:Ui.PeriodTip}">
+                        <TextBox.KeyBindings>
+                          <KeyBinding Gesture="Enter" Command="{Binding ApplyPeriodCommand}" />
+                        </TextBox.KeyBindings>
+                      </TextBox>
+                      <Button Classes="action" MinWidth="0" Margin="8,0,0,0" Content="{x:Static l:Ui.ShowPeriod}" Command="{Binding ApplyPeriodCommand}" />
+                      <Button x:Name="WholeDurationButton" Classes="action" MinWidth="0" Margin="8,0,0,0" Content="{x:Static l:Ui.WholeDuration}" Command="{Binding ResetPeriodCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding PeriodError}" TextWrapping="Wrap" Foreground="{StaticResource SignalLostBrush}"
+                               IsVisible="{Binding PeriodError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                  <c:ComparisonChart Height="230" Margin="0,6,0,0" Period="{Binding Window}" PeriodSelected="OnPeriodSelected" PeriodReset="OnPeriodReset"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="11"
                                      Reference="{Binding ReferenceCurve}" Compared="{Binding ComparedCurve}" />
                 </StackPanel>
               </Border>

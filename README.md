@@ -125,6 +125,7 @@ Changed the Wi-Fi channel, a cable or the router? The two columns, to the right 
 
 - a conclusion in one sentence, with the measurements that changed;
 - both latency curves on the same chart, with losses below;
+- a zoom: drag the mouse over the curves, and all the figures follow the chosen period;
 - the place where it changes: router, provider, Internet or destination;
 - both paths side by side, with devices replaced, gone or added.
 
