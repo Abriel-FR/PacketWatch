@@ -23,8 +23,8 @@ public sealed record AppSettings
     /// <summary>Taille (fenêtre ou panneau) la plus grande admise à la lecture.</summary>
     private const double MaxSize = 10000;
 
-    /// <summary>Langue de l'interface (bouton « ENG / FR »).</summary>
-    public UiLanguage Language { get; set; } = UiLanguage.French;
+    /// <summary>Langue de l'interface (bouton « ENG / FR ») : anglais au premier lancement.</summary>
+    public UiLanguage Language { get; set; } = UiLanguage.English;
 
     /// <summary>Dernier intervalle choisi dans un onglet.</summary>
     public int IntervalMs { get; set; } = ProbeOptions.DefaultIntervalMs;

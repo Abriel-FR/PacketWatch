@@ -309,7 +309,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <h1>PacketWatch <span>Guide utilisateur</span></h1>
       <p class="motto">Je lance → je renseigne une destination →<br><em>je vois immédiatement si le réseau est stable.</em></p>
       <div class="meta">
-        <span class="chip">version <b>1.0</b></span>
+        <span class="chip">version <b>1.1</b></span>
         <span class="chip">Windows 10 · 11 · Server 2016+</span>
         <span class="chip">Linux (mode réduit)</span>
         <span class="chip">sans installation · sans droits admin</span>
@@ -364,6 +364,13 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="note-box tip"><b>Ce qu'il fait</b>Il mesure, horodate et explique. Plusieurs tests peuvent tourner en parallèle, chacun dans son onglet. Tout s'exporte en Excel ou en CSV pour un ticket.</div>
     <div class="note-box"><b>Ce qu'il ne fait pas</b>Il ne modifie rien sur le poste ni sur le réseau, ne change jamais de Wi-Fi, ne demande pas d'Internet pour fonctionner et ne se ferme jamais tout seul.</div>
   </div>
+  <h3>Nouveautés de la version 1.1</h3>
+  <ul>
+    <li><strong>Anglais ou français</strong> : l'application et ses rapports existent dans les deux langues, avec le bouton <span class="ui">ENG / FR</span>.</li>
+    <li><strong>Réglages conservés</strong> : langue, intervalle, format d'export, taille de la fenêtre et du panneau.</li>
+    <li><strong>Un seul symbole, « | »</strong>, dans la grille et dans Excel : seule la couleur indique la qualité, avec un jaune plus vif.</li>
+    <li><strong>Bouton <span class="ui">?</span></strong> vers ce guide, et une partie sur le <strong>choix du bon Wi-Fi</strong>.</li>
+  </ul>
   <h3>Nouveautés de la version 1.0</h3>
   <ul>
     <li><strong>Plusieurs tests en parallèle</strong>, chacun dans son onglet (jusqu'à 6), sans effacer les précédents.</li>
@@ -379,7 +386,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="eyebrow">En 1 minute</div>
   <h2>Démarrage rapide</h2>
   <ol>
-    <li>Double-cliquez sur <code>PacketWatch.exe</code>. L'onglet <strong>Réseaux à proximité</strong> s'ouvre et liste ce que vous pouvez tester.</li>
+    <li>Double-cliquez sur <code>PacketWatch.exe</code>. L'application s'ouvre en anglais : cliquez sur <span class="ui">ENG / FR</span> en haut à droite pour la passer en français, comme dans ce guide. L'onglet <strong>Réseaux à proximité</strong> s'ouvre et liste ce que vous pouvez tester.</li>
     <li>Cliquez sur <span class="ui">Tester</span> à côté d'une cible (votre box, par exemple), <em>ou</em> sur <span class="ui">+</span> → <strong>Nouveau test</strong> et tapez une destination : <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>…</li>
     <li>Appuyez sur <kbd>Entrée</kbd> ou <span class="ui">▶ Démarrer</span>. La grille se remplit, cinq symboles par seconde.</li>
     <li>Regardez le <strong>voyant</strong> en bas à gauche : <span class="k-good">vert</span>, tout va bien ; <span class="k-medium">jaune</span>, <span class="k-lost">rouge</span> ou gris, il se passe quelque chose. La grille vous dit quand.</li>
@@ -970,7 +977,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Combien de temps puis-je laisser tourner un test ? Et plusieurs à la fois ?</summary><p>Aussi longtemps que nécessaire, même 24 h ; à 500 ou 1000 ms pour les très longues durées. Six onglets peuvent tourner ensemble. PacketWatch ne se ferme jamais tout seul.</p></details>
   <details class="faq"><summary>Le relevé du chemin ou du poste charge-t-il le réseau ?</summary><p>Très peu : un petit ping par saut et par seconde pour le chemin, aucune émission pour le poste (simple lecture de l'état de la carte). Pour les couper : <code>--no-path</code>, <code>--no-host</code>.</p></details>
   <details class="faq"><summary>Windows affiche un avertissement au premier lancement.</summary><p>C'est fréquent pour un outil interne non signé. Si le fichier vient de votre équipe : « Informations complémentaires » puis « Exécuter quand même ». Aucun droit administrateur ni installation ne sont nécessaires.</p></details>
-  <details class="faq"><summary>PacketWatch garde-t-il mes réglages ?</summary><p>Oui : l'intervalle, le format d'export, la taille de la fenêtre et le panneau de droite sont repris au lancement suivant. Ils sont dans <code>%APPDATA%\PacketWatch\settings.json</code>, sans aucune adresse ni nom de réseau. Pour revenir aux valeurs de départ, fermez PacketWatch et supprimez ce fichier.</p></details>
+  <details class="faq"><summary>Comment passer l'application en français ?</summary><p>PacketWatch s'ouvre en anglais au premier lancement. Cliquez sur <span class="ui">ENG / FR</span> en haut à droite : la fenêtre se rouvre en français, et ce choix est conservé. Si un onglet de test est ouvert, le changement attend le prochain lancement pour ne rien effacer. Les rapports exportés suivent la langue de l'application.</p></details>
+  <details class="faq"><summary>PacketWatch garde-t-il mes réglages ?</summary><p>Oui : la langue, l'intervalle, le format d'export, la taille de la fenêtre et le panneau de droite sont repris au lancement suivant. Ils sont dans <code>%APPDATA%\PacketWatch\settings.json</code>, sans aucune adresse ni nom de réseau. Pour revenir aux valeurs de départ, fermez PacketWatch et supprimez ce fichier.</p></details>
   <details class="faq"><summary>Que dois-je envoyer au support ?</summary><p>Le rapport Excel exporté pendant ou juste après le problème (ou tous les onglets avec <span class="ui">Tout exporter…</span>). Si on vous demande le journal technique : dossier <code>%TEMP%\PacketWatch</code>, à taper dans la barre d'adresse de l'Explorateur.</p></details>
 
   <footer>PacketWatch 1.0 · Network Signal Monitor · guide utilisateur</footer>

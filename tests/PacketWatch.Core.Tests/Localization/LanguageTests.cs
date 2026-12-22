@@ -2,6 +2,7 @@ using System.Reflection;
 using PacketWatch.App.Localization;
 using PacketWatch.App.Settings;
 using PacketWatch.App.ViewModels;
+using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Session;
@@ -58,6 +59,15 @@ public class LanguageTests
             Assert.False(string.IsNullOrWhiteSpace(english), p.Name);
             Assert.False(english.IndexOfAny(['«', '»', 'é', 'è', 'ê', 'à', 'ç']) >= 0, $"{p.Name} : {english}");
         }
+    }
+
+    [Theory]
+    [InlineData(UiLanguage.French, CsvFormat.FrenchExcel)]
+    [InlineData(UiLanguage.English, CsvFormat.International)]
+    public void Proposed_csv_format_follows_the_language(UiLanguage language, CsvFormat expected)
+    {
+        using var _ = Lang.Scope(language);
+        Assert.Equal(expected, ExportViewModel.DefaultCsvFormat);
     }
 
     [Fact]
