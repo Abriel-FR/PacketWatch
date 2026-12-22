@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PacketWatch — User guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Mise en page : console de diagnostic sombre — sommaire collant à gauche, colonne de lecture, figures en « fenêtres » de l'outil. */
+:root{
+  color-scheme: dark;
+  --bg:#0D1117;        /* fond de fenêtre */
+  --panel:#161B22;     /* panneaux */
+  --panel-2:#1C2128;
+  --line:#30363D;      /* bordures */
+  --fg:#E6EDF3;
+  --muted:#8B949E;
+  --dim:#6E7681;
+  --good:#3FB950; --medium:#F2E03D; --bad:#F0883E; --lost:#F85149; --host:#58A6FF;
+  --lost-bg:rgba(248,81,73,.18);
+  --warn-bg:#2D1F12; --warn-line:#9E6A03;
+  --ok-bg:#12261A; --ok-line:#2EA043;
+  --info-bg:#0F1E33; --info-line:#1F6FEB;
+  --f-display:"IBM Plex Sans Condensed","Segoe UI","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono","Cascadia Mono",Consolas,"DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15.5px/1.62 var(--f-body);-webkit-font-smoothing:antialiased}
+a{color:var(--host);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:2px solid var(--host);outline-offset:2px;border-radius:3px}
+code,kbd,.mono{font-family:var(--f-mono);font-size:.88em}
+code{background:var(--panel-2);border:1px solid var(--line);border-radius:4px;padding:.05em .35em;white-space:nowrap}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 .35em;background:var(--panel)}
+strong{font-weight:600;color:#fff}
+.ui{font-weight:600;color:#fff;white-space:nowrap}
+.ui::before{content:"[ ";color:var(--dim);font-weight:400}
+.ui::after{content:" ]";color:var(--dim);font-weight:400}
+
+/* ---------- structure ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;align-items:start}
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);padding-top:28px;font-size:13.5px;max-height:calc(100vh - 40px);overflow:auto}
+nav.toc .lab{font:600 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:18px 0 8px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.toc a{display:block;color:var(--muted);padding:3px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--fg);text-decoration:none;border-left-color:var(--muted)}
+nav.toc a.on{color:var(--fg);border-left-color:var(--good)}
+main{min-width:0}
+section{padding-top:56px}
+section>h2{font:700 30px/1.15 var(--f-display);letter-spacing:-.005em;margin:0 0 6px;text-wrap:balance}
+.eyebrow{font:500 11.5px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--good);margin-bottom:10px;display:flex;gap:10px;align-items:center}
+.eyebrow::after{content:"";flex:1;height:1px;background:var(--line)}
+h3{font:600 20px/1.25 var(--f-display);margin:34px 0 8px;text-wrap:balance}
+h4{font:600 15px/1.3 var(--f-body);margin:20px 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:17px;color:#C9D1D9;max-width:66ch}
+ul,ol{margin:0 0 14px;padding-left:22px;max-width:70ch}
+li{margin:3px 0}
+.muted{color:var(--muted)}
+
+/* ---------- hero ---------- */
+header.hero{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0B0F15,var(--bg))}
+.hero-in{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center}
+.banner{font:500 12px/1.5 var(--f-mono);color:var(--dim);letter-spacing:.06em}
+.banner b{color:var(--good);font-weight:700}
+h1{font:700 clamp(38px,6vw,60px)/1 var(--f-display);margin:12px 0 14px;letter-spacing:-.01em}
+h1 span{color:var(--muted);font-weight:500}
+.motto{font:500 15px/1.5 var(--f-mono);color:#C9D1D9;margin:0 0 18px}
+.motto em{font-style:normal;color:var(--good)}
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 12px/1 var(--f-mono);border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 10px;color:var(--muted)}
+.chip b{color:var(--fg);font-weight:600}
+.live{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.live .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font:500 12px var(--f-mono);color:var(--muted)}
+.live .bar i{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(63,185,80,.15)}
+.live .grid{padding:10px 12px 12px}
+
+/* ---------- grille de signal ---------- */
+.sg{font:500 13px/1.55 var(--f-mono);white-space:pre;overflow-x:auto;scrollbar-width:thin}
+.sg .r{display:flex;align-items:center;min-height:20px}
+.sg .t{color:var(--dim);width:9.2ch;flex:none}
+.sg .gp{margin-right:.9ch;display:inline-block}
+.sg .g{color:var(--good)} .sg .m{color:var(--medium)} .sg .b{color:var(--bad)} .sg .x{color:var(--lost);font-weight:700}
+.sg .s{color:var(--dim)}
+.sg .xr{background:var(--lost-bg);border-radius:2px}
+.sg .note{color:var(--muted);font-family:var(--f-body);font-size:12.5px;margin-left:1.2ch;white-space:nowrap}
+.sg .note.w{color:var(--bad)} .sg .note.e{color:var(--lost)} .sg .note.h{color:var(--host)}
+.sg .mk{display:flex;align-items:center;gap:8px;font-family:var(--f-body);font-size:12.5px;flex:1;min-width:0}
+.sg .mk .dot{width:8px;height:8px;border-radius:50%;flex:none}
+.sg .mk .rule{flex:1;height:1px;opacity:.35;min-width:30px}
+.k-muted{color:var(--muted)} .k-lost{color:var(--lost)} .k-good{color:var(--good)} .k-medium{color:var(--medium)} .k-bad{color:var(--bad)} .k-host{color:var(--host)}
+
+/* ---------- figures ---------- */
+figure{margin:22px 0 26px}
+figcaption{font:500 12px/1.4 var(--f-mono);color:var(--dim);margin-top:8px;letter-spacing:.02em}
+figcaption b{color:var(--muted)}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.win-title{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);font:500 12px var(--f-mono);color:var(--muted);background:#0F141B}
+.win-title .dots{display:flex;gap:5px}.win-title .dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.scroll{overflow-x:auto}
+
+/* fenêtre principale annotée */
+.app{min-width:860px;font-size:12.5px}
+.tabs{display:flex;align-items:flex-end;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line);background:#0F141B}
+.tab{display:flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid transparent;border-bottom:none;border-radius:6px 6px 0 0;color:var(--muted);font-size:12px;white-space:nowrap}
+.tab.on{background:var(--panel);border-color:var(--line);color:var(--fg);margin-bottom:-1px}
+.tab .pd{width:8px;height:8px;border-radius:50%}
+.tab .x{color:var(--dim);margin-left:2px}
+.tab.plus{color:var(--fg);font-weight:600;padding:6px 10px}
+.tabs .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel-2);border-radius:5px;padding:4px 10px;color:var(--fg);font-size:12px;white-space:nowrap}
+.btn.acc{background:#238636;border-color:#2EA043}
+.btn.dis{color:var(--dim)}
+.field{border:1px solid var(--line);background:var(--bg);border-radius:5px;padding:4px 9px;font-family:var(--f-mono);font-size:12px;color:var(--fg);white-space:nowrap}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ctl .lbl{color:var(--muted)}
+.info{display:flex;gap:22px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-size:11.5px}
+.info span{color:var(--dim)} .info b{color:var(--fg);font-weight:500}
+.body{display:grid;grid-template-columns:minmax(0,1.45fr) 6px minmax(0,1fr);min-height:220px}
+.body .gridp{padding:10px 8px 10px 12px;display:flex;gap:8px}
+.body .gridp .sg{flex:1;font-size:12px}
+.overview{width:10px;border-radius:3px;background:linear-gradient(180deg,var(--good) 0 30%,var(--lost) 30% 34%,var(--good) 34% 61%,var(--medium) 61% 66%,var(--good) 66%);opacity:.75;flex:none}
+.split{background:var(--line);opacity:.6;cursor:col-resize}
+.side{padding:8px 10px;border-left:1px solid var(--line);min-width:0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}
+.seg span{padding:3px 10px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.seg span.on{background:var(--panel-2);color:var(--fg)}
+.seg .badge{background:var(--host);color:#0D1117;border-radius:999px;padding:0 6px;font-weight:700;font-size:10.5px;margin-left:4px}
+.hop{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid rgba(48,54,61,.6);font-size:11.5px}
+.hop .n{color:var(--dim);font-family:var(--f-mono)}
+.hop .ip{font-family:var(--f-mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hop .role{font-size:10.5px;color:var(--muted);font-family:var(--f-body)}
+.rd .mini.sg{padding:0;border:0;background:none}
+.hop .mini{font:500 11px/1 var(--f-mono);letter-spacing:.02em;white-space:nowrap}
+.hop .st{grid-column:2/4;display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px}
+.hop.hot .st b{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:7px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.legend b{font-family:var(--f-mono)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 12px;border-top:1px solid var(--line);font-family:var(--f-mono);font-size:11.5px}
+.stats span{color:var(--dim)} .stats b{font-weight:500}
+.status{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);background:#0F141B}
+.lamp{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.lamp i{width:10px;height:10px;border-radius:50%}
+.status .why{color:var(--muted);font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin{position:relative}
+.callout{position:absolute;z-index:2;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);font:700 11px/20px var(--f-mono);text-align:center;box-shadow:0 0 0 3px var(--bg)}
+.app .tabs,.app .ctl,.app .info,.app .legend,.app .stats,.app .status{padding-left:36px;position:relative}
+.app .body .gridp{padding-left:36px}
+.app .callout{left:8px;top:50%;transform:translateY(-50%)}
+.app .side .callout{left:auto}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 22px;margin:14px 0 0;padding:0;list-style:none;max-width:none}
+.zones li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;margin:0;font-size:14px}
+.zones li .num{width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);font:700 11px/20px var(--f-mono);text-align:center;margin-top:2px}
+
+/* ---------- cartes d'usage ---------- */
+.uses{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:18px 0 8px}
+.use{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 15px;color:var(--fg)}
+.use:hover{border-color:var(--muted);text-decoration:none}
+.use .q{font:600 16px/1.3 var(--f-display)}
+.use .a{font-size:13.5px;color:var(--muted)}
+.use .go{margin-top:auto;font:500 12px var(--f-mono);color:var(--good)}
+.use .glyph{font:700 13px var(--f-mono);letter-spacing:.04em}
+
+/* scénarios */
+.scen{border:1px solid var(--line);border-radius:8px;margin:18px 0;background:var(--panel);overflow:hidden}
+.scen>header{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:13px 16px;border-bottom:1px solid var(--line);background:#0F141B}
+.scen>header h3{margin:0;font-size:18px}
+.scen>header .tag{font:500 11.5px var(--f-mono);color:var(--muted)}
+.scen .in{padding:14px 16px 6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 28px}
+.scen .in>div{min-width:0}
+.scen h4{margin:0 0 6px;font:600 11.5px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.scen ol,.scen ul{font-size:14.5px}
+
+/* tableaux */
+.tbl{overflow-x:auto;margin:14px 0 20px;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}
+th{font:600 11.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:#0F141B;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+td.sym{font:700 15px var(--f-mono);white-space:nowrap}
+td.nw{white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+
+/* galerie de lectures */
+.readings{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr));gap:14px;margin:18px 0}
+.rd{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-width:0}
+.rd .sg{padding:10px 12px;border-bottom:1px solid var(--line);font-size:12px;background:#0F141B;border-radius:8px 8px 0 0}
+.rd .txt{padding:11px 14px 12px;font-size:14px;display:grid;gap:5px}
+.rd .txt h4{margin:0;font:600 16px/1.25 var(--f-display);display:flex;align-items:center;gap:8px}
+.rd .txt p{margin:0}
+.rd .txt .do{color:var(--muted);font-size:13.5px}
+.rd .txt .do b{color:var(--fg);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:5px;font:600 11px/1 var(--f-mono);padding:4px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%}
+
+/* encadrés */
+.note-box{border:1px solid var(--line);border-left:3px solid var(--host);background:var(--info-bg);border-radius:6px;padding:11px 14px;margin:16px 0;font-size:14.5px;max-width:74ch}
+.note-box.tip{border-left-color:var(--good);background:var(--ok-bg)}
+.note-box.warn{border-left-color:var(--bad);background:var(--warn-bg)}
+.note-box b:first-child{font:600 11.5px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;display:block;margin-bottom:3px;color:var(--muted)}
+
+/* multi-cibles */
+.verdict{border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:6px;padding:9px 12px;margin:10px 12px}
+.verdict.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+.verdict.pend{border-color:var(--line);background:var(--panel-2)}
+.verdict .vt{font-weight:700;font-size:13.5px}
+.verdict .vd{color:var(--muted);font-size:12px}
+.chain{display:flex;align-items:center;flex-wrap:wrap;gap:0;padding:4px 12px 10px;font-size:11.5px}
+.node{border:1px solid var(--line);border-radius:6px;padding:4px 9px;background:var(--panel-2);text-align:center;min-width:72px}
+.node small{display:block;font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+.node.warn{border-color:var(--bad)} .node.warn small{color:var(--bad)}
+.node.cause{border:2px solid var(--bad)}
+.link{width:22px;height:2px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 4px}
+.cp{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:11.5px;background:var(--panel-2);white-space:nowrap}
+.cp small{font-family:var(--f-mono);color:var(--muted)}
+.cp .rm{color:var(--dim)}
+.cp.add{border-style:dashed;color:var(--muted)}
+.mt{font-size:11.5px;margin:6px 0 0}
+.mt th{font-size:10px;padding:5px 8px}
+.mt td{padding:4px 8px;font-family:var(--f-mono);font-size:11.5px;white-space:nowrap}
+.mt td.o{color:var(--bad)}
+.lanes{padding:8px 12px 12px}
+.lanes .blk{color:var(--dim);font:500 11px var(--f-mono);margin:6px 0 2px}
+.lanes .sg .t{width:16ch;color:var(--muted);font-family:var(--f-body);font-size:11.5px}
+
+/* poste */
+.host{font-size:11.5px}
+.host .cause{border:1px solid var(--warn-line);background:var(--warn-bg);border-radius:6px;padding:7px 9px;margin-bottom:8px}
+.host .cause b{display:block;font-size:12.5px}
+.host .cause span{color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:0 0 8px}
+.kv dt{color:var(--dim)} .kv dd{margin:0;font-family:var(--f-mono);font-size:11px;overflow-wrap:anywhere}
+.host h5{font:600 10.5px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:8px 0 4px}
+.ev{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 8px;padding:3px 0;border-bottom:1px solid rgba(48,54,61,.6)}
+.ev .h{font-family:var(--f-mono);color:var(--dim)}
+.ev .l{color:var(--host)}
+.ev .i{grid-column:2;color:var(--bad);font-size:10.5px}
+.ev .i.ok{color:var(--muted)}
+
+/* Wi-Fi */
+.wf{min-width:760px}
+.wf .mt{margin:0}.wf tr.own td{background:rgba(88,166,255,.08)}.wf .more{color:var(--dim)}
+.wf .con{background:#1F3A26;color:#56D364;border-radius:3px;padding:1px 6px;font:500 10.5px var(--f-body)}
+.sb{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-right:4px}.sb i{width:3px}
+.occ{padding:12px;border-top:1px solid var(--line)}.occ h5{margin:0 0 8px;font:600 13.5px var(--f-body)}
+.occ p{margin:10px 0 0;font-size:12.5px;max-width:none;color:#C9D1D9}
+.occ2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}
+.cn{font-size:11.5px;color:var(--muted);min-height:36px}.cn b{color:var(--fg);font-weight:500}
+.cbs{display:flex;gap:3px}.cb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:92px;text-align:center;min-width:0}
+.cb i{border-radius:2px 2px 0 0}.cb small{font-size:10px;color:var(--muted);line-height:1.3}
+.cb em{font:500 9px/1 var(--f-mono);color:var(--muted);border-top:1px solid var(--line);padding-top:5px}
+#wifiBands svg,#wifiOverlap svg{display:block;width:100%;height:auto}
+#wifiBands text,#wifiOverlap text{font:500 12px var(--f-body);fill:var(--fg)}
+#wifiBands text.b{font-weight:600;font-size:14px}#wifiBands text.i{fill:#fff}
+#wifiBands text.w,#wifiOverlap text.w{font:500 11px var(--f-mono);fill:var(--muted);text-anchor:middle}
+
+/* classeur */
+.book{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}
+.sheet{font:500 12px var(--f-mono);padding:5px 12px;border:1px solid var(--line);border-bottom:2px solid var(--good);border-radius:5px 5px 0 0;background:var(--panel)}
+.sheet.opt{border-bottom-color:var(--dim);color:var(--muted);border-style:dashed}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.two>*{min-width:0}
+pre.cli{background:#010409;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:500 13px/1.6 var(--f-mono);overflow-x:auto;margin:12px 0}
+pre.cli .pr{color:var(--dim)} pre.cli .a{color:var(--good)} pre.cli .o{color:var(--host)}
+details.faq{border-bottom:1px solid var(--line);padding:10px 0}
+details.faq summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px}
+details.faq summary::before{content:"›";font-family:var(--f-mono);color:var(--good);transition:transform .15s}
+details.faq[open] summary::before{transform:rotate(90deg)}
+details.faq p{margin:8px 0 2px 20px;color:#C9D1D9}
+footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:var(--dim);font:500 12px var(--f-mono)}
+
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav.toc{position:static;max-height:none;padding-top:24px}
+  nav.toc ol{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .hero-in{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .scen .in,.two{grid-template-columns:minmax(0,1fr)}
+  section>h2{font-size:25px}
+  body{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  @page{size:A4;margin:12mm 11mm}
+  html,body{background:var(--bg)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:12.5px}
+  nav.toc{display:none}
+  .layout{display:block}
+  .hero-in{grid-template-columns:1fr 1fr;padding-block:20px}
+  section{padding-top:26px}
+  section>h2,.eyebrow{break-after:avoid}
+  h3,h4{break-after:avoid}
+  figure,.rd,.scen,.tbl,.use,.note-box,details.faq{break-inside:avoid}
+  .scroll,.sg,.tbl{overflow:visible}
+  .app{min-width:0}
+  details.faq p{display:block}
+  .wrap{max-width:none}
+}
+</style>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <div class="banner">======================================<br><b>&nbsp;📡 NETWORK SIGNAL MONITOR</b><br>======================================</div>
+      <h1>PacketWatch <span>User guide</span></h1>
+      <p class="motto">I open it → I enter a destination →<br><em>I see right away whether the network is stable.</em></p>
+      <div class="meta">
+        <span class="chip">version <b>1.1</b></span>
+        <span class="chip">Windows 10 · 11 · Server 2016+</span>
+        <span class="chip">Linux (reduced mode)</span>
+        <span class="chip">no installation · no admin rights</span>
+      </div>
+    </div>
+    <div class="live" aria-label="Example of a live signal grid">
+      <div class="bar"><i></i> 8.8.8.8 · Ethernet · 200 ms <span style="margin-left:auto">running</span></div>
+      <div class="grid"><div class="sg" id="heroGrid"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="lab">Getting started</div>
+  <ol>
+    <li><a href="#essentiel">The essentials</a></li>
+    <li><a href="#demarrage">Quick start</a></li>
+    <li><a href="#usages">Which use for which question?</a></li>
+  </ol>
+  <div class="lab">Reading the results</div>
+  <ol>
+    <li><a href="#fenetre">The test window</a></li>
+    <li><a href="#grille">Reading the grid</a></li>
+    <li><a href="#lectures">Patterns and diagnoses</a></li>
+    <li><a href="#voyant">Indicator and statistics</a></li>
+    <li><a href="#chemin">Network path</a></li>
+    <li><a href="#poste">Computer</a></li>
+    <li><a href="#multi">Multi-target diagnostic</a></li>
+  </ol>
+  <div class="lab">Tools</div>
+  <ol>
+    <li><a href="#onglets">Tabs and network card</a></li>
+    <li><a href="#proximite">Nearby networks</a></li>
+    <li><a href="#wifi">Choosing the right Wi-Fi frequency</a></li>
+    <li><a href="#export">Exporting</a></li>
+    <li><a href="#cli">Command line</a></li>
+    <li><a href="#faq">Messages and FAQ</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ================================================================ -->
+<section id="essentiel">
+  <div class="eyebrow">Overview</div>
+  <h2>The essentials</h2>
+  <p class="lead">PacketWatch sends a small “ping” to a destination several times per second and draws each reply as a colored symbol. Within seconds, you see whether the connection is healthy, whether it loses packets, and when.</p>
+  <p>Around this grid, the tool helps you find <strong>where</strong> and <strong>why</strong>: it follows every device along the way (network path), monitors your computer's network card (cable, Wi-Fi, sleep, address), and can ping several points of the path at the same moment to locate where the losses begin (multi-target).</p>
+  <div class="two">
+    <div class="note-box tip"><b>What it does</b>It measures, timestamps and explains. Several tests can run in parallel, each in its own tab. Everything exports to Excel or CSV for a ticket.</div>
+    <div class="note-box"><b>What it does not do</b>It changes nothing on the computer or the network, never switches Wi-Fi, does not need the Internet to work and never closes by itself.</div>
+  </div>
+  <h3>New in version 1.1</h3>
+  <ul>
+    <li><strong>English or French</strong>: the application, its reports and this guide exist in both languages, with the <span class="ui">ENG / FR</span> button.</li>
+    <li><strong>Settings are kept</strong>: language, interval, export format, window and panel size.</li>
+    <li><strong>A single symbol, “|”</strong>, in the grid and in Excel: only the color shows the quality, with a brighter yellow.</li>
+    <li><strong><span class="ui">?</span> button</strong> that opens this guide, and a section on <strong>choosing the right Wi-Fi</strong>.</li>
+  </ul>
+  <h3>New in version 1.0</h3>
+  <ul>
+    <li><strong>Several tests in parallel</strong>, each in its own tab (up to 6), without erasing the previous ones.</li>
+    <li><strong>Choice of network card</strong> (<span class="ui">Interface</span> list): compare Ethernet and Wi-Fi, or two Wi-Fi adapters, to the same destination.</li>
+    <li><strong>Computer segment</strong>: the events of your network card (link down, sleep, DHCP, Wi-Fi…) in <span class="k-host">blue</span> in the grid, and a <strong>probable cause</strong> when they explain the losses.</li>
+    <li><strong>Multi-target diagnostic</strong>: gateway, provider, Internet and destination pinged at the same moment, with a “Losses starting from…” verdict.</li>
+    <li><strong>Jitter</strong> in the statistics, a <strong>Computer</strong> sheet in the Excel report, and <span class="ui">Export all…</span> to save every tab at once.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="demarrage">
+  <div class="eyebrow">In 1 minute</div>
+  <h2>Quick start</h2>
+  <ol>
+    <li>Double-click <code>PacketWatch.exe</code>. The <strong>Nearby networks</strong> tab opens and lists what you can test. The <span class="ui">ENG / FR</span> button, at the top right, switches the application to French.</li>
+    <li>Click <span class="ui">Test</span> next to a target (your router, for example), <em>or</em> <span class="ui">+</span> → <strong>New test</strong> and type a destination: <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>…</li>
+    <li>Press <kbd>Enter</kbd> or <span class="ui">▶ Start</span>. The grid fills up, five symbols per second.</li>
+    <li>Look at the <strong>indicator</strong> at the bottom left: <span class="k-good">green</span>, all is well; <span class="k-medium">yellow</span>, <span class="k-lost">red</span> or gray, something is happening. The grid tells you when.</li>
+    <li>When you have what you need: <span class="ui">⏹ Stop</span>, then <span class="ui">Export data</span> to attach an Excel report to your ticket.</li>
+  </ol>
+  <h3>Which destination should I choose?</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>You want to know whether…</th><th>Destination to test</th><th>Profile</th></tr></thead>
+    <tbody>
+      <tr><td>your Wi-Fi or cable works well</td><td>your router (often <code>192.168.1.1</code> or <code>192.168.1.254</code>)</td><td>LAN</td></tr>
+      <tr><td>your Internet access is stable</td><td><code>8.8.8.8</code> or <code>1.1.1.1</code></td><td>Internet</td></tr>
+      <tr><td>a server, a NAS or a printer replies</td><td>its IP address or name</td><td>depends on the address</td></tr>
+      <tr><td>where the losses begin between you and a server</td><td>the server, with a <strong>multi-target diagnostic</strong></td><td>per target</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note-box tip"><b>Golden rule</b>Test the router first. If the router replies badly, the problem is on your side (Wi-Fi, cable, card). If the router replies well but <code>8.8.8.8</code> does not, look at the Internet access. The multi-target diagnostic does both at once.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="usages">
+  <div class="eyebrow">Use cases</div>
+  <h2>Which use for which question?</h2>
+  <p>PacketWatch answers several different questions. Start from the one you are asking yourself.</p>
+  <div class="uses">
+    <a class="use" href="#u-stable"><span class="glyph"><span class="k-good">||||||||</span><span class="k-lost">|</span><span class="k-good">|||</span></span><span class="q">Is my connection stable?</span><span class="a">A simple test to the router, then to the Internet.</span><span class="go">→ simple test</span></a>
+    <a class="use" href="#u-intermittent"><span class="glyph"><span class="k-good">|||||</span><span class="k-lost">||||</span><span class="k-good">|||</span></span><span class="q">I get outages from time to time</span><span class="a">A long test that catches the outage and its time.</span><span class="go">→ long test</span></a>
+    <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Where do the losses begin?</span><span class="a">On your side, at the provider, or further away.</span><span class="go">→ multi-target</span></a>
+    <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Is it my computer?</span><span class="a">Cable, card, sleep, DHCP or Wi-Fi dropping out.</span><span class="go">→ Computer segment</span></a>
+    <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-good">||</span><span class="k-medium">|</span><span class="k-good">|</span><span class="k-medium">|</span></span><span class="q">Which card or which Wi-Fi is better?</span><span class="a">Two tabs, two cards, same destination.</span><span class="go">→ tabs + Interface</span></a>
+    <a class="use" href="#u-report"><span class="glyph k-muted">Summary · Computer · …</span><span class="q">I need to provide evidence</span><span class="a">A timestamped Excel report, ready for a ticket.</span><span class="go">→ export</span></a>
+  </div>
+
+  <article class="scen" id="u-stable">
+    <header><h3>Is my connection stable?</h3><span class="tag">simple test · 5 to 10 min · 200 ms</span></header>
+    <div class="in">
+      <div><h4>Do</h4><ol>
+        <li>Open a test to the <strong>router</strong> (<span class="ui">Test</span> button of the gateway in Nearby networks).</li>
+        <li>Open a second tab to <code>8.8.8.8</code>. Both run at the same time.</li>
+        <li>Let them run for 5 to 10 minutes while using the computer normally.</li>
+      </ol></div>
+      <div><h4>Read</h4><ul>
+        <li>Router healthy and Internet healthy: the network is not to blame.</li>
+        <li>Router failing: the problem is local (Wi-Fi, cable, card, router).</li>
+        <li>Router healthy, Internet failing: provider access or beyond. Move on to the <a href="#u-where">multi-target diagnostic</a>.</li>
+      </ul></div>
+    </div>
+  </article>
+
+  <article class="scen" id="u-intermittent">
+    <header><h3>I get outages from time to time</h3><span class="tag">long test · 1 h to 24 h · 200 ms (500 or 1000 ms beyond a few hours)</span></header>
+    <div class="in">
+      <div><h4>Do</h4><ol>
+        <li>Start a test to the router or the server concerned, and leave the window open.</li>
+        <li>Note the time at which the user notices the outage.</li>
+        <li>When you come back, do not rely on the indicator (it only covers the last minute): look at the <strong>colored strip</strong> to the right of the grid and the <strong>Worst streak</strong> statistic.</li>
+      </ol></div>
+      <div><h4>Read</h4><ul>
+        <li>Click a red area of the strip: the grid jumps to that point, with the exact time.</li>
+        <li>Red <span class="k-lost">|</span> symbols lined up in the same column over several rows reveal a periodic phenomenon (see <a href="#lectures">Patterns</a>).</li>
+        <li>A <span class="k-host">blue</span> marker just before the outage points to the computer.</li>
+      </ul></div>
+    </div>
+  </article>
+
+  <article class="scen" id="u-where">
+    <header><h3>Where do the losses begin?</h3><span class="tag">multi-target diagnostic · 200 ms · verdict after ~20 s</span></header>
+    <div class="in">
+      <div><h4>Do</h4><ol>
+        <li><span class="ui">+</span> → <strong>New multi-target diagnostic</strong>, type the destination, <span class="ui">Start</span>.</li>
+        <li>PacketWatch suggests the gateway, the provider's first router, an Internet reference and the destination by itself. Add an intermediate server with <span class="ui">+ Add</span> if needed.</li>
+        <li>Wait until the banner no longer says “Analyzing…”.</li>
+      </ol></div>
+      <div><h4>Read</h4><ul>
+        <li>The orange banner gives the zone: <strong>local network</strong>, <strong>provider access</strong>, <strong>beyond the provider</strong> or <strong>destination side</strong>.</li>
+        <li>The chain of links shows the first faulty one, with an orange border.</li>
+        <li>Details in <a href="#multi">Multi-target diagnostic</a>.</li>
+      </ul></div>
+    </div>
+  </article>
+
+  <article class="scen" id="u-host">
+    <header><h3>Is it my computer?</h3><span class="tag">Computer segment · any test</span></header>
+    <div class="in">
+      <div><h4>Do</h4><ol>
+        <li>Nothing special: computer monitoring starts with every test (one reading per second).</li>
+        <li>To the right of the grid, click the <strong>Computer</strong> segment. A blue badge counts the events that occurred.</li>
+      </ol></div>
+      <div><h4>Read</h4><ul>
+        <li>A <strong>Probable cause</strong> box appears when most loss series follow a computer event.</li>
+        <li>Each event shows how many losses it caused within 5 s.</li>
+        <li>Error counters that go up (in orange) suggest a faulty cable or card.</li>
+      </ul></div>
+    </div>
+  </article>
+
+  <article class="scen" id="u-compare">
+    <header><h3>Which card or which Wi-Fi is better?</h3><span class="tag">two tabs · forced card · Windows</span></header>
+    <div class="in">
+      <div><h4>Do</h4><ol>
+        <li>Tab 1: destination <code>8.8.8.8</code>, <span class="ui">Interface</span> = the Ethernet card.</li>
+        <li>Tab 2: same destination, <span class="ui">Interface</span> = the Wi-Fi card (or the second USB adapter, on 5 GHz for example).</li>
+        <li>Start both and compare over the same period.</li>
+      </ol></div>
+      <div><h4>Read</h4><ul>
+        <li>Compare <strong>loss</strong>, <strong>average</strong>, <strong>max</strong> and <strong>jitter</strong> in the statistics bar of each tab.</li>
+        <li>The dot on each tab shows its state at a glance, without switching tabs.</li>
+        <li>Export both with <span class="ui">Export all…</span>.</li>
+      </ul></div>
+    </div>
+  </article>
+
+  <article class="scen" id="u-report">
+    <header><h3>I need to provide evidence</h3><span class="tag">Excel export · or CSV</span></header>
+    <div class="in">
+      <div><h4>Do</h4><ol>
+        <li>Let the test run <em>while</em> the problem occurs.</li>
+        <li><span class="ui">Export data</span>: the Excel report is selected by default. The test continues during the export.</li>
+        <li>Several tabs? <span class="ui">Export all…</span> writes one file per tab to the chosen folder.</li>
+      </ol></div>
+      <div><h4>Contents</h4><ul>
+        <li>Readable summary: statistics, explained indicator, timestamped events, grid in colored cells.</li>
+        <li>Network path, nearby networks and computer in separate sheets.</li>
+        <li>Details in <a href="#export">Exporting</a>.</li>
+      </ul></div>
+    </div>
+  </article>
+</section>
+
+<!-- ================================================================ -->
+<section id="fenetre">
+  <div class="eyebrow">Anatomy</div>
+  <h2>The test window</h2>
+  <p>Every test tab has the same layout. The numbers refer to the list below the figure.</p>
+  <figure>
+    <div class="scroll"><div class="win app pin" id="appMock">
+      <div class="tabs" style="position:relative">
+        <span class="callout">1</span>
+        <span class="tab">📡 Nearby networks</span>
+        <span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · Ethernet <span class="x">×</span></span>
+        <span class="tab"><i class="pd" style="background:var(--good)"></i>192.168.1.254 · Wi-Fi <span class="x">×</span></span>
+        <span class="tab"><i class="pd" style="background:var(--bad)"></i>≡ srv-prod-01 · Auto… <span class="x">×</span></span>
+        <span class="tab plus">+</span>
+        <span class="sp"></span>
+        <span class="btn" style="margin-bottom:5px">Export all…</span>
+        <span class="btn" style="margin:0 0 5px 4px">?</span>
+      </div>
+      <div class="ctl" style="position:relative">
+        <span class="callout">2</span>
+        <span class="field" style="min-width:120px">8.8.8.8</span>
+        <span class="lbl">Interface</span><span class="field">Ethernet (index 13, 192.168.1.50) ▾</span>
+        <span class="field">200 ms ▾</span>
+        <span class="btn dis">▶ Start</span><span class="btn">⏸ Pause</span><span class="btn">⏹ Stop</span>
+      </div>
+      <div class="info" style="position:relative">
+        <span class="callout">3</span>
+        <div><span>Target IP </span><b>8.8.8.8</b></div><div><span>Source IP </span><b>192.168.1.50</b></div><div><span>Interface </span><b>Ethernet</b></div><div><span>Started </span><b>2026-10-26 14:02:00</b></div>
+      </div>
+      <div class="body">
+        <div class="gridp" style="position:relative">
+          <span class="callout" style="top:12px;transform:none">4</span>
+          <div class="sg" id="appGrid"></div>
+          <div class="overview" title="Overview"></div>
+        </div>
+        <div class="split" title="Separator"></div>
+        <div class="side" style="position:relative">
+          <span class="callout" style="right:6px;top:4px">5</span>
+          <div class="seg"><span class="on">Network path</span><span>Computer <span class="badge">2</span></span></div>
+          <div class="hop"><span class="n">1</span><span class="ip">192.168.1.254 <span class="role">Gateway · Router</span></span><span class="mini" data-p="|30"></span><span class="st"><span>2 ms</span><b style="color:var(--muted);font-weight:400">0%</b></span></div>
+          <div class="hop"><span class="n">2</span><span class="ip">203.0.113.1</span><span class="mini" data-p="|30"></span><span class="st"><span>6 ms</span><span>0%</span></span></div>
+          <div class="hop"><span class="n">3</span><span class="ip">*</span><span class="mini" data-p="·30"></span><span class="st"><span>Silent</span><span></span></span></div>
+          <div class="hop"><span class="n">4</span><span class="ip">198.51.100.68</span><span class="mini" data-p="|10:2|18"></span><span class="st"><span>9 ms</span><span>0%</span></span></div>
+          <div class="hop"><span class="n">5</span><span class="ip">8.8.8.8 <span class="role">Destination</span></span><span class="mini" data-p="|10:2|17X"></span><span class="st"><span>10 ms</span><span>0.3%</span></span></div>
+        </div>
+      </div>
+      <div class="legend" style="position:relative">
+        <span class="callout">6</span>
+        <span><b class="k-good">|</b> &lt; 50 ms</span><span><b class="k-medium">|</b> 50–149 ms</span><span><b class="k-bad">|</b> ≥ 150 ms</span><span><b class="k-lost">|</b> lost</span><span><b class="k-muted">·</b> silent hop (path)</span><span><b class="k-host">◆</b> computer event</span><span style="margin-left:auto">Internet profile</span>
+      </div>
+      <div class="stats" style="position:relative">
+        <span class="callout">7</span>
+        <div><span>Sent </span><b>1,520</b></div><div><span>Replies </span><b>1,515</b></div><div><span>Lost </span><b class="k-lost">5</b></div><div><span>Loss </span><b>0.33%</b></div><div><span>Min </span><b>4 ms</b></div><div><span>Avg </span><b>11 ms</b></div><div><span>Max </span><b>187 ms</b></div><div><span>Jitter </span><b>2.4 ms</b></div><div><span>Worst streak </span><b>4 at 14:02:26</b></div>
+      </div>
+      <div class="status" style="position:relative">
+        <span class="callout">8</span>
+        <span class="lamp"><i style="background:var(--medium)"></i>Slight instability</span>
+        <span class="why">1 loss over 1 min · 2 slow replies</span>
+        <span class="btn">Export data</span>
+      </div>
+    </div></div>
+    <figcaption><b>Fig. 1</b> · a test tab to 8.8.8.8, forced Ethernet card, two other tests in parallel</figcaption>
+  </figure>
+  <ol class="zones">
+    <li><span class="num">1</span><span><strong>Tabs</strong>: Nearby networks, then one tab per test. The dot takes the color of the indicator; the ≡ icon marks a multi-target diagnostic. <span class="ui">+</span> opens a test or a multi-target diagnostic, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
+    <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start / Pause / Stop.</span></li>
+    <li><span class="num">3</span><span><strong>Information</strong>: address tested, address of your computer actually used, card used, start time.</span></li>
+    <li><span class="num">4</span><span><strong>Signal grid</strong> and its <strong>overview strip</strong> on the right, which sums up the whole test in miniature.</span></li>
+    <li><span class="num">5</span><span><strong>Side panel</strong> with two segments: <em>Network path</em> and <em>Computer</em>. Drag the separator with the mouse.</span></li>
+    <li><span class="num">6</span><span><strong>Legend</strong>: color thresholds of the profile in use (LAN or Internet).</span></li>
+    <li><span class="num">7</span><span><strong>Statistics</strong> accumulated since the start of the test.</span></li>
+    <li><span class="num">8</span><span><strong>Status bar</strong>: stability indicator, explanation in figures, export.</span></li>
+  </ol>
+</section>
+
+<!-- ================================================================ -->
+<section id="grille">
+  <div class="eyebrow">Reading · 1</div>
+  <h2>Reading the grid</h2>
+  <p>Each ping gives one <code>|</code> symbol, from left to right. The symbol is always the same: its <strong>color</strong> gives the result. A row holds up to <strong>60 symbols</strong> in groups of 10 and starts with its time. At 200 ms, a row therefore covers <strong>12 seconds</strong>; at 1000 ms, one minute. If the grid is narrow, it goes down to 50, 40… and as few as 10 symbols per row, without losing anything.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Symbol</th><th>Color</th><th>Meaning</th><th>LAN profile</th><th>Internet profile</th></tr></thead>
+    <tbody>
+      <tr><td class="sym k-good">|</td><td>green</td><td>good reply</td><td class="num">&lt; 10 ms</td><td class="num">&lt; 50 ms</td></tr>
+      <tr><td class="sym k-medium">|</td><td>yellow</td><td>slightly slow reply</td><td class="num">10 to 49 ms</td><td class="num">50 to 149 ms</td></tr>
+      <tr><td class="sym k-bad">|</td><td>orange</td><td>slow reply</td><td class="num">≥ 50 ms</td><td class="num">≥ 150 ms</td></tr>
+      <tr><td class="sym"><span class="k-lost" style="background:var(--lost-bg);padding:0 3px;border-radius:2px">|</span></td><td>red, on a red background</td><td>no reply: lost ping</td><td colspan="2">timeout exceeded (1 s by default)</td></tr>
+      <tr><td class="sym k-muted">·</td><td>gray</td><td>silent device, in the network path only: never counted as a loss</td><td colspan="2">—</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note-box tip"><b>Colors hard to tell apart?</b>A lost ping always has a red background, and hovering over a symbol shows its result in words (good, fair, poor or lost).</div>
+  <p>The profile is chosen automatically from the address: <strong>LAN</strong> for a private address (router, printer, internal server), <strong>Internet</strong> for everything else. It is shown in the legend. Beyond 150 ms, voice and video calls start to degrade.</p>
+
+  <h3>Event rows</h3>
+  <p>Between two rows of pings, PacketWatch inserts a timestamped row whenever something changes. Its color tells where the event comes from.</p>
+  <figure><div class="win"><div class="sg" style="padding:12px" id="markerGrid"></div></div>
+  <figcaption><b>Fig. 2</b> · the six families of event rows</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Color</th><th>Event</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td class="k-muted nw">● gray</td><td>Pause, Resumed</td><td>you suspended the test, then resumed it</td></tr>
+      <tr><td class="k-lost nw">● red</td><td>Network lost</td><td>the computer no longer has a route to the destination: the pings that follow are <strong>not</strong> counted as losses</td></tr>
+      <tr><td class="k-good nw">● green</td><td>Network restored · card</td><td>the route is back, with the card in use</td></tr>
+      <tr><td class="k-medium nw">● yellow</td><td>Route changed</td><td>the computer goes out through another card (VPN turned on, Wi-Fi ↔ cable)</td></tr>
+      <tr><td class="k-bad nw">● orange</td><td>Path changed · hop n: A → B</td><td>a router on the path has changed for good</td></tr>
+      <tr><td class="k-host nw">● blue</td><td>Computer event</td><td>link down, sleep, address, DHCP, Wi-Fi… (see <a href="#poste">Computer</a>)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Moving around the grid</h3>
+  <ul>
+    <li><strong>Hover over a symbol</strong>: time to the millisecond, response time or cause of the failure.</li>
+    <li><strong>Hover over the time of a row</strong>: summary of the row (losses, average, maximum).</li>
+    <li><strong>Hover over a blue row</strong>: category, before → after detail, duration, and number of losses within 5 s.</li>
+    <li><strong>Scroll up</strong> with the wheel or the arrow keys: the grid freezes. <span class="ui">Back to live</span> or <kbd>End</kbd> takes you back to the bottom.</li>
+    <li><strong>Overview strip</strong>: the whole test in miniature, red where losses occurred. One click takes you there.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="lectures">
+  <div class="eyebrow">Reading · 2</div>
+  <h2>Patterns and diagnoses</h2>
+  <p>The grid is deliberately simple: its strength is to bring out <strong>shapes</strong>. Here are the most common patterns, what they usually mean, and what to do next. The examples are at 200 ms (one row = 12 s).</p>
+  <div class="readings" id="readings"></div>
+  <div class="note-box"><b>Reading tip</b>A row of 60 symbols works like a ruler. Losses that always fall in the same column come back with a period that is a multiple of the row duration. Changing the interval (and therefore the row duration) helps confirm or rule out a periodic cause.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="voyant">
+  <div class="eyebrow">Reading · 3</div>
+  <h2>Indicator and statistics</h2>
+  <p>The indicator sums up <strong>the last minute</strong>, not the whole test. An old problem leaves the indicator after one minute but stays visible in the grid, the overview strip and the statistics.</p>
+  <figure><div class="two" id="lamps"></div><figcaption><b>Fig. 3</b> · the four states of the indicator, with their explanation in figures</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Indicator</th><th>Rule (over the last minute)</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><span class="k-good">●</span> Connection stable</td><td>no loss, no slow reply</td></tr>
+      <tr><td class="nw"><span class="k-medium">●</span> Slight instability</td><td>at least one loss or one slow reply, without reaching the next level</td></tr>
+      <tr><td class="nw"><span class="k-lost">●</span> Severe instability</td><td>3 losses in a row or more; or more than 2% loss (at least 2); or more than 20% slow replies (at least 5)</td></tr>
+      <tr><td class="nw"><span class="k-muted">●</span> Outage in progress</td><td>at least the last 5 pings are lost: the destination no longer replies</td></tr>
+    </tbody>
+  </table></div>
+  <p>When the Computer segment has found a cause, the explanation repeats it: “3 losses over 1 min · probable cause: network link”. Hover over the indicator for the detailed figures and rules.</p>
+  <h3>The statistics</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Value</th><th>What it says</th><th>What to watch</th></tr></thead>
+    <tbody>
+      <tr><td class="nw">Sent, Replies, Lost, Loss</td><td>the totals since the start of the test</td><td>a lasting loss above 1% is noticeable in everyday use</td></tr>
+      <tr><td class="nw">Min, Avg, Max</td><td>shortest, average and longest response time; “&lt; 1 ms” for a very close device</td><td>a Max far above the Avg points to isolated spikes</td></tr>
+      <tr><td class="nw">Jitter</td><td>average difference between two successive response times (“—” before two replies)</td><td>beyond 20 to 30 ms, voice and video stutter even without loss</td></tr>
+      <tr><td class="nw">Worst streak</td><td>the highest number of pings lost in a row, with its time</td><td>multiply by the interval to get the duration of the longest outage</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Pause, stop, new test</h3>
+  <ul>
+    <li><span class="ui">⏸ Pause</span> suspends the test, <span class="ui">Resume</span> restarts it. The statistics are frozen during the pause.</li>
+    <li><span class="ui">⏹ Stop</span> ends the test; the results stay on screen.</li>
+    <li><span class="ui">▶ Start</span> on a finished test <strong>replaces</strong> it in the same tab. To keep the old one, open a new tab with <span class="ui">+</span> instead.</li>
+    <li>The <strong>interval</strong> (100, 200, 500 or 1000 ms; 200 by default) and the <strong>card</strong> can be changed while the test is stopped. 100 ms catches the shortest micro-outages; 1000 ms suits tests lasting several hours.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="chemin">
+  <div class="eyebrow">Reading · 4</div>
+  <h2>Network path</h2>
+  <p>The <strong>Network path</strong> segment shows every device (“hop”) crossed to reach the destination: your router, the provider's routers, then those of the Internet. It is read continuously, one round per second, and rediscovered every 30 s, at each network change and with <span class="ui">Restart</span>.</p>
+  <p>Each row gives the hop number, its address, its role (Gateway, Private network, Destination), its name and the vendor of the router, a <strong>mini grid</strong> aligned in time (right-hand column = now), the average latency and the loss over the last minute (orange from 5%).</p>
+  <h3>Three readings to know</h3>
+  <div class="readings" id="paths"></div>
+  <ul>
+    <li><strong>“2 addresses”</strong>: several routers take turns at this hop (load balancing). This is normal.</li>
+    <li>The <strong>explanation box</strong> below the hops puts the situation into plain words (“losses starting from hop 3”, “the router limits its replies”).</li>
+    <li><span class="ui">Hide</span> gives the grid its full width back; the panel button in the legend shows it again. Drag the separator with the mouse: the wider the panel, the further back its mini grids go. Double-click: default width. Width, selected segment and hidden state are shared by all tabs.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="poste">
+  <div class="eyebrow">Reading · 5</div>
+  <h2>Computer: when the cause is on the machine</h2>
+  <p>During each test, PacketWatch reads the state of the network card in use every second: link, speed, addresses, gateway, DNS, DHCP lease, VPN, error counters and, for a Wi-Fi card, the access point and the signal. Each change becomes a <strong>computer event</strong>, marked in <span class="k-host">blue</span> in the grid and listed in the <strong>Computer</strong> segment.</p>
+  <div class="two">
+    <figure style="margin-top:6px">
+      <div class="win"><div class="win-title"><span class="seg" style="margin:0"><span>Network path</span><span class="on">Computer <span class="badge">3</span></span></span><span style="margin-left:auto">read every second</span></div>
+      <div class="host" style="padding:10px 12px">
+        <div class="cause"><b>Probable cause: network link</b><span>2 loss series, all preceded by a computer event (5 s)</span></div>
+        <h5>Current status · Ethernet</h5>
+        <dl class="kv">
+          <dt>Card</dt><dd>Ethernet · Ethernet</dd>
+          <dt>Link</dt><dd>up · 1 Gb/s</dd>
+          <dt>Addresses</dt><dd>192.168.1.50/24</dd>
+          <dt>Gateway</dt><dd>192.168.1.254 · MAC 00:1A:2B:11:22:33 (Router)</dd>
+          <dt>DNS</dt><dd>192.168.1.254</dd>
+          <dt>DHCP</dt><dd>server 192.168.1.254</dd>
+          <dt>VPN</dt><dd>no</dd>
+        </dl>
+        <h5>Network card counters <span style="text-transform:none;letter-spacing:0;font-family:var(--f-body)">· since the start of the test</span></h5>
+        <dl class="kv"><dt>Received with errors</dt><dd style="color:var(--bad)">+12</dd><dt>Received and discarded</dt><dd>0</dd><dt>Sent with errors</dt><dd>0</dd></dl>
+        <h5>Events</h5>
+        <div class="ev"><span class="h">14:05:12</span><span class="l">Link down (8 s)</span><span class="i">38 losses within 5 s</span></div>
+        <div class="ev"><span class="h">14:05:20</span><span class="l">Link restored after 8 s · 1 Gb/s</span><span class="i ok">no loss within 5 s</span></div>
+        <div class="ev"><span class="h">14:11:47</span><span class="l">Link down · 3 link drops (5 s)</span><span class="i">21 losses within 5 s</span></div>
+      </div></div>
+      <figcaption><b>Fig. 4</b> · Computer segment after the cable was unplugged twice</figcaption>
+    </figure>
+    <div>
+      <h3 style="margin-top:6px">How the probable cause is found</h3>
+      <ol>
+        <li>A <strong>loss series</strong> = at least 3 pings lost in a row.</li>
+        <li>A series is <strong>linked</strong> to the computer if an event occurs between 5 s before and 3 s after its start (the reading can lag up to one second behind the ping).</li>
+        <li>As soon as there are <strong>2 series or more</strong> and <strong>50% or more</strong> of them are linked, the box shows the most frequent category. A link down always takes precedence over the address loss it causes.</li>
+      </ol>
+      <p>No box? The losses do not coincide with a computer event: look at the <a href="#chemin">path</a> or start a <a href="#multi">multi-target diagnostic</a>.</p>
+      <div class="note-box tip"><b>Quick reading</b>Blue row <em>then</em> losses: the computer is the cause. Losses <em>without</em> a blue row: the problem is elsewhere on the network.</div>
+    </div>
+  </div>
+
+  <h3>The events and how to read them</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Category</th><th>Events displayed</th><th>Usual lead</th></tr></thead>
+    <tbody>
+      <tr><td class="nw">network link</td><td>Link down (duration, number of link drops) · Link restored · Speed changed: 1 Gb/s → 100 Mb/s</td><td>cable, wall socket, switch port; a speed that drops to 100 Mb/s often means a damaged cable</td></tr>
+      <tr><td class="nw">Wi-Fi</td><td>Wi-Fi access point changed · Wi-Fi disconnected / connected · Weak Wi-Fi signal (below −75 dBm for 10 s)</td><td>roaming between access points, distance, obstacle, congested channel (see Nearby networks)</td></tr>
+      <tr><td class="nw">address / DHCP</td><td>Address changed · Gateway changed · DNS changed · DHCP lease renewed · Gateway MAC changed</td><td>address conflict, unstable DHCP server, router replaced or two devices fighting over the gateway address</td></tr>
+      <tr><td class="nw">VPN / output interface</td><td>VPN up · VPN down · Output interface changed</td><td>VPN client reconnecting, automatic switch between Wi-Fi and cable</td></tr>
+      <tr><td class="nw">network card errors</td><td>Card errors: n received with errors… (burst of n readings)</td><td>faulty cable, connector, driver or card</td></tr>
+      <tr><td class="nw">sleep</td><td>Resumed from sleep (duration)</td><td>power management of the computer or the card; losses during sleep are not a network fault</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">On Linux, the Computer segment shows neither DHCP nor Wi-Fi. With <code>--no-host</code>, monitoring is disabled and the segment says so.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="multi">
+  <div class="eyebrow">Reading · 6</div>
+  <h2>Multi-target diagnostic</h2>
+  <p>A simple test tells you <em>that there are</em> losses. The multi-target diagnostic tells you <em>where they begin</em>. In each <strong>round</strong>, it pings all targets at the same moment: the gateway, the provider's first router, an Internet reference (<code>1.1.1.1</code>) and the destination. If the destination loses at the same time as a closer target, the fault is at least as close as that target.</p>
+  <figure>
+    <div class="scroll"><div class="win" style="min-width:720px" id="multiMock"></div></div>
+    <figcaption><b>Fig. 5</b> · outage on the provider's side: the gateway replies, the provider and everything after it lose together</figcaption>
+  </figure>
+  <h3>What the tab contains</h3>
+  <ul>
+    <li><strong>Target chips</strong>: label, address, <span class="ui">×</span> to remove (except the destination). “Gateway · DNS” when the router is also the DNS server. <span class="ui">+ Add</span> accepts an IP or a name; the target is placed from nearest to farthest (private address after the gateway, public one before the destination). Six targets at most.</li>
+    <li><strong>Verdict banner</strong>: gray during the analysis, green without loss, orange when a zone is identified. The detail gives the destination's loss over 1 min and the share of these losses that fell in the same round as the faulty target.</li>
+    <li><strong>Chain</strong>: This computer → targets → Destination, with each link's loss over 1 min. Green lines up to the cause, orange towards it, gray after it.</li>
+    <li><strong>Table</strong>: sent, total loss, loss over 1 min, average, max, jitter, and <strong>losses at the same time as the destination</strong> (1 min / total). Values above the thresholds turn orange.</li>
+    <li><strong>Lanes</strong>: one row per target, in blocks of 60 rounds. One column = one round: read vertically to see who loses at the same time. A target added along the way has empty cells before it was added.</li>
+  </ul>
+  <h3>The verdicts</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Banner</th><th>What it means</th><th>What to do</th></tr></thead>
+    <tbody id="verdicts"></tbody>
+  </table></div>
+  <div class="note-box"><b>How the verdict is computed</b>It covers the last minute and waits for enough rounds (about 20 s at 200 ms, 60 s at 1000 ms). The destination must lose at least 1%. The zone selected is that of the <em>first</em> target, from nearest to farthest, that loses at least 1% <em>and</em> shares its rounds with at least half of the destination's losses. Pings sent while “Network lost” applies never count in the verdict.</div>
+  <ul>
+    <li><span class="ui">Open the destination in a test tab</span> opens (or finds) a simple test to the same destination with the same card, with its network path and Computer segment.</li>
+    <li>When the verdict points to the local network and computer events occurred within the minute, the <strong>see Computer</strong> link unfolds them below the banner.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="onglets">
+  <div class="eyebrow">Tools · 1</div>
+  <h2>Tabs and network card</h2>
+  <ul>
+    <li><span class="ui">+</span> offers <strong>New test</strong>, <strong>New multi-target diagnostic</strong> and <strong>Export all…</strong>. Six active tabs at most (tests and multi-target diagnostics together): beyond that, <span class="ui">+</span> is grayed out, close a tab to open another one.</li>
+    <li>The title of a tab is <code>destination · card</code>. Its dot follows the indicator (or the verdict for a multi-target diagnostic), and its tooltip gives the state: running, paused, finished, not exported.</li>
+    <li>All tests continue whichever tab is displayed.</li>
+    <li><strong>Closing a tab</strong> (cross) whose test is still running or has not been exported shows a banner: <span class="ui">Export</span>, <span class="ui">Close without exporting</span> or <span class="ui">Cancel</span>. “Export” closes the tab only once the file has been saved.</li>
+  </ul>
+  <h3>The Interface list</h3>
+  <p>By default, <strong>Automatic (route)</strong>: Windows chooses the card as it does for any application, and PacketWatch shows the one it actually took (including a VPN). You can also <strong>force a card</strong>: the list shows the active cards as <code>Ethernet (index 13, 192.168.1.50) · Ethernet</code>, with virtual cards last.</p>
+  <ul>
+    <li>The card is chosen while the test is stopped. If it disappears (USB adapter removed), it stays in the list marked “— missing”.</li>
+    <li>A card that cannot reach the destination gives a clear message at the start (no route, no IPv4/IPv6 address, card unavailable).</li>
+    <li>Card disabled during the test: “Network unavailable”, never counted as a loss, and the test resumes automatically when it comes back.</li>
+    <li>On Linux, the list is limited to “Automatic”.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="proximite">
+  <div class="eyebrow">Tools · 2</div>
+  <h2>Nearby networks</h2>
+  <p>First tab, displayed at launch: what surrounds the computer, so you know what to test. It only informs; only <span class="ui">Test</span> acts, and PacketWatch never switches networks.</p>
+  <div class="two">
+    <div>
+      <h4>Targets to test</h4>
+      <ul>
+        <li><strong>Gateway</strong>: your router.</li>
+        <li><strong>DNS, DHCP</strong>: often the router itself.</li>
+        <li><strong>Neighboring devices</strong> seen recently (printer, NAS, another PC), with their vendor.</li>
+        <li><strong>Internet landmarks</strong>: <code>8.8.8.8</code>, <code>1.1.1.1</code>, <code>9.9.9.9</code>.</li>
+      </ul>
+      <p><span class="ui">Test</span> opens a test tab to the target, with the card that leads to it. If a tab already exists for the same target and card, the button becomes <span class="ui">View test</span>.</p>
+    </div>
+    <div>
+      <h4>Nearby Wi-Fi <span class="muted" style="font-weight:400">(Windows, Wi-Fi card)</span></h4>
+      <ul>
+        <li>For each network: SSID, signal, band and channel, security (Open in orange), width, standard, advertised max rate, vendor and model.</li>
+        <li>Signal: −60 dBm or better = good; −60 to −70 = fair; −70 to −80 = weak; below that = very weak.</li>
+        <li>The connected network is highlighted, with <span class="ui">Test the gateway</span>.</li>
+        <li><strong>Channel usage</strong>: number of access points per channel, yours in blue, and the least busy channel. See <a href="#wifi">Choosing the right Wi-Fi frequency</a>.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted">Is the Wi-Fi part empty? The message gives the reason: no Wi-Fi card, Wi-Fi service stopped (desktop PC, server), location denied by Windows (see FAQ) or Linux.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="wifi">
+  <div class="eyebrow">Tools · 3</div>
+  <h2>Choosing the right Wi-Fi frequency</h2>
+  <p>Slow or unstable Wi-Fi often comes from a channel shared by too many networks, or from a band that does not suit the place. PacketWatch shows what is transmitting around you; the setting is then made on your router or access point. PacketWatch changes nothing itself.</p>
+
+  <h3>1. Look around you</h3>
+  <p>In <strong>Nearby networks</strong>, stand where the Wi-Fi is a problem and click <span class="ui">Refresh</span> in the Wi-Fi part.</p>
+  <figure><div class="scroll"><div class="win wf" id="wifiMock"></div></div>
+  <figcaption><b>Fig. 6</b> · an apartment building: your network (in blue) shares channel 6 with four others, while channel 11 is almost free</figcaption></figure>
+  <ul>
+    <li><strong>Signal</strong>: below −70 dBm, move closer to the router or add an access point before looking for a better channel.</li>
+    <li><strong>Height of a bar</strong>: number of access points overlapping on that channel. <span class="k-host">Blue</span> = your channel, <span class="k-medium">yellow</span> = 2 networks, <span class="k-bad">orange</span> = 3 or more.</li>
+    <li><strong>Sentence at the bottom</strong>: it gives the least busy channel of your band. On 2.4 GHz, only channels 1, 6 and 11 are suggested.</li>
+  </ul>
+  <div class="note-box"><b>Limits of the reading</b>PacketWatch counts networks, not their traffic: a single very active neighbor can disturb you more than three idle networks. It sees neither Bluetooth nor microwave ovens. A Wi-Fi card limited to 2.4 GHz does not show 5 and 6 GHz networks, and the chart does not cover the 6 GHz band.</div>
+
+  <h3>2. Choose the band</h3>
+  <p>The higher the frequency, the higher the possible speed and the less the signal goes through walls.</p>
+  <figure><div class="win" style="padding:14px"><div class="bands" id="wifiBands"></div></div>
+  <figcaption><b>Fig. 7</b> · compared range of the three bands through walls (illustration, not a measurement)</figcaption></figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Around you</th><th>Recommended band</th><th>Starting setting</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Apartment building</strong>, many neighboring networks</td><td>5 GHz, or 6 GHz if the router and the device support it</td><td>least busy channel, 40 MHz width, or even 20 MHz if the whole band is crowded</td></tr>
+      <tr><td><strong>Detached house</strong>, few neighbors</td><td>5 GHz near the router, 2.4 GHz for distant rooms</td><td>80 MHz on 5 GHz, 20 MHz on 2.4 GHz</td></tr>
+      <tr><td><strong>Distant room</strong>, thick walls, another floor</td><td>2.4 GHz</td><td>channel 1, 6 or 11, 20 MHz width; an access point connected by cable is still more effective</td></tr>
+      <tr><td><strong>Video calls, gaming, remote work</strong> in the same room as the router</td><td>5 or 6 GHz</td><td>on 5 GHz, channels 36 to 48: no channel change forced by a radar</td></tr>
+      <tr><td><strong>Smart devices</strong>, printer, older devices</td><td>2.4 GHz, often the only one they accept</td><td>channel 1, 6 or 11, 20 MHz width</td></tr>
+      <tr><td><strong>Microwave oven or many Bluetooth devices</strong> nearby</td><td>5 GHz: they transmit on 2.4 GHz</td><td>also move the router away from the kitchen</td></tr>
+      <tr><td><strong>Airport, harbor or weather radar</strong> nearby</td><td>5 GHz, channels 36 to 48</td><td>avoid 52 to 144, shared with radars</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3. Choose the channel</h3>
+  <p>On 2.4 GHz, a 20 MHz network spills over onto neighboring channels. Only <strong>1, 6 and 11</strong> fit side by side without disturbing each other. Settling “in between”, on channel 3 for example, means disturbing two groups of networks and being disturbed by them.</p>
+  <figure><div class="win" style="padding:14px"><div class="scroll"><div id="wifiOverlap" style="min-width:560px"></div></div></div>
+  <figcaption><b>Fig. 8</b> · on 2.4 GHz, channels 1, 6 and 11 do not overlap; channel 3 encroaches on 1 and 6</figcaption></figure>
+  <p>On 5 GHz, 20 MHz channels do not overlap, but an 80 MHz width takes four of them at once (36 to 48, for example). Wider means faster, but also more neighbors in your way.</p>
+  <div class="note-box warn"><b>Channels 52 to 144: radars have priority</b>A router that detects a radar must leave the channel immediately (DFS mechanism). You then see a short outage, without any fault. If it happens again, switch to 36 to 48. Always choose a channel offered by your router: the chart shows some that are not available everywhere, such as 149 to 165.</div>
+
+  <h3>4. Check the result</h3>
+  <ol>
+    <li><strong>Before</strong> touching the router, run a test to it with the Wi-Fi card (<span class="ui">Test the gateway</span>) for 5 to 10 minutes, then export it.</li>
+    <li>Change the band, the channel or the width in the router's interface. <strong>One setting at a time</strong>. The Wi-Fi drops for a moment.</li>
+    <li><strong>After</strong>, run the same test in a new tab, in the same place, and compare loss, average and jitter.</li>
+    <li>Take another reading in the evening: that is often when neighbors are active.</li>
+  </ol>
+  <figure><div class="readings" id="wifiCompare" style="margin:0"></div>
+  <figcaption><b>Fig. 9</b> · the same test to the router, before and after the channel change</figcaption></figure>
+  <div class="note-box tip"><b>Still losing pings to the router?</b>Try with a cable. If everything turns green, the Wi-Fi is indeed the cause: distance, obstacle or card. Otherwise, look at the router or the computer (see <a href="#poste">Computer</a>).</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="export">
+  <div class="eyebrow">Tools · 4</div>
+  <h2>Exporting</h2>
+  <p><span class="ui">Export data</span> (status bar of a test) or <span class="ui">Export</span> (multi-target diagnostic) opens the export window of the displayed tab, titled with its destination and card. Exporting also works while the test is running: the file describes the moment of the click, and the test continues.</p>
+  <div class="two">
+    <div>
+      <h3>Excel report of a test</h3>
+      <div class="book"><span class="sheet">Summary</span><span class="sheet">Network path</span><span class="sheet">Nearby networks</span><span class="sheet">Computer</span><span class="sheet opt">Data</span></div>
+      <ul>
+        <li><strong>Summary</strong>: destination, addresses, card (automatic or forced), period, statistics with jitter, explained indicator and probable cause, timestamped events with their <em>source</em> (test, path, computer, outage), full grid in colored cells including the computer's blue rows.</li>
+        <li><strong>Network path</strong>: one hop per row, analysis, path changes.</li>
+        <li><strong>Nearby networks</strong>: targets and Wi-Fi, with the time of the reading.</li>
+        <li><strong>Computer</strong>: state of the card at the start and at export time, error counters, events and their impact, correlation with losses.</li>
+        <li><strong>Data</strong> (<em>Raw data</em> box, unchecked by default): one row per measurement, ready to filter. Its column names and codes stay in French in both languages, so that the format never changes.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Excel report of a multi-target diagnostic</h3>
+      <div class="book"><span class="sheet">Summary</span><span class="sheet">Lanes</span><span class="sheet">Computer</span><span class="sheet opt">Data</span></div>
+      <ul>
+        <li><strong>Summary</strong>: verdict, chain as text, table of targets (from which round, losses, latencies, jitter, simultaneous losses), events.</li>
+        <li><strong>Lanes</strong>: the lanes in colored cells, in blocks of 60 rounds, as on screen.</li>
+        <li><strong>Computer</strong> and <strong>Data</strong>: as for a test, with a <code>cible</code> (target) column.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Options of the window</h3>
+  <ul>
+    <li><strong>Format</strong>: Excel report (.xlsx, by default) or CSV. The last choice is kept for all tabs, and for the next launch.</li>
+    <li><strong>Period</strong>: whole test, or a “From … to …” range (HH:mm:ss). Statistics and grid are recalculated over the range.</li>
+    <li><strong>Estimate</strong> of the number of rows and the size before exporting.</li>
+    <li>In <strong>CSV</strong>: International format (<code>,</code>, decimal point, suggested in English) or French Excel (<code>;</code>, decimal comma), splitting into several files for a very long test, and for a simple test a readable <strong>.txt summary</strong> to paste into a message.</li>
+    <li>Excel is limited to about one million rows: a banner suggests shortening the period or unchecking the raw data.</li>
+  </ul>
+  <h3>Export all…</h3>
+  <p>Button to the right of the tabs (and <span class="ui">+</span> menu). Choose a folder: PacketWatch writes <strong>one file per started tab</strong>, in the last format chosen (Excel without raw data, or CSV in the format suggested for the current language). The tests continue during the export.</p>
+  <ul>
+    <li>The names are the usual ones (<code>PacketWatch_8.8.8.8_20261026-1402.xlsx</code>, <code>PacketWatch_multi_…</code>); a name already taken gets <code>_2</code>, <code>_3</code>… Nothing is ever overwritten.</li>
+    <li>A banner shows the progress; <span class="ui">Cancel</span> keeps the files already written.</li>
+    <li>The result gives the files saved, the failures and the tabs without data; hover over it for the details of each tab.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="cli">
+  <div class="eyebrow">Tools · 5</div>
+  <h2>Command line and shortcuts</h2>
+  <p>A Windows shortcut with the destination already filled in starts the test with a double-click.</p>
+<pre class="cli"><span class="pr">&gt;</span> PacketWatch.exe <span class="a">192.168.1.254</span>
+<span class="pr">&gt;</span> PacketWatch.exe <span class="a">8.8.8.8</span> <span class="o">--interval</span> 100 <span class="o">--interface</span> "Wi-Fi 2"
+<span class="pr">&gt;</span> PacketWatch.exe <span class="a">srv-prod-01.domain.local</span> <span class="o">--interval</span> 1000 <span class="o">-4</span> <span class="o">--no-path</span></pre>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><code>destination</code></td><td>IPv4, IPv6 or name: a test tab opens and starts immediately</td></tr>
+      <tr><td class="nw"><code>--interval 100|200|500|1000</code></td><td>interval between two pings, in ms (200 by default), suggested in each new tab</td></tr>
+      <tr><td class="nw"><code>--timeout 2000</code></td><td>maximum wait for a reply, from 1 to 60,000 ms (1000 by default)</td></tr>
+      <tr><td class="nw"><code>-4</code> / <code>-6</code></td><td>forces IPv4 or IPv6</td></tr>
+      <tr><td class="nw"><code>--interface &lt;name|index&gt;</code></td><td>forces the card (“Ethernet”, “Wi-Fi 2” or its index); unknown → warning and automatic mode; Windows only</td></tr>
+      <tr><td class="nw"><code>--no-path</code></td><td>disables the network path for this launch</td></tr>
+      <tr><td class="nw"><code>--no-host</code></td><td>disables computer monitoring for this launch</td></tr>
+      <tr><td class="nw"><code>--help</code></td><td>shows the help in a tooltip</td></tr>
+    </tbody>
+  </table></div>
+  <p>The options apply to all tabs of the launch. A misspelled option never prevents the application from starting: an orange message appears above the tabs and the default value is used.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="faq">
+  <div class="eyebrow">Troubleshooting</div>
+  <h2>Messages and FAQ</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Message or situation</th><th>What it means</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>Message below the field, the test does not start</td><td>destination empty or misspelled</td><td>an IPv4 address is written in full: <code>192.168.1.1</code>, not <code>192.168.1</code></td></tr>
+      <tr><td>“This name could not be resolved”</td><td>the DNS does not know this name</td><td>check the spelling or use the IP address</td></tr>
+      <tr><td>Message saying that the name has no IPv6 address</td><td><code>-6</code> is forced, the destination has no IPv6</td><td>restart without <code>-6</code></td></tr>
+      <tr><td>Source IP “Network unavailable”</td><td>the computer is no longer connected</td><td>cable, Wi-Fi, airplane mode; the test resumes by itself</td></tr>
+      <tr><td>Card message at the start (no route, card unavailable…)</td><td>the forced card cannot reach the destination</td><td>choose another card or “Automatic (route)”</td></tr>
+      <tr><td>Computer segment “Waiting for the route…”</td><td>no card monitored yet (no network)</td><td>it fills in as soon as the network is back</td></tr>
+      <tr><td>Multi-target: grayed-out “unresolved” chip</td><td>the name of this target could not be resolved</td><td>it is not pinged; remove it or add its IP address</td></tr>
+      <tr><td>Message about an unexpected error, the application continues</td><td>an internal incident was caught</td><td>nothing to do; if it happens again, send us the log</td></tr>
+      <tr><td>Export: Excel limit exceeded</td><td>more than about one million rows</td><td>shorten the period, uncheck Raw data or switch to split CSV</td></tr>
+      <tr><td>Error message after an export</td><td>file open in Excel, protected folder, disk full</td><td>close the file or choose another folder</td></tr>
+    </tbody>
+  </table></div>
+
+  <details class="faq"><summary>I only get red | symbols although the site works in my browser.</summary><p>Some servers and firewalls ignore pings on purpose. 100% red from the start usually means that the destination refuses pings, not that it is down. Test another destination, or use the multi-target diagnostic to see how far replies come from.</p></details>
+  <details class="faq"><summary>The indicator is green although I had an outage.</summary><p>The indicator only covers the last minute. The outage stays visible in the grid, the overview strip and the Worst streak statistic.</p></details>
+  <details class="faq"><summary>Why does no loss appear during “Network lost”?</summary><p>When the computer itself has no network, the destination is not the one losing packets: these pings are not counted, so as not to distort the statistics. The red “Network lost” row and, often, a blue “Link down” give the explanation.</p></details>
+  <details class="faq"><summary>A hop on the path loses pings, but the destination does not.</summary><p>This router limits its replies to pings addressed to it but forwards traffic normally. Only losses that continue all the way to the destination matter.</p></details>
+  <details class="faq"><summary>Can I test a neighboring Wi-Fi network?</summary><p>Not directly: PacketWatch tests the network the card is connected to and never switches networks. With two cards (two USB adapters, for example), connect each one to a network in Windows, then open one tab per card.</p></details>
+  <details class="faq"><summary>I do not see any Wi-Fi network although I am on Wi-Fi.</summary><p>Windows requires the location permission to list networks. Click the link in the message, allow location for desktop apps, then <span class="ui">Refresh</span>.</p></details>
+  <details class="faq"><summary>How long can I let a test run? And how many at once?</summary><p>As long as needed, even 24 h; at 500 or 1000 ms for very long durations. Six tabs can run together. PacketWatch never closes by itself.</p></details>
+  <details class="faq"><summary>Does path or computer monitoring load the network?</summary><p>Very little: one small ping per hop per second for the path, nothing sent for the computer (it simply reads the state of the card). To turn them off: <code>--no-path</code>, <code>--no-host</code>.</p></details>
+  <details class="faq"><summary>Windows shows a warning at first launch.</summary><p>This is common for an unsigned tool. If you trust the source of the file: “More info”, then “Run anyway”. No admin rights or installation are needed.</p></details>
+  <details class="faq"><summary>How do I switch the application to French?</summary><p>PacketWatch opens in English at first launch. Click <span class="ui">ENG / FR</span> at the top right: the window reopens in French, and this choice is kept. If a test tab is open, the change waits for the next launch so that nothing is erased. Exported reports and this guide follow the language of the application.</p></details>
+  <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p></details>
+  <details class="faq"><summary>What should I send to support?</summary><p>The Excel report exported during or just after the problem (or all tabs with <span class="ui">Export all…</span>). If you are asked for the technical log: <code>%TEMP%\PacketWatch</code> folder, to type in the address bar of File Explorer. The log is written in French.</p></details>
+
+  <footer>PacketWatch 1.1 · Network Signal Monitor · user guide</footer>
+</section>
+
+</main>
+</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // Notation des motifs : | bon, : moyen, - mauvais, X perdu, · muet. À l'écran, tout ping est un « | » coloré.
+  const BAR='|';
+  const C={'|':'g',':':'m','-':'b','X':'x','·':'s',' ':''};
+  const ex=s=>s.replace(/([|:\-X· ])(\d+)/g,(_,c,n)=>c.repeat(+n));
+  function cells(str,group){
+    const s=ex(str);let h='';let i=0;
+    for(let g=0;g<s.length;g+=group){
+      const part=s.slice(g,g+group);h+='<span class="gp">';
+      let j=0;
+      while(j<part.length){
+        const c=part[j];
+        if(c==='X'){let k=j;while(k<part.length&&part[k]==='X')k++;h+='<span class="xr"><span class="x">'+BAR.repeat(k-j)+'</span></span>';j=k;}
+        else{let k=j;while(k<part.length&&part[k]===c)k++;const cl=C[c],t=(c===' '||c==='·'?c:BAR).repeat(k-j);h+=cl?'<span class="'+cl+'">'+t+'</span>':t;j=k;}
+      }
+      h+='</span>';
+    }
+    return h;
+  }
+  const KC={muted:'var(--muted)',lost:'var(--lost)',good:'var(--good)',medium:'var(--medium)',bad:'var(--bad)',host:'var(--host)'};
+  // row: ['14:02:00','pattern','note','cls'] | {m:'host',t:'14:05:12',l:'Lien coupé'}
+  function grid(rows,opt){
+    opt=opt||{};const g=opt.group||10;
+    return rows.map(r=>{
+      if(!Array.isArray(r)){const col=KC[r.m];
+        return '<div class="r"><span class="t">'+r.t+'</span><span class="mk"><i class="dot" style="background:'+col+'"></i><span style="color:'+col+'">'+r.l+'</span><i class="rule" style="background:'+col+'"></i></span></div>';}
+      return '<div class="r"><span class="t">'+r[0]+'</span>'+cells(r[1],g)+(r[2]?'<span class="note '+(r[3]||'')+'">'+r[2]+'</span>':'')+'</div>';
+    }).join('');
+  }
+  const $=id=>document.getElementById(id);
+
+  // ---------- hero : grille vivante (état de repos complet) ----------
+  const heroRows=[
+    ['14:02:00','|60'],['14:02:12','|23:2|35'],['14:02:24','|41X|18'],['14:02:36','|9X4|47'],['14:02:48','|60'],['14:03:00','|30-1:2|27']
+  ];
+  const hg=$('heroGrid');
+  hg.innerHTML=grid(heroRows);
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!reduce){
+    let live='',t=3*60+12,row=heroRows.slice(1);
+    const pick=()=>{const r=Math.random();return r<.012?'X':r<.04?':':r<.048?'-':'|';};
+    const fmt=s=>'14:'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    setInterval(()=>{
+      live+=pick();
+      if(live.length>=60){row.push([fmt(t),live]);row=row.slice(-6);live='';t+=12;}
+      const rows=row.slice(-(live?5:6)).concat(live?[[fmt(t),live]]:[]);
+      hg.innerHTML=grid(rows);
+    },200);
+  }
+
+  // ---------- fenêtre annotée ----------
+  $('appGrid').innerHTML=grid([
+    ['14:02:00','|40'],['14:02:08','|31:2|7'],['14:02:16','|40'],
+    ['14:02:24','|8X4|28'],['14:02:32','|32-|7'],
+    {m:'host',t:'14:02:40',l:'Speed changed: 1 Gb/s → 100 Mb/s'},
+    ['14:02:40','|24:|15'],['14:02:48','|27']
+  ]);
+  document.querySelectorAll('.mini[data-p]').forEach(el=>{el.innerHTML='<span class="sg" style="font-size:11px;overflow:visible">'+cells(el.dataset.p,100)+'</span>';});
+
+  // ---------- lignes d'événement ----------
+  $('markerGrid').innerHTML=grid([
+    ['14:10:00','|60'],
+    {m:'muted',t:'14:10:12',l:'Pause'},{m:'muted',t:'14:11:40',l:'Resumed'},
+    ['14:11:40','|38X6'],
+    {m:'host',t:'14:11:49',l:'Link down (8 s)'},
+    {m:'lost',t:'14:11:50',l:'Network lost'},
+    {m:'good',t:'14:11:58',l:'Network restored · Ethernet (192.168.1.50)'},
+    ['14:11:58','|60'],
+    {m:'medium',t:'14:12:10',l:'Route changed · VPN (10.99.0.12)'},
+    {m:'bad',t:'14:12:41',l:'Path changed · hop 5: 198.51.100.68 → 198.51.100.85'},
+    ['14:12:41','::|:|::|::|:|:::|::|:|']
+  ]);
+
+  // ---------- galerie des motifs ----------
+  const pill=(c,t)=>'<span class="pill"><i style="background:'+c+'"></i>'+t+'</span>';
+  const R=[
+    {t:'Healthy connection',p:pill('var(--good)','stable'),rows:[['09:00:00','|60'],['09:00:12','|60'],['09:00:24','|60']],
+     s:'Only green <b class="k-good">|</b> symbols. Nothing to report on this path.',
+     d:'<b>Next:</b> if the user still complains, test another destination (business server) or look at the application.'},
+    {t:'Isolated losses',p:pill('var(--medium)','slight'),rows:[['09:00:00','|17X|42'],['09:00:12','|60'],['09:00:24','|51X|8']],
+     s:'A red <b class="k-lost">|</b> from time to time, without consequence. Common on Wi-Fi or with an Internet destination that limits its replies.',
+     d:'<b>Next:</b> compare with the router. If the router is clean, your local network is not the cause. Below 0.5%, the impact is rarely noticed.'},
+    {t:'Micro-outage',p:pill('var(--lost)','severe'),rows:[['09:00:00','|60'],['09:00:12','|34X9|17','≈ 1.8 s','e'],['09:00:24','|60']],
+     s:'A block of red <b class="k-lost">|</b> symbols for a few seconds, then everything comes back. The indicator turns gray during the outage, then red. Worst streak measures it.',
+     d:'<b>Next:</b> look for a blue row just before (Computer segment). Without a computer event, move on to the multi-target diagnostic.'},
+    {t:'Long outage',p:pill('var(--muted)','outage'),rows:[['09:00:00','|22X38'],['09:00:12','X60'],['09:00:24','X46|14']],
+     s:'Whole rows of red <b class="k-lost">|</b> symbols. The destination, or the whole path, stops replying for many seconds.',
+     d:'<b>Next:</b> the network path shows the last hop that still replied. Note the time for the provider or the server team.'},
+    {t:'Bursts of latency',p:pill('var(--medium)','slight'),rows:[['09:00:00','|12:4-3:5|36'],['09:00:12','|60'],['09:00:24','|40:3-6:3|8']],
+     s:'Groups of yellow <b class="k-medium">|</b> and orange <b class="k-bad">|</b> symbols that return to green. Temporary saturation: download, backup, update, a colleague\'s video call.',
+     d:'<b>Next:</b> look at the jitter and the Max. If the router is affected too, a device on the local network is saturating the line.'},
+    {t:'Constant high latency',p:pill('var(--bad)','severe'),rows:[['09:00:00',':12-:8:20-4:15'],['09:00:12',':9-2:30-:18'],['09:00:24',':22-3:35']],
+     s:'Everything is yellow or orange, without loss. The path is long or slow: remote VPN, satellite or 4G link, server abroad.',
+     d:'<b>Next:</b> check the profile in the legend. A private address reached through a VPN is rated as LAN, so strictly.'},
+    {t:'Periodic losses',p:pill('var(--medium)','slight'),rows:[['09:00:00','|44X2|14'],['09:00:12','|60'],['09:00:24','|60'],['09:00:36','|60'],['09:00:48','|60'],['09:01:00','|44X2|14','same column','w']],
+     s:'Losses that fall in the same column every n rows: the phenomenon comes back at a fixed interval (here every 60 s).',
+     d:'<b>Next:</b> think of a Wi-Fi scan by the computer, a scheduled task, a device that resets itself, a lease renewal.'},
+    {t:'Gradual degradation',p:pill('var(--lost)','severe'),rows:[['09:00:00','|52:|7'],['09:00:12','|30:4|10:3|13'],['09:00:24',':12-2:10X:15-3:17'],['09:00:36','-8X2:6X3-11X4:26']],
+     s:'Green gives way to yellow, then to orange and losses. The link is wearing out: Wi-Fi signal going down, congestion going up.',
+     d:'<b>Next:</b> Computer segment (“Weak Wi-Fi signal”, speed changed) and Nearby networks (congested channel).'},
+    {t:'Losses preceded by a computer event',p:pill('var(--host)','computer'),rows:[['09:00:00','|60'],{m:'host',t:'09:00:12',l:'Wi-Fi access point changed: Home-5G (F4:CA…) → Home-5G (F4:CB…)'},['09:00:12','|3X7|50','4 losses within 5 s','h']],
+     s:'A <b class="k-host">blue</b> row, then losses: the computer changed state just before. Here, the Wi-Fi switched access points.',
+     d:'<b>Next:</b> if it happens again, the “Probable cause” box appears. Act on the computer or its connection, not on the network.'},
+    {t:'100% loss from the start',p:pill('var(--muted)','outage'),rows:[['09:00:00','X60'],['09:00:12','X60'],['09:00:24','X60']],
+     s:'No reply since the start, although the service works. The destination or a firewall refuses pings.',
+     d:'<b>Next:</b> the network path shows how far replies come from. Test another address on the same network, or its gateway.'}
+  ];
+  $('readings').innerHTML=R.map(r=>'<article class="rd"><div class="sg">'+grid(r.rows)+'</div><div class="txt"><h4>'+r.t+' '+r.p+'</h4><p>'+r.s+'</p><p class="do">'+r.d+'</p></div></article>').join('');
+
+  // ---------- chemin réseau ----------
+  const hop=(n,ip,role,pat,ms,loss,hot)=>'<div class="hop'+(hot?' hot':'')+'"><span class="n">'+n+'</span><span class="ip">'+ip+(role?' <span class="role">'+role+'</span>':'')+'</span><span class="mini sg" style="overflow:visible;font-size:11px">'+cells(pat,100)+'</span><span class="st"><span>'+ms+'</span><b style="font-weight:'+(hot?600:400)+'">'+loss+'</b></span></div>';
+  const P=[
+    {t:'Losses starting from hop 3',p:pill('var(--bad)','real loss'),h:[hop(1,'192.168.1.254','Gateway','|24','2 ms','0%'),hop(2,'203.0.113.1','','|24','6 ms','0%'),hop(3,'203.0.113.5','','|6X3|5X|6X|2','11 ms','18%',1),hop(4,'198.51.100.68','','|6X3|5X|6X|2','12 ms','18%',1),hop(5,'8.8.8.8','Destination','|6X3|5X|6X|2','12 ms','18%',1)],
+     s:'The losses begin at a hop and <b>continue all the way to the destination</b>, at the same moments. The problem is at that point. Hop 1: on your side; hop 2 or 3: often the provider.'},
+    {t:'A router that limits its replies',p:pill('var(--muted)','harmless'),h:[hop(1,'192.168.1.254','Gateway','|24','2 ms','0%'),hop(2,'203.0.113.1','','|3X|5X2|4X|3X|3','6 ms','25%'),hop(3,'203.0.113.5','','|24','11 ms','0%'),hop(4,'8.8.8.8','Destination','|24','12 ms','0%')],
+     s:'One hop loses, but <b>not the ones after it</b>. This router replies less often to pings addressed to it, while still forwarding the traffic. Ignore it.'},
+    {t:'Silent hops',p:pill('var(--muted)','normal'),h:[hop(1,'192.168.1.254','Gateway','|24','2 ms','0%'),hop(2,'*','Silent','·24','—',''),hop(3,'*','Silent','·24','—',''),hop(4,'8.8.8.8','Destination','|24','13 ms','0%')],
+     s:'Gray <b class="k-muted">·</b> symbols: these devices never reply to pings. Very common among providers, never counted as a loss.'}
+  ];
+  $('paths').innerHTML=P.map(r=>'<article class="rd"><div class="sg" style="white-space:normal">'+r.h.join('')+'</div><div class="txt"><h4>'+r.t+' '+r.p+'</h4><p>'+r.s+'</p></div></article>').join('');
+
+  // ---------- choisir son Wi-Fi ----------
+  // Données fictives ; le comptage suit la règle de l'outil (chevauchement des bandes de fréquences).
+  (function(){
+    const nets=[
+      {s:'Home-WiFi',r:-52,b:2,c:6,w:20,own:1,sec:'WPA2',std:'Wi-Fi 6'},
+      {s:'Neighbor-A',r:-61,b:2,c:6,w:20,sec:'WPA2',std:'Wi-Fi 4'},{s:'Neighbor-B',r:-68,b:2,c:6,w:20},{s:'Neighbor-C',r:-74,b:2,c:6,w:20},
+      {s:'Neighbor-D',r:-71,b:2,c:4,w:20},{s:'Neighbor-E',r:-77,b:2,c:11,w:20},
+      {s:'Neighbor-F',r:-66,b:2,c:1,w:20},{s:'Neighbor-G',r:-72,b:2,c:1,w:20},{s:'Neighbor-H',r:-79,b:2,c:1,w:20},
+      {s:'Home-WiFi-5G',r:-58,b:5,c:36,w:80,sec:'WPA2/WPA3',std:'Wi-Fi 6'},{s:'Neighbor-A-5G',r:-70,b:5,c:36,w:80,sec:'WPA2',std:'Wi-Fi 5'},
+      {s:'Neighbor-F-5G',r:-76,b:5,c:44,w:80},{s:'Neighbor-B-5G',r:-78,b:5,c:100,w:80}
+    ];
+    const CH={2:[1,2,3,4,5,6,7,8,9,10,11,12,13],5:[36,40,44,48,52,56,60,64,100,104,108,112,116,120,124,128,132,136,140,144,149,153,157,161,165]};
+    const f=(b,c)=>b===2?2407+5*c:5000+5*c;
+    const span=n=>{if(n.w<=20)return [f(n.b,n.c)-10,f(n.b,n.c)+10];
+      const base=n.c>=149?149:n.c>=100?100:36,k=n.w/20,first=base+Math.floor((n.c-base)/4/k)*k*4,lo=f(n.b,first)-10;return [lo,lo+n.w];};
+    const chart=(b,name,verdict)=>{
+      const bars=CH[b].map(c=>{const lo=f(b,c)-10,hi=f(b,c)+10,on=nets.filter(n=>n.b===b&&span(n)[0]<hi&&lo<span(n)[1]);
+        const own=nets.some(n=>n.own&&n.b===b&&span(n)[0]<=lo&&hi<=span(n)[1]);
+        const col=own?'var(--host)':on.length>=3?'var(--bad)':on.length===2?'var(--medium)':'var(--dim)';
+        return '<span class="cb"><small>'+(on.length||'')+'</small><i style="height:'+on.length*7+'px;background:'+col+'"></i><em>'+c+'</em></span>';}).join('');
+      return '<div><div class="cn"><b>'+name+'</b> · '+verdict+'</div><div class="cbs">'+bars+'</div></div>';};
+    const q=r=>r>=-60?['var(--good)',4]:r>=-70?['var(--medium)',3]:r>=-80?['var(--bad)',2]:['var(--lost)',1];
+    const sig=r=>{const [c,l]=q(r);return '<span class="sb">'+[4,7,10,14].map((h,i)=>'<i style="height:'+h+'px;background:'+(i<l?c:'var(--line)')+'"></i>').join('')+'</span> <span style="color:'+c+'">'+r+' dBm</span>';};
+    const shown=nets.filter(n=>n.std).sort((a,b)=>b.r-a.r);
+    $('wifiMock').innerHTML=
+      '<div class="win-title"><span>Nearby Wi-Fi</span><span>'+nets.length+' access points · analyzed at 20:14:05</span><span class="btn" style="margin-left:auto">Refresh</span></div>'+
+      '<table class="mt"><thead><tr><th>Signal</th><th>SSID</th><th>Security</th><th>Band · channel</th><th>Width</th><th>Standard</th></tr></thead><tbody>'+
+      shown.map(n=>'<tr'+(n.own?' class="own"':'')+'><td>'+sig(n.r)+'</td><td>'+n.s+(n.own?' <span class="con">Connected</span>':'')+'</td><td>'+n.sec+'</td><td>'+(n.b===2?'2.4':'5')+' GHz · '+n.c+'</td><td>'+n.w+' MHz</td><td>'+n.std+'</td></tr>').join('')+
+      '<tr><td colspan="6" class="more">… '+(nets.length-shown.length)+' more access points</td></tr></tbody></table>'+
+      '<div class="occ"><h5>Channel usage</h5><div class="occ2">'+chart(2,'2.4 GHz','your channel 6 is shared with 4 networks')+chart(5,'5 GHz','4 access points · channel 36 is the busiest (3 overlapping networks)')+'</div>'+
+      '<p>Your network (channel 6, 2.4 GHz) shares its channel with 4 other access points. Channel 11 is the least busy (1 access point).</p></div>';
+
+    // Portée : trois faisceaux à travers les mêmes murs
+    const walls=[230,390,550];
+    const beam=(y,n,col,len,txt)=>'<defs><linearGradient id="wb'+y+'"><stop offset="0" stop-color="'+col+'" stop-opacity=".75"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'+
+      '<text x="0" y="'+(y+17)+'" class="b">'+n+'</text><rect x="90" y="'+y+'" width="'+len+'" height="26" rx="3" fill="url(#wb'+y+')"/><text x="98" y="'+(y+17)+'" class="i">'+txt+'</text>';
+    $('wifiBands').innerHTML='<svg viewBox="0 0 700 150" role="img" aria-label="Range: 2.4 GHz goes through three walls, 5 GHz two, 6 GHz only one">'+
+      beam(24,'2.4 GHz','#F2E03D',600,'slow, crowded')+beam(64,'5 GHz','#3FB950',400,'fast')+beam(104,'6 GHz','#58A6FF',250,'very fast')+
+      walls.map((x,i)=>'<rect x="'+x+'" y="14" width="6" height="126" fill="#6E7681"/><text x="'+(x+3)+'" y="9" class="w">wall '+(i+1)+'</text>').join('')+'</svg>';
+
+    // Chevauchement en 2.4 GHz : largeur réelle de 20 MHz, soit 4 numéros de canal
+    const X=c=>30+(c+1)*41, bell=(c,col,h,dash)=>{const x=X(c),w=82,y=122;
+      return '<path d="M'+(x-w)+' '+y+' L'+(x-w+14)+' '+(y-h)+' H'+(x+w-14)+' L'+(x+w)+' '+y+'" fill="'+col+'" fill-opacity=".2" stroke="'+col+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4"':'')+'/><text x="'+(c===1?x-32:x)+'" y="'+(y-h-7)+'" class="w" style="fill:'+col+';font-weight:700">channel '+c+'</text>';};
+    $('wifiOverlap').innerHTML='<svg viewBox="0 0 680 146" role="img" aria-label="Channels 1, 6 and 11 side by side without overlap, channel 3 straddling 1 and 6">'+
+      bell(1,'#3FB950',64)+bell(6,'#3FB950',64)+bell(11,'#3FB950',64)+bell(3,'#F85149',96,1)+
+      '<line x1="20" x2="660" y1="122" y2="122" stroke="#30363D"/>'+CH[2].map(c=>'<text x="'+X(c)+'" y="139" class="w">'+c+'</text>').join('')+'</svg>';
+
+    const cmp=[
+      {t:'Before: channel 6',p:pill('var(--lost)','severe'),rows:[['20:20:00','|14:3-2|21X2|18'],['20:20:12','|7:4|29-3:2|15'],['20:20:24','|33X3:3|21']],s:'Slow replies and losses to the router, a few meters away: the channel is contested.'},
+      {t:'After: channel 11',p:pill('var(--good)','stable'),rows:[['20:41:00','|60'],['20:41:12','|38:|21'],['20:41:24','|60']],s:'Same place, same card, same destination: the router almost always replies in less than 10 ms.'}
+    ];
+    $('wifiCompare').innerHTML=cmp.map(r=>'<article class="rd"><div class="sg">'+grid(r.rows)+'</div><div class="txt"><h4>'+r.t+' '+r.p+'</h4><p>'+r.s+'</p></div></article>').join('');
+  })();
+
+  // ---------- voyants ----------
+  const L=[['var(--good)','Connection stable','no loss and no slow reply over 1 min'],['var(--medium)','Slight instability','1 loss over 1 min'],['var(--lost)','Severe instability','streak of 4 losses over 1 min · probable cause: network link'],['var(--muted)','Outage in progress','no reply for 3 s']];
+  $('lamps').innerHTML=L.map(l=>'<div class="win"><div class="status" style="border-top:none"><span class="lamp"><i style="background:'+l[0]+'"></i>'+l[1]+'</span><span class="why">'+l[2]+'</span></div></div>').join('');
+
+  // ---------- multi-cibles ----------
+  const lanes=[
+    ['Gateway · DNS','|60'],
+    ['Provider','|21X14|25'],
+    ['Internet','|21X14|25'],
+    ['8.8.8.8','|21X14|25']
+  ];
+  const node=(l,v,cls)=>'<span class="node '+(cls||'')+'">'+l+'<small>'+v+'</small></span>';
+  const lk=c=>'<i class="link" style="background:'+c+'"></i>';
+  $('multiMock').innerHTML=
+    '<div class="win-title"><span>≡ 8.8.8.8 · Automatic</span><span style="margin-left:auto">round 1,840 · 200 ms</span></div>'+
+    '<div class="chips"><span class="cp">Gateway · DNS <small>192.168.1.254</small><span class="rm">×</span></span><span class="cp">Provider <small>203.0.113.1</small><span class="rm">×</span></span><span class="cp">Internet <small>1.1.1.1</small><span class="rm">×</span></span><span class="cp">Destination <small>8.8.8.8</small></span><span class="cp add">+ Add</span></div>'+
+    '<div class="verdict"><div class="vt">Losses starting from: provider access</div><div class="vd">Destination losses over 1 min: 4.7%. 100% of these losses fall in the same round as a loss of “Provider”.</div></div>'+
+    '<div class="chain">'+node('This computer','192.168.1.50')+lk('var(--good)')+node('Gateway','0%')+lk('var(--bad)')+node('Provider','4.7%','warn cause')+lk('var(--dim)')+node('Internet','4.7%','warn')+lk('var(--dim)')+node('Destination','4.7%','warn')+'</div>'+
+    '<div class="scroll" style="padding:0 12px"><table class="mt"><thead><tr><th>Target</th><th>Address</th><th>Sent</th><th>Loss</th><th>Loss 1 min</th><th>Avg.</th><th>Max</th><th>Jitter</th><th>Simultaneous 1 min / total</th></tr></thead><tbody>'+
+    '<tr><td>Gateway · DNS</td><td>192.168.1.254</td><td>1,840</td><td>0.00%</td><td>0.00%</td><td>1 ms</td><td>4 ms</td><td>0.3 ms</td><td>0% / 0%</td></tr>'+
+    '<tr><td>Provider</td><td>203.0.113.1</td><td>1,840</td><td class="o">0.76%</td><td class="o">4.7%</td><td>6 ms</td><td>21 ms</td><td>0.9 ms</td><td class="o">100% / 100%</td></tr>'+
+    '<tr><td>Internet</td><td>1.1.1.1</td><td>1,840</td><td class="o">0.76%</td><td class="o">4.7%</td><td>9 ms</td><td>24 ms</td><td>1.1 ms</td><td class="o">100% / 100%</td></tr>'+
+    '<tr><td>Destination</td><td>8.8.8.8</td><td>1,840</td><td class="o">0.76%</td><td class="o">4.7%</td><td>10 ms</td><td>26 ms</td><td>1.2 ms</td><td>—</td></tr>'+
+    '</tbody></table></div>'+
+    '<div class="lanes"><div class="blk">14:08:00 · rounds 1,781 to 1,840 &nbsp;—&nbsp; one column = one round: all targets are pinged at the same moment</div><div class="sg">'+lanes.map(l=>'<div class="r"><span class="t">'+l[0]+'</span>'+cells(l[1],10)+'</div>').join('')+'</div></div>';
+
+  // ---------- verdicts ----------
+  const V=[
+    ['var(--muted)','Analyzing…','not enough rounds yet to conclude','wait ~20 s at 200 ms'],
+    ['var(--good)','No loss to locate','the destination loses less than 1% over the last minute','nothing to locate; let it run if the problem is intermittent'],
+    ['var(--bad)','Losses starting from: local network','the gateway (or a private target) loses at the same time as the destination','Wi-Fi, cable, switch, router; open “see Computer” if it is offered'],
+    ['var(--bad)','Losses starting from: provider access','the router replies, the provider\'s first router loses with the destination','line, modem, connection: report it to the provider with the report'],
+    ['var(--bad)','Losses starting from: beyond the provider','the provider replies, the Internet reference loses with the destination','transit network or Internet; often out of your hands'],
+    ['var(--bad)','Losses on the destination side','no intermediate target loses at the same time','the server, its firewall or its host; pass it on to the team concerned']
+  ];
+  $('verdicts').innerHTML=V.map(v=>'<tr><td class="nw"><span style="color:'+v[0]+'">●</span> <strong>'+v[1]+'</strong></td><td>'+v[2]+'</td><td>'+v[3]+'</td></tr>').join('');
+
+  // ---------- sommaire actif ----------
+  const links=[...document.querySelectorAll('nav.toc a')];
+  const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+  if('IntersectionObserver' in window){
+    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.remove('on'));const a=map.get(e.target.id);if(a)a.classList.add('on');}});},{rootMargin:'-20% 0px -70% 0px'});
+    document.querySelectorAll('main section[id]').forEach(s=>io.observe(s));
+  }
+})();
+</script>

@@ -370,7 +370,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   </div>
   <h3>Nouveautés de la version 1.1</h3>
   <ul>
-    <li><strong>Anglais ou français</strong> : l'application et ses rapports existent dans les deux langues, avec le bouton <span class="ui">ENG / FR</span>.</li>
+    <li><strong>Anglais ou français</strong> : l'application, ses rapports et ce guide existent dans les deux langues, avec le bouton <span class="ui">ENG / FR</span>.</li>
     <li><strong>Réglages conservés</strong> : langue, intervalle, format d'export, taille de la fenêtre et du panneau.</li>
     <li><strong>Un seul symbole, « | »</strong>, dans la grille et dans Excel : seule la couleur indique la qualité, avec un jaune plus vif.</li>
     <li><strong>Bouton <span class="ui">?</span></strong> vers ce guide, et une partie sur le <strong>choix du bon Wi-Fi</strong>.</li>
@@ -913,10 +913,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   </div>
   <h3>Options de la fenêtre</h3>
   <ul>
-    <li><strong>Format</strong> : Rapport Excel (.xlsx, par défaut) ou CSV. Le dernier choix est repris, pour tous les onglets, jusqu'à la fermeture.</li>
+    <li><strong>Format</strong> : Rapport Excel (.xlsx, par défaut) ou CSV. Le dernier choix est repris pour tous les onglets, et au lancement suivant.</li>
     <li><strong>Période</strong> : tout le test, ou une plage « De … à … » (HH:mm:ss). Statistiques et grille sont recalculées sur la plage.</li>
     <li><strong>Estimation</strong> du nombre de lignes et de la taille avant d'exporter.</li>
-    <li>En <strong>CSV</strong> : format Excel français (<code>;</code>, virgule décimale) ou International, découpage en plusieurs fichiers pour un test très long, et pour un test simple un <strong>résumé .txt</strong> lisible à coller dans un message.</li>
+    <li>En <strong>CSV</strong> : format Excel français (<code>;</code>, virgule décimale) ou International (<code>,</code>, point décimal, proposé quand l'application est en anglais), découpage en plusieurs fichiers pour un test très long, et pour un test simple un <strong>résumé .txt</strong> lisible à coller dans un message.</li>
     <li>Excel est limité à environ un million de lignes : un bandeau propose de réduire la période ou de décocher les données brutes.</li>
   </ul>
   <h3>Tout exporter…</h3>
@@ -981,11 +981,11 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Combien de temps puis-je laisser tourner un test ? Et plusieurs à la fois ?</summary><p>Aussi longtemps que nécessaire, même 24 h ; à 500 ou 1000 ms pour les très longues durées. Six onglets peuvent tourner ensemble. PacketWatch ne se ferme jamais tout seul.</p></details>
   <details class="faq"><summary>Le relevé du chemin ou du poste charge-t-il le réseau ?</summary><p>Très peu : un petit ping par saut et par seconde pour le chemin, aucune émission pour le poste (simple lecture de l'état de la carte). Pour les couper : <code>--no-path</code>, <code>--no-host</code>.</p></details>
   <details class="faq"><summary>Windows affiche un avertissement au premier lancement.</summary><p>C'est fréquent pour un outil interne non signé. Si le fichier vient de votre équipe : « Informations complémentaires » puis « Exécuter quand même ». Aucun droit administrateur ni installation ne sont nécessaires.</p></details>
-  <details class="faq"><summary>Comment passer l'application en français ?</summary><p>PacketWatch s'ouvre en anglais au premier lancement. Cliquez sur <span class="ui">ENG / FR</span> en haut à droite : la fenêtre se rouvre en français, et ce choix est conservé. Si un onglet de test est ouvert, le changement attend le prochain lancement pour ne rien effacer. Les rapports exportés suivent la langue de l'application.</p></details>
+  <details class="faq"><summary>Comment passer l'application en français ?</summary><p>PacketWatch s'ouvre en anglais au premier lancement. Cliquez sur <span class="ui">ENG / FR</span> en haut à droite : la fenêtre se rouvre en français, et ce choix est conservé. Si un onglet de test est ouvert, le changement attend le prochain lancement pour ne rien effacer. Les rapports exportés et ce guide suivent la langue de l'application.</p></details>
   <details class="faq"><summary>PacketWatch garde-t-il mes réglages ?</summary><p>Oui : la langue, l'intervalle, le format d'export, la taille de la fenêtre et le panneau de droite sont repris au lancement suivant. Ils sont dans <code>%APPDATA%\PacketWatch\settings.json</code>, sans aucune adresse ni nom de réseau. Pour revenir aux valeurs de départ, fermez PacketWatch et supprimez ce fichier.</p></details>
   <details class="faq"><summary>Que dois-je envoyer au support ?</summary><p>Le rapport Excel exporté pendant ou juste après le problème (ou tous les onglets avec <span class="ui">Tout exporter…</span>). Si on vous demande le journal technique : dossier <code>%TEMP%\PacketWatch</code>, à taper dans la barre d'adresse de l'Explorateur.</p></details>
 
-  <footer>PacketWatch 1.0 · Network Signal Monitor · guide utilisateur</footer>
+  <footer>PacketWatch 1.1 · Network Signal Monitor · guide utilisateur</footer>
 </section>
 
 </main>

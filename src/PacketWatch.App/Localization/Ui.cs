@@ -40,7 +40,7 @@ public static class Ui
     public static string NewTest => Lang.T("Nouveau test", "New test");
     public static string ExportAll => Lang.T("Tout exporter…", "Export all…");
     public static string Help => Lang.T("Aide", "Help");
-    public static string HelpTip => Lang.T("Aide : ouvre le guide utilisateur dans le navigateur, même sans Internet", "Help: opens the user guide in your browser, even offline (in French for now)");
+    public static string HelpTip => Lang.T("Aide : ouvre le guide utilisateur dans le navigateur, même sans Internet", "Help: opens the user guide in your browser, even offline");
     public static string Export => Lang.T("Exporter", "Export");
     public static string CloseWithoutExport => Lang.T("Fermer sans exporter", "Close without exporting");
     public static string MultiDestinationHint => Lang.T("Destination du multi-cibles : IP ou nom d'hôte (ex. 8.8.8.8)", "Multi-target destination: IP or host name (e.g. 8.8.8.8)");

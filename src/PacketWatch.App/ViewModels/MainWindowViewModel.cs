@@ -44,8 +44,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         "6 test tabs at most: close a tab to open another one.");
     internal static string MultiTargetMenuText => Lang.T("Nouveau diagnostic multi-cibles", "New multi-target diagnostic");
 
-    /// <summary>Page GitHub du guide utilisateur : secours du bouton « ? » si le guide inclus ne peut pas être écrit.</summary>
-    internal const string GuideUrl = "https://github.com/Abriel-FR/PacketWatch/blob/main/docs/guide-utilisateur.html";
+    /// <summary>Page GitHub du guide utilisateur, dans la langue affichée : secours du bouton « ? » si le guide inclus ne peut pas être écrit.</summary>
+    internal static string GuideUrl => "https://github.com/Abriel-FR/PacketWatch/blob/main/docs/" + UserGuide.FileName;
 
     private readonly Action<string>? _openUri;
     private readonly Action<UiLanguage>? _switchLanguage;

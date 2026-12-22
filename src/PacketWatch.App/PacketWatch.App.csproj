@@ -45,8 +45,9 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
-    <!-- Bouton « ? » : guide utilisateur inclus dans l'exe (UserGuide) -->
+    <!-- Bouton « ? » : guides français et anglais inclus dans l'exe (UserGuide) -->
     <EmbeddedResource Include="..\..\docs\guide-utilisateur.html" LogicalName="PacketWatch.guide-utilisateur.html" />
+    <EmbeddedResource Include="..\..\docs\user-guide.html" LogicalName="PacketWatch.user-guide.html" />
   </ItemGroup>
 
   <!-- Lot 17 : tests des ViewModels (libellés internes de « Réseaux à proximité ») -->
