@@ -29,6 +29,7 @@ This program will not transfer any information to other networked systems unless
 PacketWatch has no telemetry, no account and no automatic update. Its network traffic is limited to what a diagnosis needs:
 
 - pings to the destination entered by the user, to the devices on the path to it and, in a multi-target diagnosis, to the targets listed on screen;
+- when the user tests a service: a DNS lookup of its name, a connection to its port and, for a website, one HTTPS request to its home page (Windows may also fetch a missing certificate from the authority that issued it);
 - reverse DNS lookups, sent to the DNS server configured on the computer, to show the names of the devices found.
 
 Reports and logs stay on the computer. They can contain IP and MAC addresses, Wi-Fi network names and the computer name: read them before sharing them.

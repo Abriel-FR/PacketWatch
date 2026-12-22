@@ -139,6 +139,12 @@ figcaption b{color:var(--muted)}
 .hop .mini{font:500 11px/1 var(--f-mono);letter-spacing:.02em;white-space:nowrap}
 .hop .st{grid-column:2/4;display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px}
 .hop.hot .st b{color:var(--bad)}
+.svc{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;white-space:nowrap}
+#serviceMock .svc:last-child{border-bottom:0}
+.svc .lbl,.svc .sep{color:var(--dim)} .svc .sp{flex:1}
+.svc .field{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-family:var(--f-mono)}
+.svc .st{display:inline-flex;align-items:center;gap:6px;color:var(--muted)} .svc .st b{color:var(--fg)} .svc .st i{width:10px;height:10px;border-radius:50%}
+.svc .hint{color:var(--muted);overflow:hidden;text-overflow:ellipsis} .svc .field.k-muted{color:var(--dim)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;padding:7px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
 .legend b{font-family:var(--f-mono)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 12px;border-top:1px solid var(--line);font-family:var(--f-mono);font-size:11.5px}
@@ -149,7 +155,7 @@ figcaption b{color:var(--muted)}
 .status .why{color:var(--muted);font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pin{position:relative}
 .callout{position:absolute;z-index:2;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);font:700 11px/20px var(--f-mono);text-align:center;box-shadow:0 0 0 3px var(--bg)}
-.app .tabs,.app .ctl,.app .info,.app .legend,.app .stats,.app .status{padding-left:36px;position:relative}
+.app .tabs,.app .ctl,.app .info,.app .svc,.app .legend,.app .stats,.app .status{padding-left:36px;position:relative}
 .app .body .gridp{padding-left:36px}
 .app .callout{left:8px;top:50%;transform:translateY(-50%)}
 .app .side .callout{left:auto}
@@ -313,7 +319,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <h1>PacketWatch <span>User guide</span></h1>
       <p class="motto">I open it → I enter a destination →<br><em>I see right away whether the network is stable.</em></p>
       <div class="meta">
-        <span class="chip">version <b>1.1</b></span>
+        <span class="chip">version <b>1.2</b></span>
         <span class="chip">Windows 10 · 11 · Server 2016+</span>
         <span class="chip">Linux (reduced mode)</span>
         <span class="chip">no installation · no admin rights</span>
@@ -350,6 +356,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><a href="#onglets">Tabs and network card</a></li>
     <li><a href="#proximite">Nearby networks</a></li>
     <li><a href="#wifi">Choosing the right Wi-Fi frequency</a></li>
+    <li><a href="#service">Testing a service</a></li>
     <li><a href="#export">Exporting</a></li>
     <li><a href="#cli">Command line</a></li>
     <li><a href="#faq">Messages and FAQ</a></li>
@@ -368,6 +375,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="note-box tip"><b>What it does</b>It measures, timestamps and explains. Several tests can run in parallel, each in its own tab. Everything exports to Excel or CSV for a ticket.</div>
     <div class="note-box"><b>What it does not do</b>It changes nothing on the computer or the network, never switches Wi-Fi, does not need the Internet to work and never closes by itself.</div>
   </div>
+  <h3>New in version 1.2</h3>
+  <ul>
+    <li><strong>Test a service</strong>: a website or a server does not reply? The <em>Service</em> line of the test checks DNS, ping, port then HTTPS in order, and names the step that blocks, with a lead to follow. See <a href="#service">Testing a service</a>.</li>
+  </ul>
   <h3>New in version 1.1</h3>
   <ul>
     <li><strong>English or French</strong>: the application, its reports and this guide exist in both languages, with the <span class="ui">ENG / FR</span> button.</li>
@@ -420,6 +431,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Where do the losses begin?</span><span class="a">On your side, at the provider, or further away.</span><span class="go">→ multi-target</span></a>
     <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Is it my computer?</span><span class="a">Cable, card, sleep, DHCP or Wi-Fi dropping out.</span><span class="go">→ Computer segment</span></a>
     <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-good">||</span><span class="k-medium">|</span><span class="k-good">|</span><span class="k-medium">|</span></span><span class="q">Which card or which Wi-Fi is better?</span><span class="a">Two tabs, two cards, same destination.</span><span class="go">→ tabs + Interface</span></a>
+    <a class="use" href="#service"><span class="glyph"><span class="k-good">DNS ✓</span> <span class="k-lost">Port ✗</span></span><span class="q">A website or a server does not reply</span><span class="a">Name, machine, port or website: which step blocks?</span><span class="go">→ test a service</span></a>
     <a class="use" href="#u-report"><span class="glyph k-muted">Summary · Computer · …</span><span class="q">I need to provide evidence</span><span class="a">A timestamped Excel report, ready for a ticket.</span><span class="go">→ export</span></a>
   </div>
 
@@ -548,15 +560,19 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="callout">3</span>
         <div><span>Target IP </span><b>8.8.8.8</b></div><div><span>Source IP </span><b>192.168.1.50</b></div><div><span>Interface </span><b>Ethernet</b></div><div><span>Started </span><b>2026-10-26 14:02:00</b></div>
       </div>
+      <div class="svc" style="position:relative">
+        <span class="callout">4</span>
+        <span class="lbl">Service</span><span class="field k-muted">Port</span><span class="hint">Optional: a port to test the service as well (443 website, 3389 remote desktop, 445 file sharing)</span><span class="sp"></span><span class="btn">Test</span>
+      </div>
       <div class="body">
         <div class="gridp" style="position:relative">
-          <span class="callout" style="top:12px;transform:none">4</span>
+          <span class="callout" style="top:12px;transform:none">5</span>
           <div class="sg" id="appGrid"></div>
           <div class="overview" title="Overview"></div>
         </div>
         <div class="split" title="Separator"></div>
         <div class="side" style="position:relative">
-          <span class="callout" style="right:6px;top:4px">5</span>
+          <span class="callout" style="right:6px;top:18px">6</span>
           <div class="seg"><span class="on">Network path</span><span>Computer <span class="badge">2</span></span></div>
           <div class="hop"><span class="n">1</span><span class="ip">192.168.1.254 <span class="role">Gateway · Router</span></span><span class="mini" data-p="|30"></span><span class="st"><span>2 ms</span><b style="color:var(--muted);font-weight:400">0%</b></span></div>
           <div class="hop"><span class="n">2</span><span class="ip">203.0.113.1</span><span class="mini" data-p="|30"></span><span class="st"><span>6 ms</span><span>0%</span></span></div>
@@ -566,15 +582,15 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         </div>
       </div>
       <div class="legend" style="position:relative">
-        <span class="callout">6</span>
+        <span class="callout">7</span>
         <span><b class="k-good">|</b> &lt; 50 ms</span><span><b class="k-medium">|</b> 50–149 ms</span><span><b class="k-bad">|</b> ≥ 150 ms</span><span><b class="k-lost">|</b> lost</span><span><b class="k-muted">·</b> silent hop (path)</span><span><b class="k-host">◆</b> computer event</span><span style="margin-left:auto">Internet profile</span>
       </div>
       <div class="stats" style="position:relative">
-        <span class="callout">7</span>
+        <span class="callout">8</span>
         <div><span>Sent </span><b>1,520</b></div><div><span>Replies </span><b>1,515</b></div><div><span>Lost </span><b class="k-lost">5</b></div><div><span>Loss </span><b>0.33%</b></div><div><span>Min </span><b>4 ms</b></div><div><span>Avg </span><b>11 ms</b></div><div><span>Max </span><b>187 ms</b></div><div><span>Jitter </span><b>2.4 ms</b></div><div><span>Worst streak </span><b>4 at 14:02:26</b></div>
       </div>
       <div class="status" style="position:relative">
-        <span class="callout">8</span>
+        <span class="callout">9</span>
         <span class="lamp"><i style="background:var(--medium)"></i>Slight instability</span>
         <span class="why">1 loss over 1 min · 2 slow replies</span>
         <span class="btn">Export data</span>
@@ -586,11 +602,12 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><span class="num">1</span><span><strong>Tabs</strong>: Nearby networks, then one tab per test. The dot takes the color of the indicator; the ≡ icon marks a multi-target diagnostic. <span class="ui">+</span> opens a test or a multi-target diagnostic, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
     <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start / Pause / Stop.</span></li>
     <li><span class="num">3</span><span><strong>Information</strong>: address tested, address of your computer actually used, card used, start time.</span></li>
-    <li><span class="num">4</span><span><strong>Signal grid</strong> and its <strong>overview strip</strong> on the right, which sums up the whole test in miniature.</span></li>
-    <li><span class="num">5</span><span><strong>Side panel</strong> with two segments: <em>Network path</em> and <em>Computer</em>. Drag the separator with the mouse.</span></li>
-    <li><span class="num">6</span><span><strong>Legend</strong>: color thresholds of the profile in use (LAN or Internet).</span></li>
-    <li><span class="num">7</span><span><strong>Statistics</strong> accumulated since the start of the test.</span></li>
-    <li><span class="num">8</span><span><strong>Status bar</strong>: stability indicator, explanation in figures, export.</span></li>
+    <li><span class="num">4</span><span><strong>Service</strong> (optional): a port to test in addition to the ping, with the step that blocks. See <a href="#service">Testing a service</a>.</span></li>
+    <li><span class="num">5</span><span><strong>Signal grid</strong> and its <strong>overview strip</strong> on the right, which sums up the whole test in miniature.</span></li>
+    <li><span class="num">6</span><span><strong>Side panel</strong> with two segments: <em>Network path</em> and <em>Computer</em>. Drag the separator with the mouse.</span></li>
+    <li><span class="num">7</span><span><strong>Legend</strong>: color thresholds of the profile in use (LAN or Internet).</span></li>
+    <li><span class="num">8</span><span><strong>Statistics</strong> accumulated since the start of the test.</span></li>
+    <li><span class="num">9</span><span><strong>Status bar</strong>: stability indicator, explanation in figures, export.</span></li>
   </ol>
 </section>
 
@@ -885,8 +902,45 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 </section>
 
 <!-- ================================================================ -->
-<section id="export">
+<section id="service">
   <div class="eyebrow">Tools · 4</div>
+  <h2>Testing a service</h2>
+  <p>A website, a remote desktop or a file share does not reply although the network looks fine? The <strong>Service</strong> line of a test tab, above the grid, goes through a connection step by step and shows the one that blocks. It is optional: without a port, the test remains a simple ping.</p>
+  <ol>
+    <li>In the destination, type a name or an IP, or paste the address of the website (<code>https://…</code>).</li>
+    <li>Type the port in the <strong>Service</strong> line. There is no need if it is already in the destination (<code>srv-01:3389</code>) or if the destination starts with <code>https://</code>.</li>
+    <li><span class="ui">▶ Start</span>: the grid fills up as usual and the service is tested once. <span class="ui">Test again</span> repeats it, with another port if needed, without interrupting the grid.</li>
+  </ol>
+  <figure>
+    <div class="scroll"><div class="win" style="min-width:860px" id="serviceMock">
+      <div class="svc" style="border-left:3px solid var(--good)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Port</b> 15 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>HTTPS</b> code 200 · certificate until 2027-03-14</span><span class="sp"></span><strong class="k-good">The service replies</strong><span class="btn">Test again</span></div>
+      <div class="svc" style="border-left:3px solid var(--lost)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--lost)"></i><b>Port</b> no reply</span><span class="sep">›</span><span class="st"><i style="background:var(--line)"></i><b>HTTPS</b> not tested</span><span class="sp"></span><strong class="k-lost">Probably a firewall</strong><span class="btn">Test again</span></div>
+    </div></div>
+    <figcaption><b>Fig. 10</b> · top, the website replies; bottom, the machine replies to ping but port 443 stays silent: the test stops there</figcaption>
+  </figure>
+  <p>The conclusion appears at the end of the line. Hover over it to read the step that blocks and the lead to follow.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>What it checks</th><th>If it fails</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><strong>DNS</strong></td><td>the name matches an address; step skipped if you type an IP</td><td>spelling, VPN off for an internal name, DNS server down</td></tr>
+      <tr><td class="nw"><strong>Ping</strong></td><td>the machine replies (three attempts at most)</td><td>the test goes on: many servers ignore pings, so the step only turns <span class="k-medium">yellow</span></td></tr>
+      <tr><td class="nw"><strong>Port</strong></td><td>the service accepts the connection</td><td><em>refused</em>: service stopped or wrong port; <em>no reply</em>: firewall, or machine turned off</td></tr>
+      <tr><td class="nw"><strong>HTTPS</strong></td><td>the certificate is valid and the website replies</td><td>certificate expired, issued for another name or unknown to the computer; server error (code 500 and above)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Which port?</h3>
+  <p><code>443</code> website · <code>3389</code> remote desktop · <code>445</code> Windows file sharing · <code>22</code> SSH · <code>9100</code> printer. The HTTPS step is done for ports 443 and 8443. For a secure website on another port, type the full address: <code>https://srv-01:9443</code>.</p>
+  <ul>
+    <li>A code such as 401, 403 or 404 counts as a reply: the network and the server work, so look at the page or the account.</li>
+    <li>The test only requests the home page of the website, even if you paste a longer address.</li>
+    <li>The result stays on screen: it is not included in the Excel and CSV exports.</li>
+  </ul>
+  <div class="note-box"><b>Company network with a proxy</b>PacketWatch connects directly to the service. If your browser goes through a proxy, a website may open in the browser and still be blocked here at the Port step.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="export">
+  <div class="eyebrow">Tools · 5</div>
   <h2>Exporting</h2>
   <p><span class="ui">Export data</span> (status bar of a test) or <span class="ui">Export</span> (multi-target diagnostic) opens the export window of the displayed tab, titled with its destination and card. Exporting also works while the test is running: the file describes the moment of the click, and the test continues.</p>
   <div class="two">
@@ -930,7 +984,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
 <!-- ================================================================ -->
 <section id="cli">
-  <div class="eyebrow">Tools · 5</div>
+  <div class="eyebrow">Tools · 6</div>
   <h2>Command line and shortcuts</h2>
   <p>A Windows shortcut with the destination already filled in starts the test with a double-click.</p>
 <pre class="cli"><span class="pr">&gt;</span> PacketWatch.exe <span class="a">192.168.1.254</span>
@@ -972,7 +1026,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     </tbody>
   </table></div>
 
-  <details class="faq"><summary>I only get red | symbols although the site works in my browser.</summary><p>Some servers and firewalls ignore pings on purpose. 100% red from the start usually means that the destination refuses pings, not that it is down. Test another destination, or use the multi-target diagnostic to see how far replies come from.</p></details>
+  <details class="faq"><summary>I only get red | symbols although the site works in my browser.</summary><p>Some servers and firewalls ignore pings on purpose. 100% red from the start usually means that the destination refuses pings, not that it is down. <a href="#service">The Service line</a> confirms it: the port and the website reply even if the ping gets no answer.</p></details>
   <details class="faq"><summary>The indicator is green although I had an outage.</summary><p>The indicator only covers the last minute. The outage stays visible in the grid, the overview strip and the Worst streak statistic.</p></details>
   <details class="faq"><summary>Why does no loss appear during “Network lost”?</summary><p>When the computer itself has no network, the destination is not the one losing packets: these pings are not counted, so as not to distort the statistics. The red “Network lost” row and, often, a blue “Link down” give the explanation.</p></details>
   <details class="faq"><summary>A hop on the path loses pings, but the destination does not.</summary><p>This router limits its replies to pings addressed to it but forwards traffic normally. Only losses that continue all the way to the destination matter.</p></details>
@@ -985,7 +1039,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p></details>
   <details class="faq"><summary>What should I send to support?</summary><p>The Excel report exported during or just after the problem (or all tabs with <span class="ui">Export all…</span>). If you are asked for the technical log: <code>%TEMP%\PacketWatch</code> folder, to type in the address bar of File Explorer. The log is written in French.</p></details>
 
-  <footer>PacketWatch 1.1 · Network Signal Monitor · user guide</footer>
+  <footer>PacketWatch 1.2 · Network Signal Monitor · user guide</footer>
 </section>
 
 </main>
