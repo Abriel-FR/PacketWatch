@@ -115,11 +115,24 @@ The **Nearby networks** tab shows the Wi-Fi networks around you, the channels th
 
 The [user guide](docs/user-guide.html) explains the method step by step: look around, choose the band, choose the channel, then check by comparing two tests.
 
+### Keep a test and compare
+
+**Save** keeps a test in a `.pwtest` file. The folder, to the right of **+**, opens it again later or on another computer, with its grid, path and events. It is a read-only snapshot.
+
+<img src="docs/images/en/saved-test.png" alt="Tab bar: the folder opens a saved test, shown as read-only" width="100%">
+
+Changed the Wi-Fi channel, a cable or the router? The two columns, to the right of the folder, compare two saved tests, a **reference** and a **compared** test:
+
+- a conclusion in one sentence, with the measurements that changed;
+- both latency curves on the same chart, with losses below;
+- the place where it changes: router, provider, Internet or destination;
+- both paths side by side, with devices replaced, gone or added.
+
+<img src="docs/images/en/comparison.png" alt="Comparison of two tests: conclusion, overlaid latency curves, the place where it changes and paths side by side" width="100%">
+
 ### And also
 
 - **Nearby networks**: targets to test in one click (router, DNS, neighboring devices).
-- **Saved tests**: keep a test in a file and open it again later, with its grid, path and events.
-- **Comparison of two tests**: a reference and a compared test, with a conclusion, both latency curves, the place where it changes (router, provider, Internet, destination) and both paths side by side.
 - **Excel or CSV export**, even during a test: summary, colored grid, path, events and raw data.
 - **Long tests**: the tool can run for hours to catch an intermittent outage.
 

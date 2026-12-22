@@ -115,11 +115,24 @@ L'onglet **Réseaux à proximité** montre les réseaux Wi-Fi autour de vous, le
 
 Le [guide utilisateur](docs/guide-utilisateur.html) explique la démarche pas à pas : regarder, choisir la bande, choisir le canal, puis vérifier en comparant deux tests.
 
+### Garder un test et comparer
+
+**Enregistrer** garde un test dans un fichier `.pwtest`. Le dossier, à droite de **+**, le rouvre plus tard ou sur un autre poste, avec sa grille, son chemin et ses événements. C'est un instantané en lecture seule.
+
+<img src="docs/images/test-rouvert.png" alt="Barre des onglets : le dossier rouvre un test enregistré, affiché en lecture seule" width="100%">
+
+Vous avez changé de canal Wi-Fi, de câble ou de box ? Les deux colonnes, à droite du dossier, comparent deux tests enregistrés, une **référence** et un test **comparé** :
+
+- une conclusion en une phrase, avec les mesures qui ont changé ;
+- les deux courbes de latence sur le même graphique, et les pertes en dessous ;
+- l'endroit où ça change : box, opérateur, Internet ou destination ;
+- les deux chemins côte à côte, avec les équipements remplacés, disparus ou apparus.
+
+<img src="docs/images/comparaison.png" alt="Comparaison de deux tests : conclusion, courbes de latence superposées, endroit où ça change et chemins côte à côte" width="100%">
+
 ### Et aussi
 
 - **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins).
-- **Tests enregistrés** : gardez un test dans un fichier et rouvrez-le plus tard, avec sa grille, son chemin et ses événements.
-- **Comparaison de deux tests** : une référence et un test comparé, avec une conclusion, les deux courbes de latence, l'endroit où ça change (box, opérateur, Internet, destination) et les deux chemins côte à côte.
 - **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
 - **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
 
