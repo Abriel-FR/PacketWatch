@@ -116,7 +116,7 @@ public static class Ui
     public static string TwoAddresses => Lang.T("2 adresses", "2 addresses");
     public static string DestinationHint => Lang.T("Destination : IP, nom d'hôte ou adresse https:// (ex. 8.8.8.8)", "Destination: IP, host name or https:// address (e.g. 8.8.8.8)");
     public static string SplitterTip => Lang.T("Glisser pour élargir le panneau · double-clic : largeur par défaut", "Drag to widen the panel · double-click: default width");
-    public static string RouteHint => Lang.T("Cliquez sur un point de la route pour voir son détail.", "Click a point on the route to see its details.");
+    public static string RouteHint => Lang.T("Cliquez sur un point pour voir le détail du chemin réseau complet.", "Click a point to see the details of the full network path.");
     public static string WhatHappened => Lang.T("Ce qui s'est passé", "What happened");
     public static string Synthesis => Lang.T("Synthèse", "Summary");
     public static string BackToRecap => Lang.T("Récapitulatif", "Back to the recap");
