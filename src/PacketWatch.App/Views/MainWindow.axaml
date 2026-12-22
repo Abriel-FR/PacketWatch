@@ -222,7 +222,7 @@
         </ItemsControl>
       </ScrollViewer>
 
-      <!-- « + » : nouveau test ; dossier : test enregistré ; grisés à 6 onglets -->
+      <!-- « + » : nouveau test ; dossier : test enregistré ; grisés à 6 onglets. Deux colonnes : comparaison -->
       <StackPanel Grid.Column="1" Orientation="Horizontal">
         <Button Classes="tabadd" Command="{Binding NewTestCommand}"
                 AutomationProperties.Name="{x:Static l:Ui.NewTest}"
@@ -233,6 +233,11 @@
                 AutomationProperties.Name="{x:Static l:Ui.OpenTest}"
                 ToolTip.Tip="{Binding OpenTestTooltip}" ToolTip.ShowOnDisabled="True">
           <PathIcon Data="M0,1 H4.6 L6,2.6 H12 V11 H0 Z" />
+        </Button>
+        <Button x:Name="CompareButton" Classes="tabadd" Margin="0" Command="{Binding CompareCommand}"
+                AutomationProperties.Name="{x:Static l:Ui.CompareTitle}"
+                ToolTip.Tip="{x:Static l:Ui.CompareTests}">
+          <PathIcon Data="M0,1 H5 V11 H0 Z M7,1 H12 V11 H7 Z M8.2,2.2 V9.8 H10.8 V2.2 Z" />
         </Button>
       </StackPanel>
 
@@ -332,6 +337,9 @@
         </DataTemplate>
         <DataTemplate DataType="vm:TestTabViewModel">
           <v:TestTabView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ComparisonTabViewModel">
+          <v:ComparisonView />
         </DataTemplate>
       </ContentControl.DataTemplates>
     </ContentControl>

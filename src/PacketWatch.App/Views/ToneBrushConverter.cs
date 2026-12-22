@@ -7,7 +7,7 @@ using PacketWatch.Core.Analysis;
 
 namespace PacketWatch.App.Views;
 
-/// <summary>Couleur d'un point ou d'une ligne de la route (<see cref="RouteTone"/>) et de la synthèse (<see cref="RecapTone"/>).</summary>
+/// <summary>Couleur d'un point ou d'une ligne de la route (<see cref="RouteTone"/>) de la synthèse (<see cref="RecapTone"/>) et d'un écart (<see cref="ComparisonTrend"/>).</summary>
 public sealed class ToneBrushConverter : IValueConverter
 {
     public static ToneBrushConverter Instance { get; } = new();
@@ -21,6 +21,10 @@ public sealed class ToneBrushConverter : IValueConverter
             RouteTone.Bad or RecapTone.Bad => "SignalBadBrush",
             RouteTone.Lost => "SignalLostBrush",
             RouteTone.Silent => "SignalSilentBrush",
+            ComparisonTrend.Better => "SignalGoodBrush",
+            ComparisonTrend.Worse => "SignalBadBrush",
+            ComparisonTrend.Unconfirmed => "SignalMediumBrush",
+            ComparisonTrend => "MutedTextBrush",
             _ => "TextBrush",
         };
         return Application.Current?.TryGetResource(key, null, out var brush) == true ? brush : Brushes.Gray;
