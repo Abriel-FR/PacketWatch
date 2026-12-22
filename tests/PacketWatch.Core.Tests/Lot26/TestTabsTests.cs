@@ -161,7 +161,19 @@ public class TestTabsTests
     }
 
     [Fact]
-    public async Task Help_button_opens_the_user_guide_on_github()
+    public async Task Help_button_opens_the_included_guide()
+    {
+        var opened = new List<string>();
+        var vm = new MainWindowViewModel(new FakeFactory(), a => a(), null, new SilentTargets(), new SilentWifi(), opened.Add,
+            new StubCatalog(true), writeGuide: () => "guide.html");
+        vm.OpenGuideCommand.Execute(null);
+
+        Assert.Equal(["guide.html"], opened);
+        await vm.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Help_button_falls_back_to_the_guide_on_github()
     {
         var h = new Harness();
         h.Vm.OpenGuideCommand.Execute(null);

@@ -235,7 +235,7 @@
         </StackPanel>
       </Button>
 
-      <!-- « ? » : guide utilisateur sur GitHub, dans le navigateur -->
+      <!-- « ? » : guide utilisateur inclus dans l'application, dans le navigateur -->
       <Button Grid.Column="5" Classes="action" MinWidth="34" Margin="6,0,0,4" VerticalAlignment="Center"
               HorizontalContentAlignment="Center" Content="?" FontWeight="SemiBold"
               AutomationProperties.Name="{x:Static l:Ui.Help}" Command="{Binding OpenGuideCommand}"
