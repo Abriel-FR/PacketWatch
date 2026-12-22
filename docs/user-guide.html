@@ -598,7 +598,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div class="side" style="position:relative">
           <span class="callout" style="right:6px;top:18px">6</span>
           <h6>What happened</h6>
-          <div class="rc"><span class="h">14:06:50</span><div><b class="">1 loss</b><span>Too short to be located on the route.</span></div></div>
+          <div class="rc"><span class="h">14:06:46</span><div><b class="">1 loss</b><span>Too short to be located on the route.</span></div></div>
           <div class="rc"><span class="h">14:05:52</span><div><b class="k-host">Speed changed</b><span>1 Gb/s → 100 Mb/s</span></div></div>
           <div class="rc"><span class="h">14:05:46</span><div><b class="">10 losses in a row</b><span>From the router, the first device on the route.</span></div></div>
           <h6 class="syn">Summary</h6>
@@ -632,7 +632,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="grille">
   <div class="eyebrow">Reading · 1</div>
   <h2>Reading the grid</h2>
-  <p>Each ping gives one <code>|</code> symbol, from left to right. The symbol is always the same: its <strong>color</strong> gives the result. A row holds up to <strong>60 symbols</strong> in groups of 10 and starts with its time. At 200 ms, a row therefore covers <strong>12 seconds</strong>; at 1000 ms, one minute. If the grid is narrow, it goes down to 50, 40… and as few as 10 symbols per row, without losing anything.</p>
+  <p>Each ping gives one <code>|</code> symbol, from left to right. The symbol is always the same: its <strong>color</strong> gives the result. A row starts with its time, and its symbols come in groups of 10. The grid shows as many as its width allows: it rearranges itself when you move the separator or resize the window, without losing anything. The ruler at the top gives the time elapsed since the start of the row: at 200 ms, a group covers <strong>2 seconds</strong>; at 1000 ms, 10 seconds.</p>
   <div class="tbl"><table>
     <thead><tr><th>Symbol</th><th>Color</th><th>Meaning</th><th>LAN profile</th><th>Internet profile</th></tr></thead>
     <tbody>
@@ -678,7 +678,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h2>Patterns and diagnoses</h2>
   <p>The grid is deliberately simple: its strength is to bring out <strong>shapes</strong>. Here are the most common patterns, what they usually mean, and what to do next. The examples are at 200 ms (one row = 12 s).</p>
   <div class="readings" id="readings"></div>
-  <div class="note-box"><b>Reading tip</b>A row of 60 symbols works like a ruler. Losses that always fall in the same column come back with a period that is a multiple of the row duration. Changing the interval (and therefore the row duration) helps confirm or rule out a periodic cause.</div>
+  <div class="note-box"><b>Reading tip</b>Each row works like a ruler. Losses that always fall in the same column come back with a period that is a multiple of the row duration. Changing the interval or the grid width (and therefore the row duration) helps confirm or rule out a periodic cause.</div>
 </section>
 
 <!-- ================================================================ -->
@@ -1117,11 +1117,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
   // ---------- fenêtre annotée ----------
   $('appGrid').innerHTML=grid([
-    ['14:05:44','|10X10|20'],
+    ['14:05:04','|60'],['14:05:16','|60'],['14:05:28','|60'],['14:05:40','|30X10|20'],
     {m:'host',t:'14:05:52',l:'Speed changed: 1 Gb/s → 100 Mb/s'},
-    ['14:05:52','|40'],['14:06:00','|31:2|7'],['14:06:08','|40'],
-    ['14:06:16','|24-|15'],['14:06:24','|40'],['14:06:32','|40'],
-    ['14:06:40','|6-|33'],['14:06:48','|10X|29'],['14:06:56','|40']
+    ['14:05:52','|60'],['14:06:04','|11:2|47'],['14:06:16','|24-|35'],
+    ['14:06:28','|60'],['14:06:40','|6-|23X|29'],['14:06:52','|60']
   ]);
   document.querySelectorAll('.mini[data-p]').forEach(el=>{el.innerHTML='<span class="sg" style="font-size:11px;overflow:visible">'+cells(el.dataset.p,100)+'</span>';});
 
