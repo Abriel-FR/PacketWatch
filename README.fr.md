@@ -133,7 +133,7 @@ Vous avez changé de canal Wi-Fi, de câble ou de box ? Les deux colonnes, à dr
 
 ### Et aussi
 
-- **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins).
+- **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins). Imprimantes, télés, enceintes ou NAS qui s'annoncent sur le réseau sont reconnus, avec leur nom, sans balayage d'adresses.
 - **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
 - **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
 

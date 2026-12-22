@@ -866,7 +866,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <ul>
         <li><strong>Gateway</strong>: your router.</li>
         <li><strong>DNS, DHCP</strong>: often the router itself.</li>
-        <li><strong>Neighboring devices</strong> seen recently (printer, NAS, another PC), with their vendor.</li>
+        <li><strong>Neighboring devices</strong> seen recently, and devices that introduce themselves: printer, TV, speaker, NAS, console… with their type in blue, their name and their model.</li>
         <li><strong>Internet landmarks</strong>: <code>8.8.8.8</code>, <code>1.1.1.1</code>, <code>9.9.9.9</code>.</li>
       </ul>
       <p><span class="ui">Test</span> opens a test tab to the target, with the card that leads to it. If a tab already exists for the same target and card, the button becomes <span class="ui">View test</span>.</p>
@@ -881,6 +881,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </ul>
     </div>
   </div>
+  <div class="note-box"><b>How devices are recognized</b>When the tab opens and each time you click <span class="ui">Refresh</span>, PacketWatch asks everyone “who is there?” (mDNS and UPnP), like a phone looking for a printer, then listens for three seconds. It does not scan any address. A device that is off, asleep or that does not announce itself remains a “neighboring device”, or does not appear.</div>
   <p class="muted">Is the Wi-Fi part empty? The message gives the reason: no Wi-Fi card, Wi-Fi service stopped (desktop PC, server), location denied by Windows (see FAQ) or Linux.</p>
 </section>
 
@@ -1121,6 +1122,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>The indicator is green although I had an outage.</summary><p>The indicator only covers the last minute. The outage stays visible in the grid, the overview strip and the Worst streak statistic.</p></details>
   <details class="faq"><summary>Why does no loss appear during “Network lost”?</summary><p>When the computer itself has no network, the destination is not the one losing packets: these pings are not counted, so as not to distort the statistics. The red “Network lost” row and, often, a blue “Link down” give the explanation.</p></details>
   <details class="faq"><summary>A hop on the path loses pings, but the destination does not.</summary><p>This router limits its replies to pings addressed to it but forwards traffic normally. Only losses that continue all the way to the destination matter.</p></details>
+  <details class="faq"><summary>Why is my TV or printer not recognized?</summary><p>The device must be on, on the same network as this computer, and willing to introduce itself. A guest Wi-Fi, a VPN or the router's “client isolation” option block these exchanges. Wake the device up, then click <span class="ui">Refresh</span>. Even when it is not recognized, you can test it with its IP address.</p></details>
   <details class="faq"><summary>Can I test a neighboring Wi-Fi network?</summary><p>Not directly: PacketWatch tests the network the card is connected to and never switches networks. With two cards (two USB adapters, for example), connect each one to a network in Windows, then open one tab per card.</p></details>
   <details class="faq"><summary>I do not see any Wi-Fi network although I am on Wi-Fi.</summary><p>Windows requires the location permission to list networks. Click the link in the message, allow location for desktop apps, then <span class="ui">Refresh</span>.</p></details>
   <details class="faq"><summary>How long can I let a test run? And how many at once?</summary><p>As long as needed, even 24 h; at 500 or 1000 ms for very long durations. Six tabs can run together. PacketWatch never closes by itself.</p></details>

@@ -656,6 +656,7 @@ internal static class NearbyFormat
         if (!string.IsNullOrWhiteSpace(t.HostName) && NearbyText.Name(t) != t.HostName.Trim()) parts.Add(t.HostName.Trim());
         if (t.LastSeenAgo is { } ago) parts.Add(Lang.T($"Vu il y a {Ago(ago)}", $"Seen {Ago(ago)} ago"));
         if (t.Mac is not null) parts.Add("MAC " + Mac(t.Mac));
+        if (parts.Count == 0 && t.Device is not null) parts.Add(Lang.T("S'est présenté sur le réseau", "Introduced itself on the network"));
         return parts.Count == 0 ? DisplayFormat.None : string.Join(" · ", parts);
     }
 

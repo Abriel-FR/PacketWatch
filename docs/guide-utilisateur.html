@@ -866,7 +866,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <ul>
         <li><strong>Passerelle</strong> : votre box ou routeur.</li>
         <li><strong>DNS, DHCP</strong> : souvent la box elle-même.</li>
-        <li><strong>Équipements voisins</strong> vus récemment (imprimante, NAS, autre PC), avec fabricant.</li>
+        <li><strong>Équipements voisins</strong> vus récemment, et appareils qui se présentent d'eux-mêmes : imprimante, télé, enceinte, NAS, console… avec leur type en bleu, leur nom et leur modèle.</li>
         <li><strong>Repères Internet</strong> : <code>8.8.8.8</code>, <code>1.1.1.1</code>, <code>9.9.9.9</code>.</li>
       </ul>
       <p><span class="ui">Tester</span> ouvre un onglet de test vers la cible, avec la carte qui y mène. Si un onglet existe déjà pour la même cible et la même carte, le bouton devient <span class="ui">Voir le test</span>.</p>
@@ -881,6 +881,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </ul>
     </div>
   </div>
+  <div class="note-box"><b>Comment les appareils sont reconnus</b>À l'ouverture de l'onglet et à chaque <span class="ui">Actualiser</span>, PacketWatch demande une fois à la ronde « qui est là ? » (mDNS et UPnP), comme un téléphone qui cherche une imprimante, puis écoute trois secondes. Il ne balaie aucune adresse. Un appareil éteint, en veille ou qui ne s'annonce pas reste un « équipement voisin », ou n'apparaît pas.</div>
   <p class="muted">Partie Wi-Fi vide ? Le message donne la raison : pas de carte Wi-Fi, service Wi-Fi arrêté (PC fixe, serveur), localisation refusée par Windows (voir FAQ) ou Linux.</p>
 </section>
 
@@ -1121,6 +1122,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Le voyant est vert alors que j'ai eu une coupure.</summary><p>Le voyant ne regarde que la dernière minute. La coupure reste visible dans la grille, la bande d'ensemble et la statistique Pire série.</p></details>
   <details class="faq"><summary>Pourquoi une perte n'apparaît-elle pas pendant « Réseau perdu » ?</summary><p>Quand le poste lui-même n'a plus de réseau, ce n'est pas la destination qui perd les paquets : ces pings ne sont pas comptés, pour ne pas fausser les statistiques. La ligne rouge « Réseau perdu » et, souvent, un « Lien coupé » bleu donnent l'explication.</p></details>
   <details class="faq"><summary>Un saut du chemin perd des pings, mais pas la destination.</summary><p>Ce routeur limite ses réponses aux pings qui lui sont adressés mais transmet normalement le trafic. Seules comptent les pertes qui continuent jusqu'à la destination.</p></details>
+  <details class="faq"><summary>Pourquoi ma télé ou mon imprimante n'est-elle pas reconnue ?</summary><p>L'appareil doit être allumé, sur le même réseau que ce poste, et accepter de se présenter. Un Wi-Fi invité, un VPN ou l'option « isolation des clients » de la box bloquent ces échanges. Réveillez l'appareil puis cliquez sur <span class="ui">Actualiser</span>. Même sans être reconnu, il se teste avec son adresse IP.</p></details>
   <details class="faq"><summary>Puis-je tester un réseau Wi-Fi voisin ?</summary><p>Pas directement : PacketWatch teste le réseau auquel la carte est connectée et ne change jamais de réseau. Avec deux cartes (par exemple deux clés USB), connectez chacune à un réseau dans Windows, puis ouvrez un onglet par carte.</p></details>
   <details class="faq"><summary>Je ne vois pas les réseaux Wi-Fi alors que je suis en Wi-Fi.</summary><p>Windows exige l'autorisation de localisation pour lister les réseaux. Cliquez sur le lien du message, autorisez la localisation pour les applications de bureau, puis <span class="ui">Actualiser</span>.</p></details>
   <details class="faq"><summary>Combien de temps puis-je laisser tourner un test ? Et plusieurs à la fois ?</summary><p>Aussi longtemps que nécessaire, même 24 h ; à 500 ou 1000 ms pour les très longues durées. Six onglets peuvent tourner ensemble. PacketWatch ne se ferme jamais tout seul.</p></details>
