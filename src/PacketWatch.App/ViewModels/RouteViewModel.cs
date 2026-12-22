@@ -87,6 +87,20 @@ public sealed partial class RouteViewModel : ObservableObject
     /// <summary>Un test est affiché.</summary>
     [ObservableProperty] public partial bool HasRoute { get; private set; }
 
+    /// <summary>Largeur d'un point : sous la route, la zone « Carte et compteurs » s'arrête avec « Ce poste ».</summary>
+    [ObservableProperty] public partial double CellWidth { get; private set; } = double.NaN;
+
+    /// <summary>Le détail du poste est ouvert : le nom « Ce poste » est mis en avant.</summary>
+    public bool IsComputerOpen
+    {
+        get;
+        set
+        {
+            field = value;
+            foreach (var point in Points) point.IsOpen = value && point.IsComputer;
+        }
+    }
+
     // Branche Internet : elle quitte la route à l'opérateur (ou au dernier point connu avant lui).
     [ObservableProperty] public partial bool HasBranch { get; private set; }
     [ObservableProperty] public partial Thickness BranchMargin { get; private set; }
@@ -118,9 +132,11 @@ public sealed partial class RouteViewModel : ObservableObject
         {
             if (i == Points.Count) Points.Add(new RoutePointViewModel());
             Points[i].Update(points[i], i == 0 ? null : points[i - 1], i == points.Count - 1 ? null : points[i + 1]);
+            Points[i].IsOpen = IsComputerOpen && points[i].IsComputer;
         }
 
         HasRoute = points.Count > 0;
+        CellWidth = HasRoute && _width > 0 ? _width / points.Count : double.NaN;
         ShowBranch(input?.Internet, points);
     }
 
@@ -347,6 +363,9 @@ public sealed partial class RoutePointViewModel : ObservableObject
 
     /// <summary>« Ce poste » : le clic ouvre le détail du poste, pas le chemin réseau.</summary>
     public bool IsComputer { get; private set; }
+
+    /// <summary>Son détail est affiché à droite.</summary>
+    [ObservableProperty] public partial bool IsOpen { get; internal set; }
 
     internal void Update(RoutePoint point, RoutePoint? previous, RoutePoint? next)
     {

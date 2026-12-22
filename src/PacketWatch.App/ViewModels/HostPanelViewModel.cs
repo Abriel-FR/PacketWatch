@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PacketWatch.Core.Host;
 using PacketWatch.Core.Localization;
@@ -343,8 +344,10 @@ public sealed partial class HostPanelViewModel : ObservableObject, IDisposable
 
     private static string KindName(InterfaceKind kind) => Core.Export.MarkerLabels.KindName(kind);
 
+    /// <summary>Une adresse par ligne, IPv4 d'abord : une carte a souvent plusieurs longues adresses IPv6.</summary>
     private static string List(IReadOnlyList<IPAddress> values) =>
-        values.Count == 0 ? DisplayFormat.None : string.Join(", ", values.Select(v => v.ToString()));
+        values.Count == 0 ? DisplayFormat.None
+            : string.Join(Environment.NewLine, values.OrderBy(v => v.AddressFamily == AddressFamily.InterNetworkV6).Select(v => v.ToString()));
 
     // ── Compteurs ──────────────────────────────────────────────────────
 

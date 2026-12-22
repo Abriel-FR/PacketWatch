@@ -66,14 +66,13 @@
               <DataTemplate x:DataType="vm:HostStateRow">
                 <Grid ColumnDefinitions="96,*" Margin="0,0,0,5">
                   <TextBlock Grid.Column="0" Classes="muted" Text="{Binding Label}" FontSize="13" />
-                  <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <TextBlock Text="{Binding Value}" FontSize="13" TextTrimming="CharacterEllipsis"
-                               Classes.mono="{Binding Mono}" Classes.alert="{Binding IsAlert}"
-                               ToolTip.Tip="{Binding Value}" />
-                    <TextBlock Text="{Binding Note, StringFormat='· {0}'}" Classes="muted" FontSize="12" Margin="6,0,0,0"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                  <WrapPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" Margin="0,0,6,0"
+                               Classes.mono="{Binding Mono}" Classes.alert="{Binding IsAlert}" />
+                    <TextBlock Text="{Binding Note, StringFormat='· {0}'}" Classes="muted" FontSize="12" Margin="0,1,0,0"
+                               TextWrapping="Wrap"
                                IsVisible="{Binding HasNote}" />
-                  </StackPanel>
+                  </WrapPanel>
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

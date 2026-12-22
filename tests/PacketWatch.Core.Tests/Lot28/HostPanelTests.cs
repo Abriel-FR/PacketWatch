@@ -199,11 +199,9 @@ public class HostPanelTests
         var (first, _, _) = await b.Started();
         var (second, _, _) = await b.Started("1.1.1.1");
         Assert.True(first.Side.IsRecap);
-        Assert.False(first.Side.IsDetail);
 
         first.Side.ShowHostCommand.Execute(null);
         Assert.True(first.Side.IsHost);
-        Assert.True(first.Side.IsDetail);
         Assert.True(second.Side.IsRecap);   // propre à l'onglet
 
         first.Side.ShowPathCommand.Execute(null);
@@ -321,6 +319,18 @@ public class HostPanelTests
         Assert.Equal("serveur 192.168.1.254", rows["DHCP"].Value);
         Assert.Equal("aucun", rows["VPN"].Value);
         Assert.False(rows.ContainsKey("Wi-Fi"));   // carte filaire
+        await b.Vm.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Addresses_are_listed_one_per_line_ipv4_first()
+    {
+        var b = new Bench();
+        var (tab, _, host) = await b.Started();
+        host.Current = Snapshot() with { Addresses = [IPAddress.Parse("2001:db8::1"), IPAddress.Parse("192.168.1.50"), IPAddress.Parse("fe80::1")] };
+        tab.Host.Refresh();
+
+        Assert.Equal(["192.168.1.50", "2001:db8::1", "fe80::1"], tab.Host.State.Single(r => r.Label == "Adresses").Value.Split(Environment.NewLine));
         await b.Vm.DisposeAsync();
     }
 

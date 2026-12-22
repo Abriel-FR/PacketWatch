@@ -191,6 +191,7 @@ figcaption b{color:var(--muted)}
 .cmp .ms{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;border-top:1px solid var(--line);margin-top:9px;padding-top:8px}
 .cmp .ms div>*{display:block} .cmp .v{font-family:var(--f-mono);font-size:11px;letter-spacing:-.02em;white-space:nowrap}
 .cmp .hd{display:flex;justify-content:space-between} .cmp .hd .c{margin-left:14px}
+.zone{display:grid;grid-template-columns:1fr 5fr;margin-top:8px;font-size:11.5px;color:var(--muted)} .zone span{border-top:2px solid var(--line);padding-top:4px;margin-right:12px}
 .cmp .per{margin:7px 0 6px} .cmp .per b{display:inline-block;min-width:52px;margin:0 6px;padding:2px 7px;border:1px solid var(--line);border-radius:4px;background:var(--panel);font:11px var(--f-mono)} .cmp .per .btn{margin-left:6px}
 .cmp svg text{font:10px var(--f-mono);fill:var(--muted)}
 .cmp .pts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:9px} .cmp .pts>div>*{display:block}
@@ -409,6 +410,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><strong>Save a test and open it again</strong>: keep a test in a file and get it back on screen later, with its grid, path and events. See <a href="#enregistrer">Saving and opening a test</a>.</li>
     <li><strong>Compare two saved tests</strong>: a conclusion, both curves, the place where it changes and both paths. See <a href="#comparer">Comparing two tests</a>.</li>
     <li><strong>Zoom in on a period</strong> in a comparison: drag the mouse over the curves, and all the figures follow.</li>
+    <li><strong>Computer details easier to find</strong>: three buttons on the right, <span class="ui">Recap</span>, <span class="ui">This computer</span> and <span class="ui">Network path</span>, and below the route, what each click opens.</li>
   </ul>
   <h3>New in version 1.2</h3>
   <ul>
@@ -599,7 +601,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div><div class="lampbig"><i style="background:var(--medium)"></i>Slight instability</div>
           <p>1 loss over 1 min · 2 slow replies.</p>
           <p>Test running, started 2026-10-26 14:02:00</p></div>
-        <div><div class="route net"><div class="branch" style="left:calc(100% * 2 / 6 + 11px);width:calc(100% / 6)"><svg viewBox="0 0 26 26"><path d="M0 25L24 1.5" stroke="var(--good)" stroke-width="3"/></svg><u></u><div class="pt key" style="--c:var(--good)"><i></i><b>Internet</b><span class="ip">1.1.1.1</span><span>9.0 ms, loss 0%</span></div></div><div class="pt key" style="--c:var(--good)"><i></i><b>This computer</b><span class="ip">192.168.1.50</span><span>Ethernet, 100 Mb/s</span></div><div class="pt key" style="--c:var(--good)"><i></i><b>Router</b><span class="ip">192.168.1.254</span><span>2.0 ms, loss 0%</span></div><div class="pt key mute" style="--c:var(--good)"><i></i><b>Provider</b><span class="ip">203.0.113.1</span><span>6.0 ms, loss 0%</span></div><div class="pt mute" style="--c:var(--muted)"><i></i><b>Silent device</b><span>does not reply to pings</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relay</b><span class="ip">198.51.100.68</span><span>9.0 ms, loss 0%</span></div><div class="pt key last" style="--c:var(--medium)"><i></i><b>Destination</b><span class="ip">8.8.8.8</span><span>11 ms, loss 0.3%</span></div></div><p>Click a point to see the details of the full network path.</p></div>
+        <div><div class="route net"><div class="branch" style="left:calc(100% * 2 / 6 + 11px);width:calc(100% / 6)"><svg viewBox="0 0 26 26"><path d="M0 25L24 1.5" stroke="var(--good)" stroke-width="3"/></svg><u></u><div class="pt key" style="--c:var(--good)"><i></i><b>Internet</b><span class="ip">1.1.1.1</span><span>9.0 ms, loss 0%</span></div></div><div class="pt key" style="--c:var(--good)"><i></i><b>This computer</b><span class="ip">192.168.1.50</span><span>Ethernet, 100 Mb/s</span></div><div class="pt key" style="--c:var(--good)"><i></i><b>Router</b><span class="ip">192.168.1.254</span><span>2.0 ms, loss 0%</span></div><div class="pt key mute" style="--c:var(--good)"><i></i><b>Provider</b><span class="ip">203.0.113.1</span><span>6.0 ms, loss 0%</span></div><div class="pt mute" style="--c:var(--muted)"><i></i><b>Silent device</b><span>does not reply to pings</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relay</b><span class="ip">198.51.100.68</span><span>9.0 ms, loss 0%</span></div><div class="pt key last" style="--c:var(--medium)"><i></i><b>Destination</b><span class="ip">8.8.8.8</span><span>11 ms, loss 0.3%</span></div></div><div class="zone"><span>Card and counters</span><span>Network path details, device by device</span></div></div>
       </div>
       <div class="svc" style="position:relative">
         <span class="callout">4</span>
@@ -614,6 +616,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <div class="split" title="Separator"></div>
         <div class="side" style="position:relative">
           <span class="callout" style="right:6px;top:18px">6</span>
+          <div class="seg" style="margin-bottom:10px"><span class="on">Recap</span><span>This computer</span><span>Network path</span></div>
           <h6>What happened</h6>
           <div class="rc"><span class="h">14:06:46</span><div><b class="">1 loss</b><span>Destination only, the rest of the route replies.</span></div></div>
           <div class="rc"><span class="h">14:05:52</span><div><b class="k-host">Speed changed</b><span>1 Gb/s → 100 Mb/s</span></div></div>
@@ -634,7 +637,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <ol class="zones">
     <li><span class="num">1</span><span><strong>Tabs</strong>: Nearby networks, then one tab per test. The dot takes the color of the indicator. <span class="ui">+</span> opens a new test, the folder a <a href="#enregistrer">saved test</a>, the two columns a <a href="#comparer">comparison</a>, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
     <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start (or Pause and Stop), save, export. In a narrow window, the last two buttons only show their icon.</span></li>
-    <li><span class="num">3</span><span><strong>Indicator and route</strong>: the state over the last minute, then every point along the way, from this computer to the destination, with its latency and loss. The upper branch leads to an Internet reference. <strong>Click a point</strong> to open its detail: <a href="#poste">this computer</a> or the <a href="#chemin">network path</a>.</span></li>
+    <li><span class="num">3</span><span><strong>Indicator and route</strong>: the state over the last minute, then every point along the way, from this computer to the destination, with its latency and loss. The upper branch leads to an Internet reference. Click <strong>This computer</strong> for <a href="#poste">its card and counters</a>, any other point for the <a href="#chemin">network path</a>: a reminder is shown below the route.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (optional): a port to test in addition to the ping, with the step that blocks. See <a href="#service">Testing a service</a>.</span></li>
     <li><span class="num">5</span><span><strong>Signal grid</strong>, in “Destination” or <a href="#points">“All points”</a> view, and its <strong>overview strip</strong> on the right: the whole test in miniature. An outage (3 losses in a row or more) is a red area, an isolated loss is a very thin red line, a computer event is blue.</span></li>
     <li><span class="num">6</span><span><strong>What happened</strong>, most recent first, then the <strong>summary</strong>: where the problem starts and what to check. Drag the separator with the mouse.</span></li>
@@ -737,7 +740,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="chemin">
   <div class="eyebrow">Reading · 4</div>
   <h2>Network path</h2>
-  <p>The <strong>route</strong> at the top of the test sums up the path. Click any of its points, except “This computer”, to open the full <strong>network path</strong> on the right; <span class="ui">Back to the recap</span> returns to the summary. The path shows every device (“hop”) crossed to reach the destination: your router, the provider's routers, then those of the Internet. It is read continuously, one round per second, and rediscovered every 30 s, at each network change and with <span class="ui">Restart</span>.</p>
+  <p>The <strong>route</strong> at the top of the test sums up the path. Click any of its points, except “This computer”, or <span class="ui">Network path</span> in the right-hand panel, to open the full <strong>network path</strong>; <span class="ui">Recap</span> returns to the summary. The path shows every device (“hop”) crossed to reach the destination: your router, the provider's routers, then those of the Internet. It is read continuously, one round per second, and rediscovered every 30 s, at each network change and with <span class="ui">Restart</span>.</p>
   <p>Each row gives the hop number, its address, its role (Gateway, Private network, Destination), its name and the vendor of the router, a <strong>mini grid</strong> aligned in time (right-hand column = now), the average latency and the loss over the last minute (orange from 5%).</p>
   <h3>Three readings to know</h3>
   <div class="readings" id="paths"></div>
@@ -752,10 +755,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="poste">
   <div class="eyebrow">Reading · 5</div>
   <h2>Computer: when the cause is on the machine</h2>
-  <p>During each test, PacketWatch reads the state of the network card in use every second: link, speed, addresses, gateway, DNS, DHCP lease, VPN, error counters and, for a Wi-Fi card, the access point and the signal. Each change becomes a <strong>computer event</strong>, marked in <span class="k-host">blue</span> in the grid and listed on the right, under “What happened”. Click <strong>This computer</strong>, at the start of the route, for the full state of the card.</p>
+  <p>During each test, PacketWatch reads the state of the network card in use every second: link, speed, addresses, gateway, DNS, DHCP lease, VPN, error counters and, for a Wi-Fi card, the access point and the signal. Each change becomes a <strong>computer event</strong>, marked in <span class="k-host">blue</span> in the grid and listed on the right, under “What happened”. Click <strong>This computer</strong>, at the start of the route or in the right-hand panel, for the full state of the card and its error counters.</p>
   <div class="two">
     <figure style="margin-top:6px">
-      <div class="win"><div class="win-title"><span class="btn">‹ Back to the recap</span></div>
+      <div class="win"><div class="win-title"><div class="seg" style="margin:0;font-family:var(--f-body)"><span>Recap</span><span class="on">This computer</span><span>Network path</span></div></div>
       <div class="host" style="padding:10px 12px">
         <div class="cause"><b>Probable cause: network link</b><span>2 loss series, all preceded by a computer event (5 s)</span></div>
         <h5>Current status · Ethernet</h5>

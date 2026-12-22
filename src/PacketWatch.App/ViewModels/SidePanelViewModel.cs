@@ -17,13 +17,13 @@ public enum SidePanelSegment
 }
 
 /// <summary>
-/// Panneau de droite d'un onglet de test : le récapitulatif, ou le détail ouvert par un clic sur la route. Propre à l'onglet
+/// Panneau de droite d'un onglet de test : le récapitulatif, ou un détail ouvert par les boutons du panneau ou par un clic sur la route. Propre à l'onglet
 /// et jamais enregistré : un test s'ouvre toujours sur son récapitulatif.
 /// </summary>
 public sealed partial class SidePanelViewModel : ObservableObject
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsRecap), nameof(IsPath), nameof(IsHost), nameof(IsDetail))]
+    [NotifyPropertyChangedFor(nameof(IsRecap), nameof(IsPath), nameof(IsHost))]
     public partial SidePanelSegment Segment { get; private set; }
 
     public bool IsRecap => Segment == SidePanelSegment.Recap;
@@ -31,9 +31,6 @@ public sealed partial class SidePanelViewModel : ObservableObject
     public bool IsPath => Segment == SidePanelSegment.Path;
 
     public bool IsHost => Segment == SidePanelSegment.Host;
-
-    /// <summary>Détail ouvert : le bouton de retour au récapitulatif est affiché.</summary>
-    public bool IsDetail => !IsRecap;
 
     [RelayCommand]
     private void ShowRecap() => Segment = SidePanelSegment.Recap;

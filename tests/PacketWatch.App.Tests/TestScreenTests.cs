@@ -54,6 +54,13 @@ public sealed class TestScreenTests
     private static Button[] RoutePoints(Window window) =>
         [.. window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("point"))];
 
+    private static Button[] Zones(Window window) =>
+        [.. window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("zone"))];
+
+    /// <summary>« Récapitulatif », « Ce poste », « Chemin réseau ».</summary>
+    private static Button[] SideViews(Window window) =>
+        [.. window.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "SideViews").Children.OfType<Button>()];
+
     private static string[] VisibleTexts(Window window) =>
         [.. window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Bounds.Width > 0).Select(t => t.Text ?? "")];
 
@@ -132,7 +139,14 @@ public sealed class TestScreenTests
         var texts = VisibleTexts(window);
         Assert.Contains(tab.Recap.Headline, texts);
         Assert.Contains(tab.DiagnosisText, texts);
-        Assert.Contains(language == UiLanguage.French ? "Cliquez sur un point pour voir le détail du chemin réseau complet." : "Click a point to see the details of the full network path.", texts);
+        Assert.Contains(language == UiLanguage.French ? "Carte et compteurs" : "Card and counters", texts);
+        Assert.Contains(language == UiLanguage.French ? "Détail du chemin réseau, équipement par équipement" : "Network path details, device by device", texts);
+        var zones = Zones(window);
+        Assert.Equal(InWindow(points[0], window).Left, InWindow(zones[0], window).Left, 1.5);
+        Assert.Equal(InWindow(points[1], window).Left, InWindow(zones[1], window).Left, 1.5);   // la seconde zone commence sous la box
+        var views = SideViews(window);
+        Assert.Equal(3, views.Length);
+        Assert.All(views, v => Assert.True(InWindow(v, window).Right <= width - 10, $"« {v.Content} » hors du panneau"));
         var losses = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.LostOfSentText);
         Assert.True(InWindow(losses, window).Bottom <= height + 0.5, "statistiques hors de la fenêtre");
     });
@@ -359,21 +373,37 @@ public sealed class TestScreenTests
     [Fact]
     public Task Clicking_the_route_opens_the_details_and_comes_back() => Show(1380, 700, UiLanguage.French, (window, tab) =>
     {
+        void AssertOpen(int view, bool computer, bool path)
+        {
+            Assert.Equal([view == 0, view == 1, view == 2], SideViews(window).Select(b => b.Classes.Contains("on")));
+            Assert.Equal([computer, path], Zones(window).Select(b => b.Classes.Contains("on")));
+            Assert.Equal(computer, tab.Route.Points[0].IsOpen);
+        }
+
         Assert.Contains("Ce qui s'est passé", VisibleTexts(window));
+        AssertOpen(0, false, false);
 
         RoutePoints(window)[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Render(window);
         Assert.True(tab.Side.IsPath);
         Assert.True(window.GetVisualDescendants().OfType<PathPanel>().Single().IsEffectivelyVisible);
         Assert.DoesNotContain("Ce qui s'est passé", VisibleTexts(window));
+        AssertOpen(2, false, true);
 
         RoutePoints(window)[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Render(window);
         Assert.True(tab.Side.IsHost);
         Assert.True(window.GetVisualDescendants().OfType<HostPanel>().Single().IsEffectivelyVisible);
 
-        tab.Side.ShowRecapCommand.Execute(null);
+        AssertOpen(1, true, false);
+
+        SideViews(window)[0].Command!.Execute(null);
         Render(window);
         Assert.Contains("Ce qui s'est passé", VisibleTexts(window));
+        AssertOpen(0, false, false);
+
+        Zones(window)[0].Command!.Execute(null);
+        Render(window);
+        Assert.True(tab.Side.IsHost);
     });
 }
