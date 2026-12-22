@@ -10,6 +10,7 @@ using PacketWatch.Core.Localization;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
+using PacketWatch.Core.Saving;
 using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
@@ -48,6 +49,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     private readonly Action<string>? _openUri;
     private readonly Action<UiLanguage>? _switchLanguage;
     private readonly Func<string?>? _writeGuide;
+    private readonly Func<Task<string?>>? _pickTestFile;
     private readonly TestTabServices _services;
     private readonly IInterfaceCatalog _interfaces;
     private bool _disposed;
@@ -68,14 +70,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="switchLanguage">Sprint 2 : rouvre la fenêtre dans la langue demandée (fourni par l'App).</param>
     /// <param name="writeGuide">Écrit le guide inclus et rend son chemin, <c>null</c> en cas d'échec (fourni par l'App).</param>
     /// <param name="serviceTester">Sprint 4 : ligne « Service » des onglets de test ; <c>null</c> → <c>new ServiceTester()</c>.</param>
+    /// <param name="pickSavePath">Sprint 5 : boîte native d'enregistrement d'un test (nom proposé), <c>null</c> si annulé ;
+    /// <c>null</c> désactive « Enregistrer ».</param>
+    /// <param name="pickTestFile">Sprint 5 : boîte native de choix d'un test à rouvrir, <c>null</c> si annulé ; <c>null</c> désactive « Ouvrir ».</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
                                Action<string>? openUri = null, IInterfaceCatalog? interfaces = null,
                                Func<Task<string?>>? pickFolder = null,
                                Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null,
-                               IServiceTester? serviceTester = null)
+                               IServiceTester? serviceTester = null,
+                               Func<string, Task<string?>>? pickSavePath = null, Func<Task<string?>>? pickTestFile = null)
     {
+        _pickTestFile = pickTestFile;
         _switchLanguage = switchLanguage;
         _writeGuide = writeGuide;
         _pickFolder = pickFolder;
@@ -89,7 +96,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var report = new XlsxReportExporter(exporter, StabilityThresholds.Default);
         var capture = new NearbyExportCapture(targets, wifi, () => Nearby.LastTargets, () => Nearby.LastWifi);
         _services = new TestTabServices(factory, postToUi, showExport, exporter, report, capture, _interfaces, Shared, intervals,
-                                        serviceTester ?? new ServiceTester());
+                                        serviceTester ?? new ServiceTester(), pickSavePath);
 
         NearbyTab = new NearbyTabViewModel(Nearby);
         Tabs.Add(NearbyTab);
@@ -161,6 +168,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <summary>« + » actif : moins de <see cref="MaxTestTabs"/> onglets de test.</summary>
     [ObservableProperty] public partial bool CanAddTest { get; private set; }
 
+    /// <summary>Infobulle du bouton « Ouvrir » (explication de la limite quand il est grisé).</summary>
+    [ObservableProperty] public partial string OpenTestTooltip { get; private set; } = "";
+
     /// <summary>Infobulle de « + » (explication de la limite quand il est grisé).</summary>
     [ObservableProperty] public partial string AddTestTooltip { get; private set; } = "";
 
@@ -210,6 +220,54 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (tab is not null) tab.WantsFocus = true;
     }
 
+    private bool CanOpenTest() => CanAddTest && _pickTestFile is not null;
+
+    /// <summary>« Ouvrir » : rouvre un test enregistré, dans un nouvel onglet.</summary>
+    [RelayCommand(CanExecute = nameof(CanOpenTest))]
+    private async Task OpenTestAsync()
+    {
+        if (_pickTestFile is null) return;
+        string? path;
+        try
+        {
+            path = await _pickTestFile();
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : choix d'un test à rouvrir : {0}", ex);
+            return;
+        }
+
+        if (path is null || _disposed) return;   // boîte annulée
+        Notice = NoticeTooltip = null;
+        await OpenTestFileAsync(path);
+    }
+
+    /// <summary>Rouvre le test de <paramref name="path"/> ; <c>null</c> avec un avertissement s'il est illisible ou si la limite est atteinte.</summary>
+    internal async Task<TestTabViewModel?> OpenTestFileAsync(string path)
+    {
+        var reading = await Task.Run(() => TestFile.Read(path));
+        if (_disposed) return null;
+        if (reading.Session is not { } session)
+        {
+            var name = System.IO.Path.GetFileName(path);
+            Notice = reading.Error switch
+            {
+                TestFileError.CannotRead => Lang.T($"Impossible de lire « {name} ».", $"Could not read “{name}”."),
+                TestFileError.NewerVersion => Lang.T($"« {name} » vient d'une version plus récente de PacketWatch.",
+                    $"“{name}” comes from a newer version of PacketWatch."),
+                _ => Lang.T($"« {name} » n'est pas un test PacketWatch, ou le fichier est abîmé.",
+                    $"“{name}” is not a PacketWatch test, or the file is damaged."),
+            };
+            NoticeTooltip = Notice + Environment.NewLine + path;
+            return null;
+        }
+
+        var tab = OpenTestTab(session.Options.Destination, null);
+        tab?.Reopen(session);
+        return tab;
+    }
+
     /// <summary>
     /// Ouvre un onglet de test (sélectionné) après les onglets existants ; <c>null</c> si la limite est atteinte
     /// (avertissement dans la barre des onglets).
@@ -257,7 +315,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var count = TestTabs.Count;
         CanAddTest = !_disposed && count < MaxTestTabs;
         AddTestTooltip = CanAddTest ? Lang.T("Nouveau test (nouvel onglet)", "New test (new tab)") : TabLimitMessage;
+        OpenTestTooltip = CanAddTest ? Lang.T("Ouvrir un test enregistré", "Open a saved test") : TabLimitMessage;
         NewTestCommand.NotifyCanExecuteChanged();
+        OpenTestCommand.NotifyCanExecuteChanged();
         if (CanAddTest && Notice == TabLimitMessage) Notice = NoticeTooltip = null;
         UpdateExportAllState();
     }
@@ -276,7 +336,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
 
     // ── Fermeture d'un onglet ────────────────────────────────────────────
 
-    /// <summary>Onglet dont la fermeture attend une réponse (« Exporter », « Fermer sans exporter », « Annuler »).</summary>
+    /// <summary>Onglet dont la fermeture attend une réponse (« Enregistrer », « Exporter », « Fermer quand même », « Annuler »).</summary>
     [ObservableProperty] public partial TestTabViewModel? PendingClose { get; private set; }
 
     [ObservableProperty] public partial string PendingCloseText { get; private set; } = "";
@@ -284,7 +344,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <summary>Bouton « Exporter » du bandeau.</summary>
     [ObservableProperty] public partial bool PendingCloseCanExport { get; private set; }
 
-    /// <summary>Croix : test en cours ou non exporté → confirmation ; sinon fermeture immédiate.</summary>
+    /// <summary>Croix : test en cours ou ni enregistré ni exporté → confirmation ; sinon fermeture immédiate.</summary>
     [RelayCommand]
     private async Task CloseTabAsync(TabViewModel? tab)
     {
@@ -297,10 +357,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
 
         SelectedTab = test;
         PendingCloseText = test.IsActive
-            ? Lang.T($"Le test « {test.Title} » est en cours et ses résultats n'ont pas été exportés. Fermer l'onglet arrête le test.",
-                $"The test “{test.Title}” is running and its results have not been exported. Closing the tab stops the test.")
-            : Lang.T($"Les résultats du test « {test.Title} » n'ont pas été exportés.",
-                $"The results of the test “{test.Title}” have not been exported.");
+            ? Lang.T($"Le test « {test.Title} » est en cours et ses résultats n'ont pas été exportés ni enregistrés. Fermer l'onglet arrête le test.",
+                $"The test “{test.Title}” is running and its results have not been exported or saved. Closing the tab stops the test.")
+            : Lang.T($"Les résultats du test « {test.Title} » n'ont pas été exportés ni enregistrés.",
+                $"The results of the test “{test.Title}” have not been exported or saved.");
         PendingCloseCanExport = true;
         PendingClose = test;
         UpdateCloseCommands();
@@ -319,7 +379,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         await RemoveTabAsync(tab);
     }
 
-    /// <summary>« Fermer sans exporter ».</summary>
+    private bool CanConfirmCloseSave() => PendingClose is { CanSaveNow: true };
+
+    /// <summary>« Enregistrer » : fermeture si le fichier est écrit.</summary>
+    [RelayCommand(CanExecute = nameof(CanConfirmCloseSave))]
+    private async Task ConfirmCloseSaveAsync()
+    {
+        if (PendingClose is not { } tab) return;
+        var saved = await tab.SaveAndReportAsync();
+        if (!saved || !ReferenceEquals(PendingClose, tab)) return;   // annulé ou échec : l'onglet reste, la confirmation aussi
+        ClearPendingClose();
+        await RemoveTabAsync(tab);
+    }
+
+    /// <summary>« Fermer quand même ».</summary>
     [RelayCommand]
     private async Task ConfirmCloseDiscardAsync()
     {
@@ -342,6 +415,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     private void UpdateCloseCommands()
     {
         ConfirmCloseExportCommand.NotifyCanExecuteChanged();
+        ConfirmCloseSaveCommand.NotifyCanExecuteChanged();
     }
 
     private async Task RemoveTabAsync(TestTabViewModel tab)
@@ -474,12 +548,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     }
 
     /// <summary>
-    /// Destination en ligne de commande : ouvre directement un onglet de test (carte de <c>--interface</c>) et le démarre.
+    /// Destination en ligne de commande : ouvre directement un onglet de test (carte de <c>--interface</c>) et le démarre. Un
+    /// fichier <c>.pwtest</c> (« Ouvrir avec » de Windows) est rouvert.
     /// À appeler une fois la fenêtre affichée.
     /// </summary>
     public async Task StartFromCommandLineAsync()
     {
         if (string.IsNullOrWhiteSpace(_draftDestination) || _disposed) return;
+        if (TestFile.HasExtension(_draftDestination))
+        {
+            var path = _draftDestination;
+            _draftDestination = "";
+            await OpenTestFileAsync(path);
+            return;
+        }
+
         var tab = OpenTestTab(_draftDestination, _commandLineInterface);
         if (tab is not null) await tab.StartNowAsync();
     }

@@ -12,6 +12,7 @@ using PacketWatch.App.Views;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
+using PacketWatch.Core.Saving;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App;
@@ -58,7 +59,9 @@ public sealed class App : Application
             openUri: OpenUri,
             pickFolder: () => window is null ? Task.FromResult<string?>(null) : PickFolderAsync(window),            // lot 32
             switchLanguage: language => { if (window is not null) SwitchLanguage(desktop, window, language); },
-            writeGuide: () => UserGuide.Write(UserGuide.DefaultFolder));
+            writeGuide: () => UserGuide.Write(UserGuide.DefaultFolder),
+            pickSavePath: name => window is null ? Task.FromResult<string?>(null) : PickSavePathAsync(window, name),
+            pickTestFile: () => window is null ? Task.FromResult<string?>(null) : PickTestFileAsync(window));
         vm.Shared.Restore(settings);   // la ligne de commande passe après : elle a priorité
         vm.ApplyCommandLine(options);
         _viewModel = vm;
@@ -107,6 +110,35 @@ public sealed class App : Application
             AllowMultiple = false,
         });
         return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
+    }
+
+    private static FilePickerFileType TestFileType => new(Lang.T("Test PacketWatch", "PacketWatch test")) { Patterns = ["*" + TestFile.Extension] };
+
+    /// <summary>Sprint 5 : « Enregistrer » — boîte native ; <c>null</c> si annulée ou sans chemin local.</summary>
+    private static async Task<string?> PickSavePathAsync(Window window, string suggestedName)
+    {
+        var file = await window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Lang.T("Enregistrer le test", "Save the test"),
+            SuggestedFileName = suggestedName,
+            DefaultExtension = TestFile.Extension.TrimStart('.'),
+            ShowOverwritePrompt = true,
+            FileTypeChoices = [TestFileType],
+        });
+        var path = file?.TryGetLocalPath();
+        return path is null || TestFile.HasExtension(path) ? path : path + TestFile.Extension;
+    }
+
+    /// <summary>Sprint 5 : « Ouvrir » — boîte native ; <c>null</c> si annulée ou sans chemin local.</summary>
+    private static async Task<string?> PickTestFileAsync(Window window)
+    {
+        var files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Lang.T("Ouvrir un test enregistré", "Open a saved test"),
+            AllowMultiple = false,
+            FileTypeFilter = [TestFileType],
+        });
+        return files.Count == 0 ? null : files[0].TryGetLocalPath();
     }
 
     /// <summary>Liens <c>ms-settings:</c> (lot 17, Windows uniquement) <c>https:</c> et guide utilisateur (fichier local) ; échec journalisé.</summary>

@@ -147,7 +147,8 @@ internal sealed record TestTabServices(
     IInterfaceCatalog Interfaces,
     TestTabShared Shared,
     IReadOnlyList<IntervalOption> Intervals,
-    IServiceTester ServiceTester);
+    IServiceTester ServiceTester,
+    Func<string, Task<string?>>? PickSavePath);
 
 /// <summary>Entrée de la liste « Interface » : automatique (route) ou carte imposée.</summary>
 /// <param name="Card">Carte ; <c>null</c> = automatique.</param>

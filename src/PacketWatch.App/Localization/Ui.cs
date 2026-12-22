@@ -47,7 +47,10 @@ public static class Ui
     public static string Help => Lang.T("Aide", "Help");
     public static string HelpTip => Lang.T("Aide : ouvre le guide utilisateur dans le navigateur, même sans Internet", "Help: opens the user guide in your browser, even offline");
     public static string Export => Lang.T("Exporter", "Export");
-    public static string CloseWithoutExport => Lang.T("Fermer sans exporter", "Close without exporting");
+    public static string CloseAnyway => Lang.T("Fermer quand même", "Close anyway");
+    public static string OpenTest => Lang.T("Ouvrir un test enregistré", "Open a saved test");
+    public static string Save => Lang.T("Enregistrer", "Save");
+    public static string SaveTestTip => Lang.T("Enregistre le test dans un fichier .pwtest, à rouvrir plus tard dans PacketWatch avec sa grille, son chemin et ses événements", "Saves the test to a .pwtest file, to open again later in PacketWatch with its grid, path and events");
     public static string InterfaceColon => Lang.T("Interface :", "Interface:");
     public static string Start => Lang.T("Démarrer", "Start");
     public static string Resume => Lang.T("Reprendre", "Resume");

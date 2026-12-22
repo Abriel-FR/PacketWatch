@@ -365,6 +365,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><a href="#proximite">Nearby networks</a></li>
     <li><a href="#wifi">Choosing the right Wi-Fi frequency</a></li>
     <li><a href="#service">Testing a service</a></li>
+    <li><a href="#enregistrer">Saving and opening a test</a></li>
     <li><a href="#export">Exporting</a></li>
     <li><a href="#cli">Command line</a></li>
     <li><a href="#faq">Messages and FAQ</a></li>
@@ -383,6 +384,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="note-box tip"><b>What it does</b>It measures, timestamps and explains. Several tests can run in parallel, each in its own tab. Everything exports to Excel or CSV for a ticket.</div>
     <div class="note-box"><b>What it does not do</b>It changes nothing on the computer or the network, never switches Wi-Fi, does not need the Internet to work and never closes by itself.</div>
   </div>
+  <h3>New in version 1.3</h3>
+  <ul>
+    <li><strong>Save a test and open it again</strong>: keep a test in a file and get it back on screen later, with its grid, path and events. See <a href="#enregistrer">Saving and opening a test</a>.</li>
+  </ul>
   <h3>New in version 1.2</h3>
   <ul>
     <li><strong>Test a service</strong>: a website or a server does not reply? The <em>Service</em> line of the test checks DNS, ping, port then HTTPS in order, and names the step that blocks, with a lead to follow. See <a href="#service">Testing a service</a>.</li>
@@ -555,7 +560,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · Ethernet <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--good)"></i>192.168.1.254 · Wi-Fi <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--bad)"></i>srv-prod-01 · Auto… <span class="x">×</span></span>
-        <span class="tab plus">+</span>
+        <span class="tab plus">+</span><span class="tab plus" style="align-self:stretch" title="Open a saved test"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M0,1 H4.6 L6,2.6 H12 V11 H0 Z"/></svg></span>
         <span class="sp"></span>
         <span class="btn" style="margin-bottom:5px">Export all…</span>
         <span class="langsw en"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="10" fill="#23367A"/><path d="M3 3l14 14M17 3L3 17" stroke="#fff" stroke-width="3.4"/><path d="M3 3l14 14M17 3L3 17" stroke="#C8283C" stroke-width="1.3"/><path d="M10 0v20M0 10h20" stroke="#fff" stroke-width="6"/><path d="M10 0v20M0 10h20" stroke="#C8283C" stroke-width="3.4"/></svg><i></i><svg viewBox="0 0 20 20" width="16" height="16"><path d="M6.7.6a10 10 0 0 0 0 18.8z" fill="#2A4B9B"/><path d="M6.7.6a10 10 0 0 1 6.6 0v18.8a10 10 0 0 1-6.6 0z" fill="#fff"/><path d="M13.3.6a10 10 0 0 1 0 18.8z" fill="#D8303F"/></svg></span><span class="btn" style="margin:0 0 5px 4px">?</span>
@@ -565,7 +570,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="field" style="flex:1">8.8.8.8</span>
         <span class="field">Ethernet (index 13, 192.168.1.50) ▾</span>
         <span class="field">200 ms ▾</span>
-        <span class="btn">⏸ Pause</span><span class="btn">⏹ Stop</span><span class="btn acc">Export data</span>
+        <span class="btn">⏸ Pause</span><span class="btn">⏹ Stop</span><span class="btn">Save</span><span class="btn acc">Export data</span>
       </div>
       <div class="diag" style="position:relative">
         <span class="callout" style="top:24px">3</span>
@@ -605,8 +610,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <figcaption><b>Fig. 1</b> · a test tab to 8.8.8.8, forced Ethernet card, two other tests in parallel</figcaption>
   </figure>
   <ol class="zones">
-    <li><span class="num">1</span><span><strong>Tabs</strong>: Nearby networks, then one tab per test. The dot takes the color of the indicator. <span class="ui">+</span> opens a new test, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
-    <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start (or Pause and Stop), export.</span></li>
+    <li><span class="num">1</span><span><strong>Tabs</strong>: Nearby networks, then one tab per test. The dot takes the color of the indicator. <span class="ui">+</span> opens a new test, the folder a <a href="#enregistrer">saved test</a>, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
+    <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start (or Pause and Stop), save, export. In a narrow window, the last two buttons only show their icon.</span></li>
     <li><span class="num">3</span><span><strong>Indicator and route</strong>: the state over the last minute, then every point along the way, from this computer to the destination, with its latency and loss. The upper branch leads to an Internet reference. <strong>Click a point</strong> to open its detail: <a href="#poste">this computer</a> or the <a href="#chemin">network path</a>.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (optional): a port to test in addition to the ping, with the step that blocks. See <a href="#service">Testing a service</a>.</span></li>
     <li><span class="num">5</span><span><strong>Signal grid</strong>, in “Destination” or <a href="#points">“All points”</a> view, and its <strong>overview strip</strong> on the right: the whole test in miniature. An outage (3 losses in a row or more) is a red area, an isolated loss is a very thin red line, a computer event is blue.</span></li>
@@ -811,9 +816,9 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h2>Tabs and network card</h2>
   <ul>
     <li><span class="ui">+</span> opens a new test. Six active tests at most: beyond that, <span class="ui">+</span> is grayed out, close a tab to open another one.</li>
-    <li>The title of a tab is <code>destination · card</code>. Its dot follows the indicator, and its tooltip gives the state: running, paused, finished, not exported.</li>
+    <li>The title of a tab is <code>destination · card</code>. Its dot follows the indicator, and its tooltip gives the state: running, paused, finished, not saved.</li>
     <li>All tests continue whichever tab is displayed.</li>
-    <li><strong>Closing a tab</strong> (cross) whose test is still running or has not been exported shows a banner: <span class="ui">Export</span>, <span class="ui">Close without exporting</span> or <span class="ui">Cancel</span>. “Export” closes the tab only once the file has been saved.</li>
+    <li><strong>Closing a tab</strong> (cross) whose test is still running or has been neither saved nor exported shows a banner: <span class="ui">Save</span>, <span class="ui">Export</span>, <span class="ui">Close anyway</span> or <span class="ui">Cancel</span>. “Save” and “Export” close the tab only once the file has been saved.</li>
   </ul>
   <h3>The Interface list</h3>
   <p>By default, <strong>Automatic (route)</strong>: Windows chooses the card as it does for any application, and PacketWatch shows the one it actually took (including a VPN). You can also <strong>force a card</strong>: the list shows the active cards as <code>Ethernet (index 13, 192.168.1.50) · Ethernet</code>, with virtual cards last.</p>
@@ -946,8 +951,22 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 </section>
 
 <!-- ================================================================ -->
-<section id="export">
+<section id="enregistrer">
   <div class="eyebrow">Tools · 5</div>
+  <h2>Saving and opening a test</h2>
+  <p>An export is read in Excel. A <strong>saved</strong> test opens again in PacketWatch, on this computer or another one, as if you had just stopped it.</p>
+  <ul>
+    <li><span class="ui">Save</span>, to the left of the export, writes a <code>.pwtest</code> file. Nothing is saved automatically. The test can be running: it continues, and the file holds the measurements received up to the moment it is saved.</li>
+    <li>The <strong>folder</strong>, to the right of <span class="ui">+</span>, opens a file in a new tab. Its title is <code>destination · date</code>.</li>
+    <li>You get back the grid, <a href="#points">all points</a>, the <a href="#chemin">network path</a>, <a href="#poste">this computer</a> as it was, “What happened”, the summary and the statistics. Exporting works too. Not included: the result of the Service line and the nearby networks.</li>
+    <li>An opened test sends nothing on the network. <span class="ui">Start</span> runs a <strong>new</strong> test to the same destination, in its place in the tab; the file is left untouched.</li>
+  </ul>
+  <div class="note-box"><b>Before sharing a file</b>It contains IP and MAC addresses, device names and sometimes the name of your Wi-Fi network.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="export">
+  <div class="eyebrow">Tools · 6</div>
   <h2>Exporting</h2>
   <p><span class="ui">Export data</span> (top right of a test) opens the export window of the displayed tab, titled with its destination and card. Exporting also works while the test is running: the file describes the moment of the click, and the test continues.</p>
       <h3>Excel report of a test</h3>
@@ -979,7 +998,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
 <!-- ================================================================ -->
 <section id="cli">
-  <div class="eyebrow">Tools · 6</div>
+  <div class="eyebrow">Tools · 7</div>
   <h2>Command line and shortcuts</h2>
   <p>A Windows shortcut with the destination already filled in starts the test with a double-click.</p>
 <pre class="cli"><span class="pr">&gt;</span> PacketWatch.exe <span class="a">192.168.1.254</span>
@@ -988,7 +1007,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="tbl"><table>
     <thead><tr><th>Option</th><th>Purpose</th></tr></thead>
     <tbody>
-      <tr><td class="nw"><code>destination</code></td><td>IPv4, IPv6 or name: a test tab opens and starts immediately</td></tr>
+      <tr><td class="nw"><code>destination</code></td><td>IPv4, IPv6 or name: a test tab opens and starts immediately; <code>.pwtest</code> file: the saved test is opened</td></tr>
       <tr><td class="nw"><code>--interval 100|200|500|1000</code></td><td>interval between two pings, in ms (200 by default), suggested in each new tab</td></tr>
       <tr><td class="nw"><code>--timeout 2000</code></td><td>maximum wait for a reply, from 1 to 60,000 ms (1000 by default)</td></tr>
       <tr><td class="nw"><code>-4</code> / <code>-6</code></td><td>forces IPv4 or IPv6</td></tr>
@@ -1016,6 +1035,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td>Computer detail “Waiting for the route…”</td><td>no card monitored yet (no network)</td><td>it fills in as soon as the network is back</td></tr>
       <tr><td>Message about an unexpected error, the application continues</td><td>an internal incident was caught</td><td>nothing to do; if it happens again, send us the log</td></tr>
       <tr><td>Export: Excel limit exceeded</td><td>more than about one million rows</td><td>shorten the period, uncheck Raw data or switch to split CSV</td></tr>
+      <tr><td>“… is not a PacketWatch test, or the file is damaged”</td><td>the chosen file was not written by <span class="ui">Save</span>, or its copy is incomplete</td><td>copy the original file again</td></tr>
       <tr><td>Error message after an export</td><td>file open in Excel, protected folder, disk full</td><td>close the file or choose another folder</td></tr>
     </tbody>
   </table></div>
@@ -1033,7 +1053,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the width of the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p></details>
   <details class="faq"><summary>What should I send to support?</summary><p>The Excel report exported during or just after the problem (or all tabs with <span class="ui">Export all…</span>). If you are asked for the technical log: <code>%TEMP%\PacketWatch</code> folder, to type in the address bar of File Explorer. The log is written in French.</p></details>
 
-  <footer>PacketWatch 1.2 · Network Signal Monitor · user guide</footer>
+  <footer>PacketWatch 1.3 · Network Signal Monitor · user guide</footer>
 </section>
 
 </main>

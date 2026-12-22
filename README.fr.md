@@ -117,6 +117,7 @@ Le [guide utilisateur](docs/guide-utilisateur.html) explique la démarche pas à
 ### Et aussi
 
 - **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins).
+- **Tests enregistrés** : gardez un test dans un fichier et rouvrez-le plus tard, avec sa grille, son chemin et ses événements.
 - **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
 - **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
 
@@ -203,7 +204,7 @@ Les règles de signature, les rôles et la politique de confidentialité sont d�
 
 ## Données personnelles
 
-Les exports, le journal (`%TEMP%\PacketWatch`) et les captures des outils de `tools` peuvent contenir des adresses IP et MAC, des noms de réseaux Wi-Fi et le nom du poste. Relisez-les avant de les joindre à une issue publique.
+Les tests enregistrés (`.pwtest`), les exports, le journal (`%TEMP%\PacketWatch`) et les captures des outils de `tools` peuvent contenir des adresses IP et MAC, des noms de réseaux Wi-Fi et le nom du poste. Relisez-les avant de les joindre à une issue publique.
 
 Les réglages d'affichage (langue, intervalle, format d'export, taille de la fenêtre et du panneau) sont conservés dans `%APPDATA%\PacketWatch\settings.json`, sous Linux dans `~/.config/PacketWatch`. Ce fichier ne contient ni adresse, ni nom de réseau. Supprimez-le pour revenir aux valeurs de départ.
 

@@ -32,7 +32,7 @@ PacketWatch has no telemetry, no account and no automatic update. Its network tr
 - when the user tests a service: a DNS lookup of its name, a connection to its port and, for a website, one HTTPS request to its home page (Windows may also fetch a missing certificate from the authority that issued it);
 - reverse DNS lookups, sent to the DNS server configured on the computer, to show the names of the devices found.
 
-Reports and logs stay on the computer. They can contain IP and MAC addresses, Wi-Fi network names and the computer name: read them before sharing them.
+Saved tests, reports and logs stay on the computer. They can contain IP and MAC addresses, Wi-Fi network names and the computer name: read them before sharing them.
 
 ## Reporting a problem
 

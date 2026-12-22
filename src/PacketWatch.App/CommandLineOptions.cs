@@ -31,7 +31,7 @@ public sealed record CommandLineOptions(
             PacketWatch.exe [destination] [--interval 100|200|500|1000] [--timeout <ms>] [-4 | -6] [--no-path]
                             [--no-host] [--interface <nom|index>]
 
-              destination   IPv4, IPv6 ou nom d'hôte : le test démarre immédiatement
+              destination   IPv4, IPv6 ou nom d'hôte : le test démarre immédiatement ; fichier .pwtest : le test est rouvert
               --interval    Intervalle entre deux pings, en ms (défaut 200, puis dernier choix)
               --timeout     Délai d'attente d'une réponse, en ms, de 1 à 60000 (défaut 1000)
               -4 / -6       Force la famille d'adresses (IPv4 / IPv6)
@@ -43,7 +43,7 @@ public sealed record CommandLineOptions(
             PacketWatch.exe [destination] [--interval 100|200|500|1000] [--timeout <ms>] [-4 | -6] [--no-path]
                             [--no-host] [--interface <name|index>]
 
-              destination   IPv4, IPv6 or host name: the test starts immediately
+              destination   IPv4, IPv6 or host name: the test starts immediately; .pwtest file: the test is opened
               --interval    Interval between two pings, in ms (default 200, then your last choice)
               --timeout     Time to wait for a reply, in ms, from 1 to 60000 (default 1000)
               -4 / -6       Forces the address family (IPv4 / IPv6)

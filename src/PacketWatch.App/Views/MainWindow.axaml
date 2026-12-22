@@ -222,12 +222,19 @@
         </ItemsControl>
       </ScrollViewer>
 
-      <!-- « + » : nouveau test ; grisé à 6 onglets -->
-      <Button Grid.Column="1" Classes="tabadd" Command="{Binding NewTestCommand}"
-              AutomationProperties.Name="{x:Static l:Ui.NewTest}"
-              ToolTip.Tip="{Binding AddTestTooltip}" ToolTip.ShowOnDisabled="True">
-        <PathIcon Data="M5,0 H7 V5 H12 V7 H7 V12 H5 V7 H0 V5 H5 Z" />
-      </Button>
+      <!-- « + » : nouveau test ; dossier : test enregistré ; grisés à 6 onglets -->
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button Classes="tabadd" Command="{Binding NewTestCommand}"
+                AutomationProperties.Name="{x:Static l:Ui.NewTest}"
+                ToolTip.Tip="{Binding AddTestTooltip}" ToolTip.ShowOnDisabled="True">
+          <PathIcon Data="M5,0 H7 V5 H12 V7 H7 V12 H5 V7 H0 V5 H5 Z" />
+        </Button>
+        <Button x:Name="OpenTestButton" Classes="tabadd" Margin="0" Command="{Binding OpenTestCommand}"
+                AutomationProperties.Name="{x:Static l:Ui.OpenTest}"
+                ToolTip.Tip="{Binding OpenTestTooltip}" ToolTip.ShowOnDisabled="True">
+          <PathIcon Data="M0,1 H4.6 L6,2.6 H12 V11 H0 Z" />
+        </Button>
+      </StackPanel>
 
       <!-- Avertissements de la ligne de commande (§6.4) et de la limite d'onglets -->
       <TextBlock Grid.Column="2" Text="{Binding Notice}" Foreground="{StaticResource SignalMediumBrush}"
@@ -281,15 +288,16 @@
               ToolTip.Tip="{x:Static l:Ui.HelpTip}" />
     </Grid>
 
-    <!-- Confirmation de fermeture d'un onglet : test en cours ou non exporté -->
+    <!-- Confirmation de fermeture d'un onglet : test en cours, ou ni enregistré ni exporté -->
     <Border Grid.Row="1" Classes="panel" Margin="12,10,12,0" BorderBrush="{StaticResource SignalMediumBrush}"
             IsVisible="{Binding PendingClose, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PendingCloseText}" />
-        <Button Grid.Column="1" Classes="action accent" Content="{x:Static l:Ui.Export}" Command="{Binding ConfirmCloseExportCommand}"
+        <Button Grid.Column="1" Classes="action accent" Content="{x:Static l:Ui.Save}" Command="{Binding ConfirmCloseSaveCommand}" />
+        <Button Grid.Column="2" Classes="action" Content="{x:Static l:Ui.Export}" Command="{Binding ConfirmCloseExportCommand}"
                 IsVisible="{Binding PendingCloseCanExport}" />
-        <Button Grid.Column="2" Classes="action" Content="{x:Static l:Ui.CloseWithoutExport}" Command="{Binding ConfirmCloseDiscardCommand}" />
-        <Button Grid.Column="3" Classes="action" Content="{x:Static l:Ui.Cancel}" Command="{Binding CancelCloseCommand}" IsCancel="True" />
+        <Button Grid.Column="3" Classes="action" Content="{x:Static l:Ui.CloseAnyway}" Command="{Binding ConfirmCloseDiscardCommand}" />
+        <Button Grid.Column="4" Classes="action" Content="{x:Static l:Ui.Cancel}" Command="{Binding CancelCloseCommand}" IsCancel="True" />
       </Grid>
     </Border>
 

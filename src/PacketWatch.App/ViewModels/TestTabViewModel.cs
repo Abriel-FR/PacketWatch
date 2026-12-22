@@ -10,6 +10,7 @@ using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
+using PacketWatch.Core.Saving;
 using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
@@ -49,6 +50,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     private double _recentLossPercent;      // perte de la destination sur la fenêtre de l'indicateur
     private long _recapTick = -RecapIntervalMs;
     private bool _exportOpen;
+    private bool _saving;
 
     internal TestTabViewModel(TestTabServices services, string? destination, SourceInterface? card, int intervalMs)
     {
@@ -232,12 +234,15 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         ? (_starting ?? _session)!.Options.SourceInterface
         : _card;
 
-    /// <summary>Même destination (sans casse) et même carte (Id ; automatique = automatique) : « Tester » bascule sur cet onglet.</summary>
+    /// <summary>Même destination (sans casse) et même carte (Id ; automatique = automatique) : « Tester » bascule sur cet onglet. Un test rouvert ne mesure plus rien : jamais.</summary>
     public bool Matches(string destination, SourceInterface? card) =>
-        string.Equals(TestDestination, destination.Trim(), StringComparison.OrdinalIgnoreCase)
+        !IsReopened && string.Equals(TestDestination, destination.Trim(), StringComparison.OrdinalIgnoreCase)
         && string.Equals(TestCard?.Id, card?.Id, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Fermeture à confirmer : test en cours (ou en démarrage), ou résultats ni exportés ni copiés.</summary>
+    /// <summary>L'onglet affiche un test relu d'un fichier.</summary>
+    public bool IsReopened => _session is SavedSession;
+
+    /// <summary>Fermeture à confirmer : test en cours (ou en démarrage), ou résultats ni enregistrés ni exportés.</summary>
     public bool NeedsCloseConfirmation => !_disposed && (IsActive || _session is { Info: not null, IsSaved: false });
 
     /// <summary>Cible du test actif (« Test en cours » dans Réseaux à proximité) ; <c>null</c> sinon.</summary>
@@ -343,6 +348,11 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     private bool CanStop() => !_stopping && (_starting is not null || HasActiveTest);
     private bool CanExport() => !_disposed && !_exportOpen && _services.ShowExport is not null && _session?.Info is not null;
 
+    private bool CanSave() => !_disposed && !_saving && !IsReopened && _services.PickSavePath is not null && _session?.Info is not null;
+
+    /// <summary>« Enregistrer » de la confirmation de fermeture disponible.</summary>
+    public bool CanSaveNow => CanSave();
+
     /// <summary>« Exporter » de la confirmation de fermeture disponible.</summary>
     public bool CanExportNow => CanExport();
 
@@ -396,6 +406,61 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         }
     }
 
+    /// <summary>« Enregistrer » : le test, tel qu'il est au moment de l'écriture, dans un fichier que PacketWatch sait rouvrir.</summary>
+    [RelayCommand(CanExecute = nameof(CanSave))]
+    private Task SaveAsync() => SaveAndReportAsync();
+
+    /// <summary>Enregistrement de l'onglet ; vrai si le fichier est écrit (confirmation de fermeture « Enregistrer »).</summary>
+    internal async Task<bool> SaveAndReportAsync()
+    {
+        if (!CanSave() || _session is not { Info: { } info } s || _services.PickSavePath is not { } pickPath) return false;
+
+        ExportResult result;
+        _saving = true;
+        UpdateCommands();
+        try
+        {
+            var path = await pickPath(TestFile.SuggestFileName(info));
+            if (path is null || _disposed) return false;   // annulé
+            result = await Task.Run(() => TestFile.Write(s, path));
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : enregistrement : {0}", ex);
+            result = new ExportResult(ExportError.Unexpected, [], 0);
+        }
+        finally
+        {
+            _saving = false;
+            UpdateCommands();
+        }
+
+        if (_disposed) return result.Success;
+        if (!result.Success)
+        {
+            LastError = $"{DateTime.Now:HH:mm:ss} — {SaveErrorMessage(result.Error)}";
+            return false;
+        }
+
+        s.MarkSaved();
+        LastError = null;
+        var name = System.IO.Path.GetFileName(result.Files[0]);
+        Info = $"{DateTime.Now:HH:mm:ss} — " + Lang.T($"Test enregistré : {name}", $"Test saved: {name}");
+        InfoTooltip = result.Files[0];
+        Refresh();
+        return true;
+    }
+
+    private static string SaveErrorMessage(ExportError error) => error switch
+    {
+        ExportError.AccessDenied => Lang.T("Enregistrement impossible : accès refusé à ce dossier ou à ce fichier.",
+            "Could not save the test: access to this folder or file is denied."),
+        ExportError.DiskFull => Lang.T("Enregistrement impossible : le disque est plein.", "Could not save the test: the disk is full."),
+        ExportError.NothingToExport => Lang.T("Rien à enregistrer pour l'instant : aucun ping terminé.", "Nothing to save yet: no ping has finished."),
+        ExportError.IoError => Lang.T("Enregistrement impossible : erreur d'écriture du fichier.", "Could not save the test: the file could not be written."),
+        _ => Lang.T("Enregistrement impossible : erreur inattendue.", "Could not save the test: unexpected error."),
+    };
+
     /// <summary>
     /// §V2.3 : instantané du test, fenêtre d'export (format commun à tous les onglets), puis <c>MarkSaved()</c>
     /// si l'export a réussi. Le test continue pendant l'export.
@@ -417,7 +482,9 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
             if (source is null) return false;
             var vm = new ExportViewModel(_services.Exporter, source,
                 exported => ResultsReport.Build(s, _classifier, _thresholds, exported.Path),
-                () => _services.Exporter.Capture(s), _services.Report, _services.NearbyCapture, _services.Shared.ExportFormat,
+                () => _services.Exporter.Capture(s), _services.Report,
+                s is SavedSession ? null : _services.NearbyCapture,   // un relevé d'aujourd'hui n'a rien à faire dans un ancien test
+                _services.Shared.ExportFormat,
                 Title);
             try
             {
@@ -547,6 +614,37 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
 
         // Succès : le nouveau test remplace l'ancien de cet onglet, qui n'est libéré qu'à ce moment
         // (une saisie erronée ne fait donc rien perdre).
+        var previous = Show(session);
+        if (service is not null) StartService(service, session);
+        await DisposeQuietlyAsync(previous);
+    }
+
+    /// <summary>
+    /// Affiche un test relu d'un fichier. Destination, intervalle et carte sont repris : « Démarrer » relance le même test. Une
+    /// carte absente de ce poste devient « Automatique ».
+    /// </summary>
+    internal void Reopen(SavedSession session)
+    {
+        Destination = session.Options.Destination;
+        SelectedInterval = Intervals.FirstOrDefault(i => i.Milliseconds == session.Options.Probe.IntervalMs) ?? SelectedInterval;
+        LoadInterfaces(session.Options.SourceInterface);
+        if (SelectedInterfaceChoice?.Card is { } card && !IsActiveCard(card)) LoadInterfaces(null);
+        Show(session);
+    }
+
+    private bool IsActiveCard(SourceInterface card)
+    {
+        try { return _services.Interfaces.GetActive().Any(c => string.Equals(c.Id, card.Id, StringComparison.OrdinalIgnoreCase)); }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : liste des cartes : {0}", ex);
+            return false;
+        }
+    }
+
+    /// <summary>Remplace le test affiché et rend le précédent, à libérer.</summary>
+    private IMonitoringSession? Show(IMonitoringSession session)
+    {
         var previous = _session;
         Detach(previous);
         _session = session;
@@ -557,8 +655,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         Path.Attach(session);
         Host.Attach(session);
         Refresh();
-        if (service is not null) StartService(service, session);
-        await DisposeQuietlyAsync(previous);
+        return previous;
     }
 
     /// <summary>« Tester » de la ligne « Service » : port du champ, destination du test affiché (en cours ou terminé).</summary>
@@ -627,7 +724,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         IsPaused = state == SessionState.Paused;
         CanEditSettings = !_disposed && _starting is null && !HasActiveTest;
         CanChooseInterface = CanEditSettings && SupportsInterfaceSelection;
-        Service.HasTest = !_disposed && s?.Info is not null;
+        Service.HasTest = !_disposed && !IsReopened && s?.Info is not null;
         HasPoints = s?.Points.Count > 0;
 
         StatusText = _starting is not null ? Lang.T("Résolution de la destination…", "Resolving the destination…")
@@ -636,6 +733,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
             {
                 SessionState.Running => Lang.T("Test en cours", "Test running"),
                 SessionState.Paused => Lang.T("En pause", "Paused"),
+                SessionState.Stopped when IsReopened => Lang.T("Test enregistré", "Saved test"),
                 SessionState.Stopped => Lang.T("Test terminé", "Test finished"),
                 _ => Lang.T("Prêt", "Ready"),
             };
@@ -653,22 +751,28 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         UpdateCommands();
     }
 
-    /// <summary>Titre « destination · carte » (« Automatique » sans carte), pastille et infobulle de l'onglet.</summary>
+    /// <summary>
+    /// Titre « destination · carte » (« Automatique » sans carte), pastille et infobulle de l'onglet. Un test rouvert porte sa date
+    /// à la place de la carte : elle distingue deux tests de la même destination.
+    /// </summary>
     private void UpdateTitle(SessionState state)
     {
         var destination = TestDestination;
-        var card = TestCard?.Name ?? AutomaticName;
-        Title = $"{(destination.Length == 0 ? NewTestTitle : destination)} · {card}";
+        var saved = _starting is null ? _session as SavedSession : null;
+        var detail = saved?.Info.StartedAt.ToString(Lang.T("dd/MM HH:mm", "MM-dd HH:mm"), DisplayFormat.Culture)
+                     ?? TestCard?.Name ?? AutomaticName;
+        Title = $"{(destination.Length == 0 ? NewTestTitle : destination)} · {detail}";
         HasState = _starting is not null || _session?.Info is not null;
 
         var label = _starting is not null ? Lang.T("résolution…", "resolving…")
             : _stopping ? Lang.T("arrêt…", "stopping…")
             : _session?.Info is null ? Lang.T("prêt", "ready")
+            : saved is not null ? Lang.T($"test enregistré, {System.IO.Path.GetFileName(saved.FilePath)}", $"saved test, {System.IO.Path.GetFileName(saved.FilePath)}")
             : state switch
             {
                 SessionState.Running => Lang.T("en cours", "running"),
                 SessionState.Paused => Lang.T("en pause", "paused"),
-                _ => _session.IsSaved ? Lang.T("terminé", "finished") : Lang.T("terminé, non exporté", "finished, not exported"),
+                _ => _session.IsSaved ? Lang.T("terminé", "finished") : Lang.T("terminé, non enregistré", "finished, not saved"),
             };
         TabTooltip = $"{Title} — {label}";
     }
@@ -822,6 +926,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         TogglePauseCommand.NotifyCanExecuteChanged();
         StopCommand.NotifyCanExecuteChanged();
         ExportCommand.NotifyCanExecuteChanged();
+        SaveCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanExportNow));
     }
 
