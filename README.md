@@ -133,7 +133,7 @@ Changed the Wi-Fi channel, a cable or the router? The two columns, to the right 
 
 ### And also
 
-- **Nearby networks**: targets to test in one click (router, DNS, neighboring devices).
+- **Nearby networks**: targets to test in one click (router, DNS, neighboring devices). Printers, TVs, speakers or NAS that announce themselves on the network are recognized, with their name, without scanning addresses.
 - **Excel or CSV export**, even during a test: summary, colored grid, path, events and raw data.
 - **Long tests**: the tool can run for hours to catch an intermittent outage.
 

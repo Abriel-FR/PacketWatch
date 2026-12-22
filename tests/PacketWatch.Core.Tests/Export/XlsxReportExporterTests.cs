@@ -5,6 +5,7 @@ using System.Text;
 using System.Xml.Linq;
 using Microsoft.Extensions.Time.Testing;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Export.Xlsx;
 using PacketWatch.Core.Localization;
@@ -603,6 +604,22 @@ public sealed class XlsxReportExporterTests : IDisposable
         var six = Enumerable.Range(ch + 1, channelRows).Single(r => s.Text("B", r) == "6");
         Assert.Equal("oui", s.Text("D", six));
         Assert.True(s["C", six]!.Number >= 2);
+    }
+
+    [Fact]
+    public async Task Nearby_sheet_names_the_recognized_devices()
+    {
+        var sample = Sample();
+        var device = new DiscoveredDevice(IPAddress.Parse("192.168.1.20"), new DeviceIdentity(DeviceKind.Printer, "Bureau", "HP OfficeJet"));
+        sample.Nearby = sample.Nearby! with { Targets = NearbyDevices.Apply(sample.Nearby.Targets!, [device]) };
+        var (_, path) = await ExportAsync(sample.Build());
+        using var reader = new XlsxTestReader(path);
+        var s = Sheet(reader, 3);
+
+        var row = s.Row("Rôle") + 2;
+        Assert.Equal("Bureau", s.Text("C", row));
+        Assert.Equal("Imprimante · HP OfficeJet", s.Text("H", row));
+        Assert.Equal((int)XlsxStyle.Default, s["C", row]!.Style);
     }
 
     [Fact]

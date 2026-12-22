@@ -1,3 +1,4 @@
+using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Localization;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -29,6 +30,42 @@ public static class NearbyText
         if (roles.HasFlag(TargetRoles.Neighbor)) parts.Add(parts.Count == 0 ? Lang.T("Équipement voisin", "Neighboring device") : Lang.T("voisin", "neighbor"));
         if (roles.HasFlag(TargetRoles.InternetLandmark)) parts.Add(parts.Count == 0 ? Lang.T("Repère Internet", "Internet landmark") : Lang.T("repère", "landmark"));
         return parts.Count == 0 ? Lang.T("Cible", "Target") : string.Join(" · ", parts);
+    }
+
+    /// <summary>Type d'appareil ; <c>null</c> s'il n'a pas été précisé.</summary>
+    public static string? Kind(DeviceKind kind) => kind switch
+    {
+        DeviceKind.Printer => Lang.T("Imprimante", "Printer"),
+        DeviceKind.Television => Lang.T("Télé ou box TV", "TV or TV box"),
+        DeviceKind.Speaker => Lang.T("Enceinte", "Speaker"),
+        DeviceKind.MediaPlayer => Lang.T("Lecteur multimédia", "Media player"),
+        DeviceKind.Nas => Lang.T("Stockage réseau (NAS)", "Network storage (NAS)"),
+        DeviceKind.Router => Lang.T("Box, routeur ou borne", "Router or access point"),
+        DeviceKind.Camera => Lang.T("Caméra", "Camera"),
+        DeviceKind.SmartHome => Lang.T("Objet connecté", "Smart home device"),
+        DeviceKind.GameConsole => Lang.T("Console de jeux", "Game console"),
+        DeviceKind.Phone => Lang.T("Téléphone ou tablette", "Phone or tablet"),
+        DeviceKind.Computer => Lang.T("Ordinateur ou serveur", "Computer or server"),
+        _ => null,
+    };
+
+    /// <summary>« Imprimante · HP OfficeJet Pro 9010 » ; <c>null</c> si l'appareil ne s'est pas présenté.</summary>
+    public static string? Device(DeviceIdentity? device)
+    {
+        if (device is null) return null;
+        var parts = new[] { Kind(device.Kind), device.Model }.Where(p => p is not null).ToArray();
+        return parts.Length == 0 ? null : string.Join(" · ", parts);
+    }
+
+    /// <summary>
+    /// Nom affiché d'une cible. Pour un voisin, le nom que l'appareil se donne (« TV du salon ») passe avant le nom DNS
+    /// (« android-3f2a.lan ») ; pour la box ou un serveur DNS, c'est l'inverse.
+    /// </summary>
+    public static string? Name(NearbyTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var host = string.IsNullOrWhiteSpace(target.HostName) ? null : target.HostName.Trim();
+        return target.Roles == TargetRoles.Neighbor ? target.Device?.Name ?? host : host ?? target.Device?.Name;
     }
 
     /// <summary>« 8 s », « 3 min », « 2 h », « 4 j ».</summary>

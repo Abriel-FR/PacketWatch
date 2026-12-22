@@ -98,7 +98,7 @@ public sealed class NearbyViewModelTests
         var gw = h.Vm.Targets[0];
         Assert.Equal("Passerelle · DNS · DHCP", gw.RoleText);
         Assert.Equal("box.lan · Freebox SAS", gw.NameText);
-        Assert.True(gw.HasHostName);
+        Assert.True(gw.HasName);
         Assert.Equal("box.lan", gw.TitleText);
         Assert.Equal($"{gw.Destination} · Freebox SAS", gw.SubtitleText);
         Assert.Equal("Route par défaut · Wi-Fi · Vu il y a 3 s · MAC F4:CA:E5:11:22:30", gw.DetailText);
@@ -107,7 +107,7 @@ public sealed class NearbyViewModelTests
         var random = h.Vm.Targets[1];
         Assert.Equal("Équipement voisin", random.RoleText);
         Assert.Equal("Nom inconnu · adresse aléatoire possible", random.NameText);
-        Assert.False(random.HasHostName);
+        Assert.False(random.HasName);
         Assert.Equal(random.Destination, random.TitleText);
         Assert.Equal(random.NameText, random.SubtitleText);
         Assert.Equal("Vu il y a 21 s · MAC A6:11:22:33:44:55", random.DetailText);

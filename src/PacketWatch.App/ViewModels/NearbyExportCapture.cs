@@ -129,6 +129,7 @@ public sealed class NearbyExportCapture
 
         var (value, origin) = await WithTimeoutAsync(t => _targets.GetTargetsAsync(reference, t), _targetsTimeout, "relevé des cibles", ct)
             .ConfigureAwait(false);
+        if (value is not null) value = NearbyDevices.CarryOver(value, SafeRead(_lastTargets));
         return (value, origin, Note(origin, _targetsTimeout));
     }
 

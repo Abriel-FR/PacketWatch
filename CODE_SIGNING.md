@@ -30,7 +30,8 @@ PacketWatch has no telemetry, no account and no automatic update. Its network tr
 
 - pings to the destination entered by the user, to the devices on the path to it and, when that destination is on the Internet, to a public reference (`1.1.1.1`, or `2606:4700:4700::1111` in IPv6);
 - when the user tests a service: a DNS lookup of its name, a connection to its port and, for a website, one HTTPS request to its home page (Windows may also fetch a missing certificate from the authority that issued it);
-- reverse DNS lookups, sent to the DNS server configured on the computer, to show the names of the devices found.
+- reverse DNS lookups, sent to the DNS server configured on the computer, to show the names of the devices found;
+- when the **Nearby networks** tab opens (also at launch) or is refreshed: an mDNS and UPnP question to the local network, asking devices to introduce themselves, then a read of the description page published by each device that answers over UPnP. No address is scanned and nothing leaves the local network.
 
 Saved tests, reports and logs stay on the computer. They can contain IP and MAC addresses, Wi-Fi network names and the computer name: read them before sharing them.
 

@@ -6,7 +6,7 @@ namespace PacketWatch.Core.Export;
 
 public sealed partial class XlsxReportExporter
 {
-    internal static string[] TargetColumns => [Lang.T("Rôle", "Role"), "IP", Lang.T("Nom", "Name"), Lang.T("Fabricant", "Vendor"), "MAC", Lang.T("Vu il y a", "Seen ago"), Lang.T("Profil", "Profile")];
+    internal static string[] TargetColumns => [Lang.T("Rôle", "Role"), "IP", Lang.T("Nom", "Name"), Lang.T("Fabricant", "Vendor"), "MAC", Lang.T("Vu il y a", "Seen ago"), Lang.T("Profil", "Profile"), Lang.T("Appareil", "Device")];
 
     internal static string[] WifiColumns =>
     [
@@ -65,13 +65,14 @@ public sealed partial class XlsxReportExporter
                 sheet.BeginRow()
                      .String(NearbyText.Role(t.Roles, t.Address))
                      .String(t.Address.ToString())
-                     .String(string.IsNullOrWhiteSpace(t.HostName) ? Lang.T("Nom inconnu", "Unknown name") : t.HostName,
-                             string.IsNullOrWhiteSpace(t.HostName) ? XlsxStyle.Muted : XlsxStyle.Default)
+                     .String(NearbyText.Name(t) ?? Lang.T("Nom inconnu", "Unknown name"),
+                             NearbyText.Name(t) is null ? XlsxStyle.Muted : XlsxStyle.Default)
                      .String(NearbyText.Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu",
                          "unknown vendor") : null))
                      .String(t.Mac is null ? null : NearbyText.Mac(t.Mac))
                      .String(t.LastSeenAgo is { } ago ? NearbyText.Ago(ago) : null)
-                     .String(t.Profile.DisplayName);
+                     .String(t.Profile.DisplayName)
+                     .String(NearbyText.Device(t.Device));
                 counter.Add();
             }
 

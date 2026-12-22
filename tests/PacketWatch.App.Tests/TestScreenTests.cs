@@ -19,12 +19,16 @@ namespace PacketWatch.UiTests;
 /// <summary>Application réelle (App.axaml, thème, polices), rendue par Skia dans une fenêtre sans écran.</summary>
 public static class HeadlessApp
 {
+    /// <summary>Une seule fenêtre à la fois : les classes de test qui en ouvrent une partagent cette collection.</summary>
+    public const string Collection = "Fenêtre";
+
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<PacketWatch.App.App>()
         .UseSkia()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 }
 
 /// <summary>Écran du test simple dans la vraie fenêtre : il s'ouvre, tient dans la place disponible et réagit aux clics.</summary>
+[Collection(HeadlessApp.Collection)]
 public sealed class TestScreenTests
 {
     private static async Task Show(double width, double height, UiLanguage language, Action<Window, TestTabViewModel> check)
