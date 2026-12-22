@@ -1068,13 +1068,9 @@ internal sealed class SignalOverviewBar : Control
     // Rangs d'affichage d'un pixel de la bande.
     private const byte None = 0, Good = 1, Medium = 2, Event = 3, Bad = 4, Host = 5, Lost = 6;
 
-    /// <summary>Trait d'une perte isolée : fin et au bord, pour ne pas faire croire à une coupure.</summary>
-    private const double TickWidth = 5;
-    private const int TickHeight = 2;
-
     private readonly SignalGrid _owner;
     private byte[] _pixels = [];
-    private bool[] _ticks = [];
+    private bool[] _ticks = [];   // pertes isolées : une ligne d'un pixel, pour ne pas faire croire à une coupure
     private PixelSums[] _sums = [];
     private int _builtVersion = -1;
     private double _builtHeight = -1;
@@ -1135,7 +1131,7 @@ internal sealed class SignalOverviewBar : Control
 
     /// <summary>
     /// Agrège les lignes couvertes par chaque pixel (comptes cumulés) puis choisit un rang :
-    /// une coupure prend toute la largeur, une perte isolée un petit trait, une période dégradée ressort, une latence isolée non.
+    /// une coupure prend toute sa durée, une perte isolée une ligne fine, une période dégradée ressort, une latence isolée non.
     /// </summary>
     private void Rebuild(double height, double scale)
     {
@@ -1160,7 +1156,7 @@ internal sealed class SignalOverviewBar : Control
             var top = _owner.TopOf(r) * scale;
             var y0 = Math.Clamp((int)Math.Floor(top), 0, size - 1);
             var y1 = Math.Clamp((int)Math.Ceiling(_owner.TopOf(r + 1) * scale), y0 + 1, size);
-            if (row.Lost > 0) _ticks.AsSpan(y0, Math.Min(TickHeight, size - y0)).Fill(true);
+            _ticks[y0] |= row.Lost > 0;
             for (var y = y0; y < y1; y++)
             {
                 ref var sum = ref _sums[y];
@@ -1251,7 +1247,7 @@ internal sealed class SignalOverviewBar : Control
 
         for (var y = 0; y < _ticks.Length; y++)
         {
-            if (_ticks[y] && _pixels[y] != Lost) context.FillRectangle(b.Lost, new Rect(1, y, TickWidth, 1));
+            if (_ticks[y] && _pixels[y] != Lost) context.FillRectangle(b.Lost, new Rect(1, y, size.Width - 2, 1));
         }
 
         // Fenêtre visible.
