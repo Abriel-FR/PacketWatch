@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -177,13 +178,14 @@ internal static class MultiTargetBuilder
         if (gateway.Gateway is { } gw)
         {
             var merged = gateway.GatewayIsDns;
-            Add(new LaneDefinition(GatewayId, LaneRole.Gateway, merged ? "Passerelle · DNS" : "Passerelle", gw.ToString())
+            Add(new LaneDefinition(GatewayId, LaneRole.Gateway, merged ? Lang.T("Passerelle · DNS", "Gateway · DNS") : Lang.T("Passerelle", "Gateway"), gw.ToString())
             {
                 MergedWithDns = merged,
             }, gw);
         }
 
-        Add(new LaneDefinition(OperatorId, LaneRole.Operator, "Opérateur", operatorHop?.ToString() ?? string.Empty), operatorHop);
+        Add(new LaneDefinition(OperatorId, LaneRole.Operator, Lang.T("Opérateur",
+            "Provider"), operatorHop?.ToString() ?? string.Empty), operatorHop);
         var internet = InternetFor(target.AddressFamily);
         Add(new LaneDefinition(InternetId, LaneRole.Internet, "Internet", internet.ToString()), internet);
 

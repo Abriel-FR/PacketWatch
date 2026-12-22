@@ -3,6 +3,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Session;
 
@@ -25,9 +26,11 @@ public sealed record ExportAllSummary(int Saved, int Failed, int Skipped, bool C
 /// </summary>
 public sealed partial class MainWindowViewModel
 {
-    internal const string ExportAllDisabledTooltip = "Tout exporter… : aucun onglet de test ou multi-cibles démarré.";
-    internal const string ExportAllTooltipText =
-        "Un fichier par onglet de test ou multi-cibles ouvert, dans un dossier choisi (format du dernier export, réglages par défaut)";
+    internal static string ExportAllDisabledTooltip => Lang.T("Tout exporter… : aucun onglet de test ou multi-cibles démarré.",
+        "Export all…: no test or multi-target tab started.");
+    internal static string ExportAllTooltipText =>
+        Lang.T("Un fichier par onglet de test ou multi-cibles ouvert, dans un dossier choisi (format du dernier export, réglages par défaut)",
+               "One file per open test or multi-target tab, in a folder you choose (format of the last export, default settings)");
 
     private readonly Func<Task<string?>>? _pickFolder;
     private CancellationTokenSource? _exportAllCts;
@@ -74,7 +77,7 @@ public sealed partial class MainWindowViewModel
             ExportAllCommand.NotifyCanExecuteChanged();
         }
 
-        ExportAllTooltip = IsExportingAll ? "Export de tous les onglets en cours…"
+        ExportAllTooltip = IsExportingAll ? Lang.T("Export de tous les onglets en cours…", "Exporting all tabs…")
             : can ? ExportAllTooltipText
             : ExportAllDisabledTooltip;
     }
@@ -94,7 +97,8 @@ public sealed partial class MainWindowViewModel
         catch (Exception ex)
         {
             Trace.TraceError("PacketWatch UI : choix du dossier de « Tout exporter » : {0}", ex);
-            ShowExportAllMessage("Tout exporter : le choix du dossier a échoué.", null, failures: true);
+            ShowExportAllMessage(Lang.T("Tout exporter : le choix du dossier a échoué.",
+                "Export all: choosing the folder failed."), null, failures: true);
             return;
         }
 
@@ -108,7 +112,7 @@ public sealed partial class MainWindowViewModel
     {
         if (!IsExportingAll) return;
         CancelExportAllInternal();
-        ExportAllProgressText = "Annulation…";
+        ExportAllProgressText = Lang.T("Annulation…", "Canceling…");
     }
 
     private void CancelExportAllInternal()
@@ -162,7 +166,7 @@ public sealed partial class MainWindowViewModel
         {
             ExportAllProgressValue = 0;
             IsExportAllIndeterminate = true;
-            ExportAllProgressText = "Instantané des onglets…";
+            ExportAllProgressText = Lang.T("Instantané des onglets…", "Reading the tabs…");
 
             // 1. Instantanés (à l'instant de l'export, les tests continuent)
             var jobs = new List<ExportAllJob>();
@@ -173,7 +177,8 @@ public sealed partial class MainWindowViewModel
                 if (job is null)
                 {
                     failed++;
-                    var line = $"« {tab.Title} » : export impossible, instantané indisponible.";
+                    var line = Lang.T($"« {tab.Title} » : export impossible, instantané indisponible.",
+                        $"“{tab.Title}”: export failed, the tab's data could not be read.");
                     details.Add(line);
                     Log($"PacketWatch : tout exporter · onglet « {tab.Title} » · échec : instantané indisponible");
                     continue;
@@ -182,7 +187,8 @@ public sealed partial class MainWindowViewModel
                 if (!job.HasData)
                 {
                     skipped++;
-                    details.Add($"« {tab.Title} » : rien à exporter (aucune mesure).");
+                    details.Add(Lang.T($"« {tab.Title} » : rien à exporter (aucune mesure).",
+                        $"“{tab.Title}”: nothing to export (no measurement)."));
                     Log($"PacketWatch : tout exporter · onglet « {tab.Title} » · ignoré : rien à exporter");
                     continue;
                 }
@@ -195,7 +201,7 @@ public sealed partial class MainWindowViewModel
             var firstTest = jobs.FirstOrDefault(j => j.TestSource is not null);
             if (format == ExportFileFormat.Excel && firstTest is not null)
             {
-                ExportAllProgressText = "Relevé des réseaux à proximité…";
+                ExportAllProgressText = Lang.T("Relevé des réseaux à proximité…", "Reading nearby networks…");
                 var capture = await _services.NearbyCapture.CaptureAsync(firstTest.TestSource!, token);
                 nearby = capture.Snapshot;
                 Log($"PacketWatch : tout exporter · relevé « Réseaux à proximité » partagé par {jobs.Count(j => j.TestSource is not null)} "
@@ -215,14 +221,15 @@ public sealed partial class MainWindowViewModel
                 var name = Path.GetFileName(path);
                 var index = i;
                 var before = done;
-                ExportAllProgressText = $"Fichier {i + 1}/{jobs.Count} : {name}";
+                ExportAllProgressText = Lang.T($"Fichier {i + 1}/{jobs.Count} : {name}", $"File {i + 1}/{jobs.Count}: {name}");
                 ExportAllProgressValue = before * 100.0 / total;
                 var progress = new Progress<ExportProgress>(p =>
                 {
                     if (!IsExportingAll || p.TotalRows <= 0) return;
                     var current = Math.Min(p.RowsWritten, Math.Max(1, job.EstimatedRows));
                     ExportAllProgressValue = Math.Min(100, (before + current) * 100.0 / total);
-                    ExportAllProgressText = $"Fichier {index + 1}/{jobs.Count} : {name} · {(int)ExportAllProgressValue} %";
+                    ExportAllProgressText = Lang.T($"Fichier {index + 1}/{jobs.Count} : {name} · {(int)ExportAllProgressValue} %",
+                        $"File {index + 1}/{jobs.Count}: {name} · {(int)ExportAllProgressValue}%");
                 });
 
                 try { ExportAllFileStarting?.Invoke(i); }
@@ -256,7 +263,8 @@ public sealed partial class MainWindowViewModel
                 {
                     saved++;
                     files.AddRange(result.Files);
-                    details.Add($"« {job.Title} » → {name} ({DisplayFormat.Count(result.RowsWritten)} lignes)");
+                    details.Add(Lang.T($"« {job.Title} » → {name} ({DisplayFormat.Count(result.RowsWritten)} lignes)",
+                        $"“{job.Title}” → {name} ({DisplayFormat.Count(result.RowsWritten)} rows)"));
                     Log($"PacketWatch : tout exporter · onglet « {job.Title} » · {path} · {result.RowsWritten} lignes · "
                         + $"{ExportViewModel.Size(ExportViewModel.FilesSize(result.Files))} · {elapsed} ms · réussi");
                     job.MarkExported(result);
@@ -265,7 +273,8 @@ public sealed partial class MainWindowViewModel
                 {
                     failed++;
                     if (result.Detail is not null) Trace.TraceError("PacketWatch UI : tout exporter ({0}) : {1}", result.Error, result.Detail);
-                    details.Add($"« {job.Title} » : {ExportErrorMessage(result.Error)}");
+                    details.Add(Lang.T($"« {job.Title} » : {ExportErrorMessage(result.Error)}",
+                        $"“{job.Title}”: {ExportErrorMessage(result.Error)}"));
                     Log($"PacketWatch : tout exporter · onglet « {job.Title} » · {path} · {elapsed} ms · échec : {result.Error}");
                 }
             }
@@ -278,7 +287,8 @@ public sealed partial class MainWindowViewModel
         {
             Trace.TraceError("PacketWatch UI : tout exporter : {0}", ex);
             failed++;
-            details.Add("Erreur inattendue : export interrompu (détail dans le journal).");
+            details.Add(Lang.T("Erreur inattendue : export interrompu (détail dans le journal).",
+                "Unexpected error: export interrupted (details in the log)."));
         }
         finally
         {
@@ -294,7 +304,7 @@ public sealed partial class MainWindowViewModel
         Log($"PacketWatch : tout exporter · {folder} · {text} · {watchAll.ElapsedMilliseconds} ms");
         if (!_disposed)
         {
-            var tooltip = string.Join(Environment.NewLine, details.Prepend($"Dossier : {folder}"));
+            var tooltip = string.Join(Environment.NewLine, details.Prepend(Lang.T($"Dossier : {folder}", $"Folder: {folder}")));
             ShowExportAllMessage($"{DateTime.Now:HH:mm:ss} — {text}", tooltip, failures: failed > 0);
         }
 
@@ -304,13 +314,15 @@ public sealed partial class MainWindowViewModel
     /// <summary>« Tout exporter : 3 fichiers enregistrés, 1 échec · 1 onglet sans données · annulé ».</summary>
     internal static string SummaryText(ExportAllSummary s)
     {
-        var text = $"Tout exporter : {Plural(s.Saved, "fichier enregistré", "fichiers enregistrés")}, {Plural(s.Failed, "échec", "échecs")}";
-        if (s.Skipped > 0) text += $" · {Plural(s.Skipped, "onglet sans données", "onglets sans données")}";
-        if (s.Cancelled) text += " · annulé (fichiers déjà écrits conservés)";
+        var text = Lang.T($"Tout exporter : {Plural(s.Saved, "fichier enregistré", "fichiers enregistrés")}, {Plural(s.Failed, "échec", "échecs")}",
+            $"Export all: {Plural(s.Saved, "file saved", "files saved")}, {Plural(s.Failed, "failure", "failures")}");
+        if (s.Skipped > 0) text += $" · {Lang.T(Plural(s.Skipped, "onglet sans données", "onglets sans données"), Plural(s.Skipped, "tab without data", "tabs without data"))}";
+        if (s.Cancelled) text += Lang.T(" · annulé (fichiers déjà écrits conservés)",
+            " · canceled (files already written are kept)");
         return text;
     }
 
-    private static string Plural(int n, string one, string many) => n <= 1 ? $"{n} {one}" : $"{n} {many}";
+    private static string Plural(int n, string one, string many) => n == 1 || (n == 0 && !Lang.IsEnglish) ? $"{n} {one}" : $"{n} {many}";
 
     /// <summary>Nom proposé, ou <c>nom_2.ext</c>, <c>nom_3.ext</c>… s'il existe déjà dans le dossier ou a déjà servi.</summary>
     internal static string UniquePath(string folder, string fileName, ISet<string> used)

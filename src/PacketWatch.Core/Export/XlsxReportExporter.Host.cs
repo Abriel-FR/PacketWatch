@@ -195,7 +195,7 @@ public sealed partial class XlsxReportExporter
         sheet.BeginRow().String("Bilan").String(HostText.CorrelationSummary(c, options) ?? "Aucune série de pertes.");
         var cause = HostText.ProbableCause(c);
         sheet.BeginRow().String("Cause probable").String(
-            cause ?? $"aucune (au moins {options.MinSeriesForCause} séries, dont {options.LinkedSeriesPercent.ToString("0.##", ReportFormat.Fr)} % liées)",
+            cause ?? $"aucune (au moins {options.MinSeriesForCause} séries, dont {options.LinkedSeriesPercent.ToString("0.##", ReportFormat.Culture)} % liées)",
             cause is null ? XlsxStyle.Muted : XlsxStyle.BadText);
         counter.Add(5);
         if (c.Series.Count == 0) return;

@@ -34,7 +34,7 @@ public sealed partial class XlsxMultiReportExporter
         var now = TimeZoneInfo.ConvertTime(_time.GetUtcNow(), _zone);
 
         sheet.BeginRow(22).String("PacketWatch — Rapport de diagnostic multi-cibles", XlsxStyle.Title);
-        sheet.BeginRow().String($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Fr)} · PacketWatch {_version}"
+        sheet.BeginRow().String($"Exporté le {now.ToString("dd/MM/yyyy HH:mm:ss", ReportFormat.Culture)} · PacketWatch {_version}"
                                 + (ctx.Machine.Length > 0 ? $" · poste {ctx.Machine}" : ""), XlsxStyle.Muted);
         sheet.SkipRows(1);
         counter.Add(3);

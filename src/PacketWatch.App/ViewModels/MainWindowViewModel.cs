@@ -40,8 +40,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <summary>Onglets actifs au plus (tests + multi-cibles, lot 30).</summary>
     public const int MaxTestTabs = 6;
 
-    internal const string TabLimitMessage = "6 onglets de test au plus : fermez un onglet pour en ouvrir un autre.";
-    internal const string MultiTargetMenuText = "Nouveau diagnostic multi-cibles";
+    internal static string TabLimitMessage => Lang.T("6 onglets de test au plus : fermez un onglet pour en ouvrir un autre.",
+        "6 test tabs at most: close a tab to open another one.");
+    internal static string MultiTargetMenuText => Lang.T("Nouveau diagnostic multi-cibles", "New multi-target diagnostic");
 
     /// <summary>Page GitHub du guide utilisateur (bouton « ? »), avec son bouton de téléchargement.</summary>
     internal const string GuideUrl = "https://github.com/Abriel-FR/PacketWatch/blob/main/docs/guide-utilisateur.html";
@@ -315,7 +316,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     {
         var count = ActiveTabCount;
         CanAddTest = !_disposed && count < MaxTestTabs;
-        AddTestTooltip = CanAddTest ? "Nouveau test ou diagnostic multi-cibles (nouvel onglet)" : TabLimitMessage;
+        AddTestTooltip = CanAddTest ? Lang.T("Nouveau test ou diagnostic multi-cibles (nouvel onglet)",
+            "New test or multi-target diagnostic (new tab)") : TabLimitMessage;
         NewTestCommand.NotifyCanExecuteChanged();
         NewMultiTargetCommand.NotifyCanExecuteChanged();
         if (CanAddTest && Notice == TabLimitMessage) Notice = NoticeTooltip = null;
@@ -361,8 +363,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
             SelectedTab = multi;
             PendingCloseCanExport = multi.CanExportNow;   // lot 32 : « Exporter » proposé comme pour un test
             PendingCloseText = multi.IsActive
-                ? $"Le diagnostic multi-cibles « {multi.Title} » est en cours et ses mesures n'ont pas été exportées. Fermer l'onglet arrête le diagnostic."
-                : $"Les mesures du diagnostic multi-cibles « {multi.Title} » n'ont pas été exportées.";
+                ? Lang.T($"Le diagnostic multi-cibles « {multi.Title} » est en cours et ses mesures n'ont pas été exportées. Fermer l'onglet arrête le diagnostic.",
+                    $"The multi-target diagnostic “{multi.Title}” is running and its measurements have not been exported. Closing the tab stops the diagnostic.")
+                : Lang.T($"Les mesures du diagnostic multi-cibles « {multi.Title} » n'ont pas été exportées.",
+                    $"The measurements of the multi-target diagnostic “{multi.Title}” have not been exported.");
             PendingClose = multi;
             UpdateCloseCommands();
             return;
@@ -377,8 +381,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
 
         SelectedTab = test;
         PendingCloseText = test.IsActive
-            ? $"Le test « {test.Title} » est en cours et ses résultats n'ont pas été exportés. Fermer l'onglet arrête le test."
-            : $"Les résultats du test « {test.Title} » n'ont pas été exportés.";
+            ? Lang.T($"Le test « {test.Title} » est en cours et ses résultats n'ont pas été exportés. Fermer l'onglet arrête le test.",
+                $"The test “{test.Title}” is running and its results have not been exported. Closing the tab stops the test.")
+            : Lang.T($"Les résultats du test « {test.Title} » n'ont pas été exportés.",
+                $"The results of the test “{test.Title}” have not been exported.");
         PendingCloseCanExport = true;
         PendingClose = test;
         UpdateCloseCommands();
@@ -474,7 +480,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (!string.IsNullOrWhiteSpace(request.InterfaceName) && _interfaces.SupportsSelection)
         {
             card = InterfaceCatalog.Find(ActiveCards(), request.InterfaceName);
-            if (card is null) notice = $"Carte « {request.InterfaceName} » introuvable : interface automatique utilisée.";
+            if (card is null) notice = Lang.T($"Carte « {request.InterfaceName} » introuvable : interface automatique utilisée.",
+                $"Network card “{request.InterfaceName}” not found: automatic interface used.");
         }
 
         if (FindTestTab(request.Destination, card) is { } existing)
@@ -527,14 +534,16 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         _commandLineInterface = options.Interface is { } wanted ? FindInterface(wanted, messages) : null;
         IntervalTooltip = BuildIntervalTooltip();
         OnPropertyChanged(nameof(Destination));
-        if (options.ShowHelp) messages.Insert(0, "Aide de la ligne de commande : survolez ce message.");
+        if (options.ShowHelp) messages.Insert(0, Lang.T("Aide de la ligne de commande : survolez ce message.",
+            "Command-line help: hover over this message."));
         if (messages.Count == 0)
         {
             Notice = NoticeTooltip = null;
             return;
         }
 
-        Notice = messages.Count == 1 ? messages[0] : $"{messages[0]} (+{messages.Count - 1} autre(s), survolez pour le détail)";
+        Notice = messages.Count == 1 ? messages[0] : Lang.T($"{messages[0]} (+{messages.Count - 1} autre(s), survolez pour le détail)",
+            $"{messages[0]} (+{messages.Count - 1} more, hover for details)");
         NoticeTooltip = string.Join(Environment.NewLine, messages) + Environment.NewLine + Environment.NewLine + CommandLineOptions.Usage;
     }
 
@@ -546,7 +555,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     {
         if (!_interfaces.SupportsSelection)
         {
-            messages.Add("Choix de la carte non disponible sous Linux : --interface ignoré, interface automatique utilisée.");
+            messages.Add(Lang.T("Choix de la carte non disponible sous Linux : --interface ignoré, interface automatique utilisée.",
+                "Choosing the network card is not available on Linux: --interface ignored, automatic interface used."));
             return null;
         }
 
@@ -554,8 +564,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var card = InterfaceCatalog.Find(cards, wanted);
         if (card is not null) return card;
 
-        var available = cards.Count == 0 ? "aucune carte active" : string.Join(", ", cards.Select(InterfaceCatalog.Describe));
-        messages.Add($"Carte « {wanted} » inconnue : interface automatique utilisée. Cartes disponibles : {available}.");
+        var available = cards.Count == 0 ? Lang.T("aucune carte active",
+            "no active network card") : string.Join(", ", cards.Select(InterfaceCatalog.Describe));
+        messages.Add(Lang.T($"Carte « {wanted} » inconnue : interface automatique utilisée. Cartes disponibles : {available}.",
+            $"Unknown network card “{wanted}”: automatic interface used. Available cards: {available}."));
         return null;
     }
 
@@ -574,15 +586,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     {
         var extras = new List<string>();
         if (Shared.TimeoutMs != ProbeOptions.DefaultTimeoutMs) extras.Add($"timeout {Shared.TimeoutMs} ms");
-        if (Shared.Family == AddressFamilyPreference.IPv4Only) extras.Add("IPv4 forcé");
-        if (Shared.Family == AddressFamilyPreference.IPv6Only) extras.Add("IPv6 forcé");
-        if (!Shared.PathEnabled) extras.Add("chemin réseau désactivé");
-        if (!Shared.HostEnabled) extras.Add("relevé du poste désactivé");
-        if (_commandLineInterface is not null) extras.Add($"carte imposée : {_commandLineInterface.Name}");
-        if (Shared.PingDotNet) extras.Add("envoi .NET forcé");
+        if (Shared.Family == AddressFamilyPreference.IPv4Only) extras.Add(Lang.T("IPv4 forcé", "IPv4 forced"));
+        if (Shared.Family == AddressFamilyPreference.IPv6Only) extras.Add(Lang.T("IPv6 forcé", "IPv6 forced"));
+        if (!Shared.PathEnabled) extras.Add(Lang.T("chemin réseau désactivé", "network path disabled"));
+        if (!Shared.HostEnabled) extras.Add(Lang.T("relevé du poste désactivé", "computer monitoring disabled"));
+        if (_commandLineInterface is not null) extras.Add(Lang.T($"carte imposée : {_commandLineInterface.Name}",
+            $"forced card: {_commandLineInterface.Name}"));
+        if (Shared.PingDotNet) extras.Add(Lang.T("envoi .NET forcé", ".NET sending forced"));
         return extras.Count == 0
-            ? "Intervalle entre deux pings"
-            : $"Intervalle entre deux pings · {string.Join(" · ", extras)} (ligne de commande)";
+            ? Lang.T("Intervalle entre deux pings", "Interval between two pings")
+            : Lang.T($"Intervalle entre deux pings · {string.Join(" · ", extras)} (ligne de commande)",
+                $"Interval between two pings · {string.Join(" · ", extras)} (command line)");
     }
 
     // ── Compatibilité : onglet de test courant ───────────────────────────
@@ -629,20 +643,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var data = result.Files.Where(f => !f.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)).ToArray();
         var hasSummary = data.Length < result.Files.Count;
         var names = data.Length > 1
-            ? $"{System.IO.Path.GetFileName(data[0])} … ({data.Length} fichiers)"
+            ? Lang.T($"{System.IO.Path.GetFileName(data[0])} … ({data.Length} fichiers)",
+                $"{System.IO.Path.GetFileName(data[0])} … ({data.Length} files)")
             : System.IO.Path.GetFileName(data.Length > 0 ? data[0] : result.Files[0]);
-        return $"Export enregistré : {names}" + (hasSummary ? " + résumé .txt" : "")
-               + $" ({DisplayFormat.Count(result.RowsWritten)} lignes)";
+        return Lang.T($"Export enregistré : {names}", $"Export saved: {names}") + (hasSummary ? Lang.T(" + résumé .txt", " + .txt summary") : "")
+               + Lang.T($" ({DisplayFormat.Count(result.RowsWritten)} lignes)",
+                   $" ({DisplayFormat.Count(result.RowsWritten)} rows)");
     }
 
     internal static string ExportErrorMessage(ExportError error) => error switch
     {
-        ExportError.TooManyRows => "Export impossible : l'onglet « Données » dépasse la limite d'Excel. Réduisez la période ou décochez « Données brutes ».",
-        ExportError.AccessDenied => "Export impossible : accès refusé à ce dossier ou à ce fichier.",
-        ExportError.DiskFull => "Export impossible : le disque est plein.",
-        ExportError.IoError => "Export impossible : erreur d'écriture du fichier (ouvert dans Excel ?).",
-        ExportError.NothingToExport => "Rien à exporter avec ce contenu et cette période.",
-        _ => "Export impossible : erreur inattendue.",
+        ExportError.TooManyRows => Lang.T("Export impossible : l'onglet « Données » dépasse la limite d'Excel. Réduisez la période ou décochez « Données brutes ».",
+            "Export failed: the “Data” sheet exceeds the Excel limit. Shorten the period or clear “Raw data”."),
+        ExportError.AccessDenied => Lang.T("Export impossible : accès refusé à ce dossier ou à ce fichier.",
+            "Export failed: access to this folder or file is denied."),
+        ExportError.DiskFull => Lang.T("Export impossible : le disque est plein.", "Export failed: the disk is full."),
+        ExportError.IoError => Lang.T("Export impossible : erreur d'écriture du fichier (ouvert dans Excel ?).",
+            "Export failed: could not write the file (is it open in Excel?)."),
+        ExportError.NothingToExport => Lang.T("Rien à exporter avec ce contenu et cette période.",
+            "Nothing to export with this content and this period."),
+        _ => Lang.T("Export impossible : erreur inattendue.", "Export failed: unexpected error."),
     };
 
     // ── Erreurs et fermeture ─────────────────────────────────────────────
@@ -656,7 +676,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (_disposed) return;
         if (SelectedTab is MultiTargetTabViewModel multi) multi.ReportUnhandledError();
         else if (CurrentTest is { } tab) tab.ReportUnhandledError();
-        else Notice = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.";
+        else Notice = Lang.T($"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.",
+            $"{DateTime.Now:HH:mm:ss} — Unexpected error, the application keeps running.");
     }
 
     /// <summary>Fermeture de la fenêtre : arrêt propre de toutes les sessions (§6.3), en parallèle. Idempotent.</summary>

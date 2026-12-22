@@ -1,3 +1,4 @@
+using PacketWatch.Core.Localization;
 using System.Globalization;
 
 namespace PacketWatch.Core.Wifi;
@@ -158,8 +159,8 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
         if (!networks.Any(n => n.Band is WifiBand.Band2_4GHz or WifiBand.Band5GHz))
         {
             return networks.Count == 0
-                ? "Aucun point d'accès détecté."
-                : "Aucun point d'accès en 2,4 ou 5 GHz.";
+                ? Lang.T("Aucun point d'accès détecté.", "No access point detected.")
+                : Lang.T("Aucun point d'accès en 2,4 ou 5 GHz.", "No access point on 2.4 or 5 GHz.");
         }
 
         var connected = networks.FirstOrDefault(n => n.IsConnected);
@@ -167,21 +168,27 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
         {
             var own = channels.Where(c => c.Band == connected.Band && c.IsConnectedChannel).ToList();
             var others = own.Count == 0 ? 0 : Math.Max(0, own.Max(c => c.OverlappingCount) - 1);
-            var where = $"Votre réseau (canal {connected.Channel}, {BandName(connected.Band)})";
+            var where = Lang.T($"Votre réseau (canal {connected.Channel}, {BandName(connected.Band)})",
+                $"Your network (channel {connected.Channel}, {BandName(connected.Band)})");
             var shared = others switch
             {
-                0 => $"{where} ne partage son canal avec aucun autre point d'accès.",
-                1 => $"{where} partage son canal avec 1 autre point d'accès.",
-                _ => $"{where} partage son canal avec {others} autres points d'accès.",
+                0 => Lang.T($"{where} ne partage son canal avec aucun autre point d'accès.",
+                    $"{where} does not share its channel with any other access point."),
+                1 => Lang.T($"{where} partage son canal avec 1 autre point d'accès.",
+                    $"{where} shares its channel with 1 other access point."),
+                _ => Lang.T($"{where} partage son canal avec {others} autres points d'accès.",
+                    $"{where} shares its channel with {others} other access points."),
             };
 
             var best = Freest(channels, connected.Band);
             if (best is { } b && b.OverlappingCount < others && !own.Any(c => c.Channel == b.Channel))
             {
-                return $"{shared} Le canal {b.Channel} est le moins encombré ({Count(b.OverlappingCount)}).";
+                return Lang.T($"{shared} Le canal {b.Channel} est le moins encombré ({Count(b.OverlappingCount)}).",
+                    $"{shared} Channel {b.Channel} is the least busy ({Count(b.OverlappingCount)}).");
             }
 
-            return others == 0 ? shared : $"{shared} C'est l'un des canaux les moins encombrés.";
+            return others == 0 ? shared : Lang.T($"{shared} C'est l'un des canaux les moins encombrés.",
+                $"{shared} It is one of the least busy channels.");
         }
 
         // À égalité, le canal où sont réellement installés le plus de points d'accès (canal primaire).
@@ -192,7 +199,8 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
         var parts = new List<string>();
         if (busiest is not null)
         {
-            parts.Add($"Canal le plus encombré : {busiest.Channel} en {BandName(busiest.Band)} ({Count(busiest.OverlappingCount)}).");
+            parts.Add(Lang.T($"Canal le plus encombré : {busiest.Channel} en {BandName(busiest.Band)} ({Count(busiest.OverlappingCount)}).",
+                $"Busiest channel: {busiest.Channel} on {BandName(busiest.Band)} ({Count(busiest.OverlappingCount)})."));
         }
 
         var free = new List<string>();
@@ -200,13 +208,14 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
         {
             if (Freest(channels, band) is { } f)
             {
-                free.Add($"{f.Channel} en {BandName(band)}");
+                free.Add(Lang.T($"{f.Channel} en {BandName(band)}", $"{f.Channel} on {BandName(band)}"));
             }
         }
 
         if (free.Count > 0)
         {
-            parts.Add($"Canaux les plus libres : {string.Join(", ", free)}.");
+            parts.Add(Lang.T($"Canaux les plus libres : {string.Join(", ", free)}.",
+                $"Least busy channels: {string.Join(", ", free)}."));
         }
 
         return string.Join(" ", parts);
@@ -225,16 +234,16 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
 
     private static string Count(int n) => n switch
     {
-        0 => "aucun point d'accès",
-        1 => "1 point d'accès",
-        _ => n.ToString(CultureInfo.InvariantCulture) + " points d'accès",
+        0 => Lang.T("aucun point d'accès", "no access point"),
+        1 => Lang.T("1 point d'accès", "1 access point"),
+        _ => n.ToString(CultureInfo.InvariantCulture) + Lang.T(" points d'accès", " access points"),
     };
 
     public static string BandName(WifiBand band) => band switch
     {
-        WifiBand.Band2_4GHz => "2,4 GHz",
+        WifiBand.Band2_4GHz => Lang.T("2,4 GHz", "2.4 GHz"),
         WifiBand.Band5GHz => "5 GHz",
         WifiBand.Band6GHz => "6 GHz",
-        _ => "bande inconnue",
+        _ => Lang.T("bande inconnue", "unknown band"),
     };
 }

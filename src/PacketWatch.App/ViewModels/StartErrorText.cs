@@ -1,3 +1,4 @@
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
 
@@ -19,24 +20,33 @@ internal static class StartErrorText
         var card = cardName ?? "?";
         return error switch
         {
-            StartError.EmptyDestination => "Saisissez une adresse IP ou un nom d'hôte.",
-            StartError.InvalidDestination => "Adresse IP ou nom d'hôte invalide.",
-            StartError.ResolutionFailed => "Impossible de résoudre ce nom.",
+            StartError.EmptyDestination => Lang.T("Saisissez une adresse IP ou un nom d'hôte.",
+                "Enter an IP address or a host name."),
+            StartError.InvalidDestination => Lang.T("Adresse IP ou nom d'hôte invalide.", "Invalid IP address or host name."),
+            StartError.ResolutionFailed => Lang.T("Impossible de résoudre ce nom.", "This name could not be resolved."),
             StartError.NoAddressForFamily => family switch
             {
-                AddressFamilyPreference.IPv4Only => "Aucune adresse IPv4 pour ce nom (option -4).",
-                AddressFamilyPreference.IPv6Only => "Aucune adresse IPv6 pour ce nom (option -6).",
-                _ => "Aucune adresse de la famille demandée (IPv4 / IPv6) pour ce nom.",
+                AddressFamilyPreference.IPv4Only => Lang.T("Aucune adresse IPv4 pour ce nom (option -4).",
+                    "No IPv4 address for this name (option -4)."),
+                AddressFamilyPreference.IPv6Only => Lang.T("Aucune adresse IPv6 pour ce nom (option -6).",
+                    "No IPv6 address for this name (option -6)."),
+                _ => Lang.T("Aucune adresse de la famille demandée (IPv4 / IPv6) pour ce nom.",
+                    "No address of the requested family (IPv4 / IPv6) for this name."),
             },
-            StartError.InvalidOptions => $"Paramètres invalides (intervalle {interval}, timeout {timeoutMs} ms).",
-            StartError.InterfaceUnavailable => $"Carte « {card} » indisponible (absente ou déconnectée).",
-            StartError.InterfaceNoAddressForFamily => $"La carte « {card} » n'a pas d'adresse de la famille de cette destination (IPv4 / IPv6).",
-            StartError.InterfaceNoRoute => $"La carte « {card} » n'a pas de route vers cette destination (ni passerelle, ni réseau local commun).",
+            StartError.InvalidOptions => Lang.T($"Paramètres invalides (intervalle {interval}, timeout {timeoutMs} ms).",
+                $"Invalid settings (interval {interval}, timeout {timeoutMs} ms)."),
+            StartError.InterfaceUnavailable => Lang.T($"Carte « {card} » indisponible (absente ou déconnectée).",
+                $"Network card “{card}” unavailable (missing or disconnected)."),
+            StartError.InterfaceNoAddressForFamily => Lang.T($"La carte « {card} » n'a pas d'adresse de la famille de cette destination (IPv4 / IPv6).",
+                $"Network card “{card}” has no address of this destination's family (IPv4 / IPv6)."),
+            StartError.InterfaceNoRoute => Lang.T($"La carte « {card} » n'a pas de route vers cette destination (ni passerelle, ni réseau local commun).",
+                $"Network card “{card}” has no route to this destination (no gateway, no shared local network)."),
             StartError.InterfaceSelectionUnsupported => OperatingSystem.IsWindows()
-                ? $"Carte « {card} » : avec --ping-dotnet, la route automatique doit déjà passer par cette carte."
-                : "Choix de la carte non disponible sous Linux.",
+                ? Lang.T($"Carte « {card} » : avec --ping-dotnet, la route automatique doit déjà passer par cette carte.",
+                    $"Network card “{card}”: with --ping-dotnet, the automatic route must already use this card.")
+                : Lang.T("Choix de la carte non disponible sous Linux.", "Choosing the network card is not available on Linux."),
             StartError.Cancelled => null,
-            _ => "Le test n'a pas pu démarrer.",
+            _ => Lang.T("Le test n'a pas pu démarrer.", "The test could not start."),
         };
     }
 }

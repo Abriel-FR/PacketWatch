@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using PacketWatch.App.ViewModels;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 
 namespace PacketWatch.App.Views;
 
@@ -34,16 +35,16 @@ public sealed partial class ExportWindow : Window
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = _vm?.IsMulti == true
-                ? (excel ? "Exporter le rapport Excel du multi-cibles" : "Exporter les données du multi-cibles (CSV)")
-                : (excel ? "Exporter le rapport Excel" : "Exporter les données du test (CSV)"),
+                ? (excel ? Lang.T("Exporter le rapport Excel du multi-cibles", "Export the multi-target Excel report") : Lang.T("Exporter les données du multi-cibles (CSV)", "Export the multi-target data (CSV)"))
+                : (excel ? Lang.T("Exporter le rapport Excel", "Export the Excel report") : Lang.T("Exporter les données du test (CSV)", "Export the test data (CSV)")),
             SuggestedFileName = suggestedName,
             DefaultExtension = excel ? "xlsx" : "csv",
             ShowOverwritePrompt = true,
             FileTypeChoices =
             [
                 excel
-                    ? new FilePickerFileType("Classeur Excel") { Patterns = ["*.xlsx"], MimeTypes = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"] }
-                    : new FilePickerFileType("Fichier CSV") { Patterns = ["*.csv"], MimeTypes = ["text/csv"] },
+                    ? new FilePickerFileType(Lang.T("Classeur Excel", "Excel workbook")) { Patterns = ["*.xlsx"], MimeTypes = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"] }
+                    : new FilePickerFileType(Lang.T("Fichier CSV", "CSV file")) { Patterns = ["*.csv"], MimeTypes = ["text/csv"] },
             ],
         });
         var path = file?.TryGetLocalPath();

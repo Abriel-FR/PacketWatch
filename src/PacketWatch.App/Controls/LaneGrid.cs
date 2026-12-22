@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Session;
 
@@ -327,7 +328,7 @@ public sealed class LaneGrid : Control
         var width = Bounds.Width;
         if (_model.Session is not { } session || _model.Info is not { } info || _model.Lanes.Count == 0)
         {
-            var hint = Text(_model.Session is null ? "Les couloirs s'affichent au démarrage du diagnostic." : "En attente du premier tour…",
+            var hint = Text(_model.Session is null ? Lang.T("Les couloirs s'affichent au démarrage du diagnostic.", "The lanes appear when the diagnostic starts.") : Lang.T("En attente du premier tour…", "Waiting for the first round…"),
                             b.Muted, SmallSize);
             context.DrawText(hint, new Point(4, 6));
             return;
@@ -365,8 +366,8 @@ public sealed class LaneGrid : Control
     private void DrawRuler(DrawingContext context, GridBrushes b, int intervalMs, double width)
     {
         var y = Math.Round((HeaderHeight - _line * SmallSize / _size) / 2);
-        context.DrawText(Text("Début", b.Muted, SmallSize), new Point(0, y));
-        context.DrawText(Text("Cible", b.Muted, SmallSize), new Point(_clockW, y));
+        context.DrawText(Text(Lang.T("Début", "Start"), b.Muted, SmallSize), new Point(0, y));
+        context.DrawText(Text(Lang.T("Cible", "Target"), b.Muted, SmallSize), new Point(_clockW, y));
         var groups = _model.Layout.RowGroups;
         for (var g = 0; g < groups; g++)
             context.DrawText(Text(SignalGridText.RulerLabel(g, intervalMs), b.Muted, SmallSize),

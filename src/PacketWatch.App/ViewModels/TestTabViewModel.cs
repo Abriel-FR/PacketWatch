@@ -6,6 +6,7 @@ using PacketWatch.App.Diagnostics;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -24,10 +25,11 @@ namespace PacketWatch.App.ViewModels;
 public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
 {
     private const string None = DisplayFormat.None;
-    private const string ExportIdleLabel = "Exporter les données";
-    internal const string NewTestTitle = "Nouveau test";
-    internal const string AutomaticName = "Automatique";
-    internal const string LinuxInterfaceTooltip = "Choix de la carte non disponible sous Linux";
+    private static string ExportIdleLabel => Lang.T("Exporter les données", "Export data");
+    internal static string NewTestTitle => Lang.T("Nouveau test", "New test");
+    internal static string AutomaticName => Lang.T("Automatique", "Automatic");
+    internal static string LinuxInterfaceTooltip => Lang.T("Choix de la carte non disponible sous Linux",
+        "Choosing the network card is not available on Linux");
     private static readonly TimeSpan ExportFeedbackDuration = TimeSpan.FromSeconds(2.5);
 
     private readonly TestTabServices _services;
@@ -58,7 +60,8 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         IsPathEnabled = services.Shared.PathEnabled;
         SupportsInterfaceSelection = services.Interfaces.SupportsSelection;
         InterfaceListTooltip = SupportsInterfaceSelection
-            ? "Carte réseau utilisée pour ce test (modifiable test arrêté)"
+            ? Lang.T("Carte réseau utilisée pour ce test (modifiable test arrêté)",
+                "Network card used for this test (can be changed when the test is stopped)")
             : LinuxInterfaceTooltip;
         LoadInterfaces(SupportsInterfaceSelection ? card : null);
         IntervalTooltip = BuildIntervalTooltip();
@@ -121,9 +124,9 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     // ── Légende ──────────────────────────────────────────────────────────
 
     [ObservableProperty] public partial string ProfileText { get; set; } = "";
-    [ObservableProperty] public partial string GoodText { get; set; } = "bon";
-    [ObservableProperty] public partial string MediumText { get; set; } = "moyen";
-    [ObservableProperty] public partial string BadText { get; set; } = "mauvais";
+    [ObservableProperty] public partial string GoodText { get; set; } = Lang.T("bon", "good");
+    [ObservableProperty] public partial string MediumText { get; set; } = Lang.T("moyen", "fair");
+    [ObservableProperty] public partial string BadText { get; set; } = Lang.T("mauvais", "poor");
 
     // ── Statistiques ─────────────────────────────────────────────────────
 
@@ -282,14 +285,15 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         var shared = _services.Shared;
         var extras = new List<string>();
         if (shared.TimeoutMs != ProbeOptions.DefaultTimeoutMs) extras.Add($"timeout {shared.TimeoutMs} ms");
-        if (shared.Family == AddressFamilyPreference.IPv4Only) extras.Add("IPv4 forcé");
-        if (shared.Family == AddressFamilyPreference.IPv6Only) extras.Add("IPv6 forcé");
-        if (!shared.PathEnabled) extras.Add("chemin réseau désactivé");
-        if (!shared.HostEnabled) extras.Add("relevé du poste désactivé");
-        if (shared.PingDotNet) extras.Add("envoi .NET forcé");
+        if (shared.Family == AddressFamilyPreference.IPv4Only) extras.Add(Lang.T("IPv4 forcé", "IPv4 forced"));
+        if (shared.Family == AddressFamilyPreference.IPv6Only) extras.Add(Lang.T("IPv6 forcé", "IPv6 forced"));
+        if (!shared.PathEnabled) extras.Add(Lang.T("chemin réseau désactivé", "network path disabled"));
+        if (!shared.HostEnabled) extras.Add(Lang.T("relevé du poste désactivé", "computer monitoring disabled"));
+        if (shared.PingDotNet) extras.Add(Lang.T("envoi .NET forcé", ".NET sending forced"));
         return extras.Count == 0
-            ? "Intervalle entre deux pings"
-            : $"Intervalle entre deux pings · {string.Join(" · ", extras)} (ligne de commande)";
+            ? Lang.T("Intervalle entre deux pings", "Interval between two pings")
+            : Lang.T($"Intervalle entre deux pings · {string.Join(" · ", extras)} (ligne de commande)",
+                $"Interval between two pings · {string.Join(" · ", extras)} (command line)");
     }
 
     // ── Commandes ────────────────────────────────────────────────────────
@@ -390,7 +394,8 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         catch (Exception ex)
         {
             Trace.TraceError("PacketWatch UI : export : {0}", ex);
-            LastError = $"{DateTime.Now:HH:mm:ss} — Export impossible : erreur inattendue.";
+            LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Export impossible : erreur inattendue.",
+                $"{DateTime.Now:HH:mm:ss} — Export failed: unexpected error.");
             return false;
         }
         finally
@@ -420,7 +425,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         LastError = null;
         Info = $"{DateTime.Now:HH:mm:ss} — {MainWindowViewModel.SavedMessage(result)}";
         InfoTooltip = string.Join(Environment.NewLine, result.Files);
-        ExportLabel = "Exporté";
+        ExportLabel = Lang.T("Exporté", "Exported");
         var stamp = ++_exportStamp;
         _ = RestoreExportLabelAsync(stamp);
     }
@@ -562,14 +567,14 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         CanEditSettings = !_disposed && _starting is null && !HasActiveTest;
         CanChooseInterface = CanEditSettings && SupportsInterfaceSelection;
 
-        StatusText = _starting is not null ? "Résolution de la destination…"
-            : _stopping ? "Arrêt en cours…"
+        StatusText = _starting is not null ? Lang.T("Résolution de la destination…", "Resolving the destination…")
+            : _stopping ? Lang.T("Arrêt en cours…", "Stopping…")
             : state switch
             {
-                SessionState.Running => "Test en cours",
-                SessionState.Paused => "En pause",
-                SessionState.Stopped => "Test terminé",
-                _ => "Prêt",
+                SessionState.Running => Lang.T("Test en cours", "Test running"),
+                SessionState.Paused => Lang.T("En pause", "Paused"),
+                SessionState.Stopped => Lang.T("Test terminé", "Test finished"),
+                _ => Lang.T("Prêt", "Ready"),
             };
 
         ApplyInfo(s?.Info);
@@ -589,14 +594,14 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         Title = $"{(destination.Length == 0 ? NewTestTitle : destination)} · {card}";
         HasState = _starting is not null || _session?.Info is not null;
 
-        var label = _starting is not null ? "résolution…"
-            : _stopping ? "arrêt…"
-            : _session?.Info is null ? "prêt"
+        var label = _starting is not null ? Lang.T("résolution…", "resolving…")
+            : _stopping ? Lang.T("arrêt…", "stopping…")
+            : _session?.Info is null ? Lang.T("prêt", "ready")
             : state switch
             {
-                SessionState.Running => "en cours",
-                SessionState.Paused => "en pause",
-                _ => _session.IsSaved ? "terminé" : "terminé, non exporté",
+                SessionState.Running => Lang.T("en cours", "running"),
+                SessionState.Paused => Lang.T("en pause", "paused"),
+                _ => _session.IsSaved ? Lang.T("terminé", "finished") : Lang.T("terminé, non exporté", "finished, not exported"),
             };
         TabTooltip = $"{Title} — {label}";
     }
@@ -608,9 +613,9 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
             TargetText = SourceText = InterfaceText = StartedText = None;
             ProfileText = "";
             InterfaceTooltip = null;
-            GoodText = "bon";
-            MediumText = "moyen";
-            BadText = "mauvais";
+            GoodText = Lang.T("bon", "good");
+            MediumText = Lang.T("moyen", "fair");
+            BadText = Lang.T("mauvais", "poor");
             return;
         }
 
@@ -625,13 +630,13 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         }
         else
         {
-            SourceText = "Réseau indisponible";
+            SourceText = Lang.T("Réseau indisponible", "Network unavailable");
             InterfaceText = None;
             InterfaceTooltip = null;
         }
 
         var p = info.Profile;
-        ProfileText = $"Profil {p.DisplayName}";
+        ProfileText = Lang.T($"Profil {p.DisplayName}", $"{p.DisplayName} profile");
         GoodText = $"< {p.MediumFromMs} ms";
         MediumText = $"{p.MediumFromMs}–{p.BadFromMs - 1} ms";
         BadText = $"≥ {p.BadFromMs} ms";
@@ -718,13 +723,15 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     internal void ReportUnhandledError()
     {
         if (_disposed) return;
-        LastError = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.";
+        LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.",
+            $"{DateTime.Now:HH:mm:ss} — Unexpected error, the application keeps running.");
     }
 
     private void ReportUnexpected(Exception ex)
     {
         Trace.TraceError("PacketWatch UI : {0}", ex);
-        LastError = $"{DateTime.Now:HH:mm:ss} — Erreur inattendue, le test peut être relancé.";
+        LastError = Lang.T($"{DateTime.Now:HH:mm:ss} — Erreur inattendue, le test peut être relancé.",
+            $"{DateTime.Now:HH:mm:ss} — Unexpected error, the test can be restarted.");
     }
 
     private static async Task DisposeQuietlyAsync(IMonitoringSession? s)

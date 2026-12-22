@@ -132,7 +132,7 @@ internal static class ResultsReport
             sb.Append(new string('-', rule.Length)).Append(nl);
         }
 
-        sb.Append($"Exporté le {DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss", DisplayFormat.Fr)} — PacketWatch {Version()}").Append(nl);
+        sb.Append($"Exporté le {DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss", DisplayFormat.Culture)} — PacketWatch {Version()}").Append(nl);
         return sb.ToString();
     }
 
@@ -180,7 +180,7 @@ internal static class ResultsReport
             }
 
             if (hop.Role == HopRole.Destination && name.Length == 0) name = "(destination)";
-            sb.Append(hop.Number.ToString(DisplayFormat.Fr).PadLeft(3)).Append("  ")
+            sb.Append(hop.Number.ToString(DisplayFormat.Culture).PadLeft(3)).Append("  ")
               .Append(ip.PadRight(40)).Append(' ').Append(name.PadRight(36)).Append(' ')
               .Append(avg.PadRight(9)).Append(' ').Append(loss).Append(nl);
         }

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PacketWatch.Core.Localization;
 
 namespace PacketWatch.App.ViewModels;
 
@@ -25,7 +26,8 @@ public enum SidePanelSegment
 /// </remarks>
 public sealed partial class SidePanelViewModel : ObservableObject, IDisposable
 {
-    internal const string PathDisabledTooltip = "Chemin réseau désactivé (--no-path)";
+    internal static string PathDisabledTooltip => Lang.T("Chemin réseau désactivé (--no-path)",
+        "Network path disabled (--no-path)");
 
     private readonly TestTabShared _shared;
     private bool _disposed;
@@ -53,7 +55,7 @@ public sealed partial class SidePanelViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool CanShow { get; private set; }
 
     /// <summary>Libellé du bouton de réaffichage (« Chemin réseau », ou « Poste » sans chemin).</summary>
-    [ObservableProperty] public partial string ShowLabel { get; private set; } = "Chemin réseau";
+    [ObservableProperty] public partial string ShowLabel { get; private set; } = Lang.T("Chemin réseau", "Network path");
 
     /// <summary>Segment réellement affiché (« Poste » si le chemin est absent).</summary>
     [ObservableProperty] public partial SidePanelSegment Segment { get; private set; }
@@ -65,7 +67,8 @@ public sealed partial class SidePanelViewModel : ObservableObject, IDisposable
     /// <summary>Segment « Chemin réseau » sélectionnable (relevé du chemin actif).</summary>
     [ObservableProperty] public partial bool CanSelectPath { get; private set; }
 
-    [ObservableProperty] public partial string PathSegmentTooltip { get; private set; } = "Chemin réseau vers la destination";
+    [ObservableProperty] public partial string PathSegmentTooltip { get; private set; } = Lang.T("Chemin réseau vers la destination",
+        "Network path to the destination");
 
     /// <summary>Badge du segment « Poste » : nombre d'événements du test.</summary>
     public int Badge => Host.EventCount;
@@ -126,12 +129,13 @@ public sealed partial class SidePanelViewModel : ObservableObject, IDisposable
         IsShown = hasContent && !hidden;
         CanShow = hasContent && hidden;
         CanSelectPath = hasPath;
-        PathSegmentTooltip = hasPath || !Host.IsAttached ? "Chemin réseau vers la destination" : PathDisabledTooltip;
+        PathSegmentTooltip = hasPath || !Host.IsAttached ? Lang.T("Chemin réseau vers la destination",
+            "Network path to the destination") : PathDisabledTooltip;
         Segment = hasPath ? _shared.PanelSegment : SidePanelSegment.Host;
         IsPathSegment = Segment == SidePanelSegment.Path;
         IsHostSegment = Segment == SidePanelSegment.Host;
-        ShowLabel = hasPath ? "Chemin réseau" : "Poste";
-        if (hasPath && _shared.PanelSegment == SidePanelSegment.Host) ShowLabel = "Poste";
+        ShowLabel = hasPath ? Lang.T("Chemin réseau", "Network path") : Lang.T("Poste", "Computer");
+        if (hasPath && _shared.PanelSegment == SidePanelSegment.Host) ShowLabel = Lang.T("Poste", "Computer");
     }
 
     public void Dispose()

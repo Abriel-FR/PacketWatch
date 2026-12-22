@@ -145,7 +145,7 @@ public sealed class NearbyExportCapture
     internal static string? Note(NearbyCaptureOrigin origin, TimeSpan timeout) => origin switch
     {
         NearbyCaptureOrigin.TimedOut =>
-            $"délai de {timeout.TotalSeconds.ToString("0.#", DisplayFormat.Fr)} s dépassé au moment de l'export",
+            $"délai de {timeout.TotalSeconds.ToString("0.#", DisplayFormat.Culture)} s dépassé au moment de l'export",
         NearbyCaptureOrigin.Failed => "erreur au moment de l'export (détail dans le journal)",
         _ => null,
     };

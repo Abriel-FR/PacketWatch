@@ -1,4 +1,5 @@
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Multi;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
@@ -121,16 +122,19 @@ internal sealed class LaneGridModel
     /// <summary>Infobulle d'une case : heure, couloir, latence ou cause ; tour absent expliqué.</summary>
     public string CellTooltip(LaneSnapshot lane, int round)
     {
-        var name = $"{lane.Lane.Label} ({(lane.Address?.ToString() ?? "non résolue")})";
+        var name = $"{lane.Lane.Label} ({(lane.Address?.ToString() ?? Lang.T("non résolue", "unresolved"))})";
         if (_session is not { Info: { } info } session) return name;
-        if (lane.Address is null) return $"{name} · adresse non résolue : cette cible n'est pas sondée.";
-        if (round < lane.FirstRound) return $"{name} · ajoutée au tour {lane.FirstRound + 1:N0} : pas de mesure avant.";
+        if (lane.Address is null) return Lang.T($"{name} · adresse non résolue : cette cible n'est pas sondée.",
+            $"{name} · address not resolved: this target is not pinged.");
+        if (round < lane.FirstRound) return Lang.T($"{name} · ajoutée au tour {lane.FirstRound + 1:N0} : pas de mesure avant.",
+            $"{name} · added at round {lane.FirstRound + 1:N0}: no measurement before.");
         var store = session.GetResults(lane.Lane.Id);
-        if (store is null || round >= store.Count) return $"{name} · pas de mesure.";
+        if (store is null || round >= store.Count) return Lang.T($"{name} · pas de mesure.", $"{name} · no measurement.");
         var r = store[round];
-        if (r.OffsetMs < 0) return $"{name} · pas de mesure.";
+        if (r.OffsetMs < 0) return Lang.T($"{name} · pas de mesure.", $"{name} · no measurement.");
         var level = _classifier.Classify(r, ProfileOf(lane));
         var at = SignalGridText.ClockMs(SignalGridText.At(info, r.OffsetMs));
-        return $"{at} · {name} · {SignalGridText.ProbeDetail(r, level, session.Options.Probe.TimeoutMs)} · tour {round + 1:N0}";
+        return Lang.T($"{at} · {name} · {SignalGridText.ProbeDetail(r, level, session.Options.Probe.TimeoutMs)} · tour {round + 1:N0}",
+            $"{at} · {name} · {SignalGridText.ProbeDetail(r, level, session.Options.Probe.TimeoutMs)} · round {round + 1:N0}");
     }
 }
