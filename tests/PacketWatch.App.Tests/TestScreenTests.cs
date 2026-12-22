@@ -118,6 +118,10 @@ public sealed class TestScreenTests
         Assert.True(grid.Bounds.Width >= 340, $"grille de {grid.Bounds.Width} px");
         AssertFilled(grid);
 
+        var test = InWindow(window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ServiceButton"), window);
+        var port = InWindow(window.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "ServicePortBox"), window);
+        Assert.InRange(port.Left - test.Right, 0, 20);   // « Tester » juste avant le port
+
         var texts = VisibleTexts(window);
         Assert.Contains(tab.Recap.Headline, texts);
         Assert.Contains(tab.DiagnosisText, texts);

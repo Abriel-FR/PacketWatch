@@ -278,15 +278,19 @@
 
   <!-- 4. Ligne « Service » (DNS, ping, port, HTTPS), facultative -->
   <Border Grid.Row="3" Background="{StaticResource PanelBrush}" Padding="20,6">
-    <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" ColumnSpacing="8">
       <TextBlock Classes="label" Margin="0" Text="{x:Static l:Ui.ServiceLabel}"
                  Background="Transparent" Cursor="Help" ToolTip.Tip="{x:Static l:Ui.ServiceTip}" ToolTip.ShowDelay="250" />
-      <TextBox x:Name="ServicePortBox" Grid.Column="1" Width="76" MaxLength="5" Text="{Binding Service.Port}" PlaceholderText="{x:Static l:Ui.ServicePort}"
+      <!-- Largeur fixe : « Tester » devient « Retester » sans décaler le champ -->
+      <Button x:Name="ServiceButton" Grid.Column="1" Classes="action accent" MinWidth="92" Margin="0" HorizontalContentAlignment="Center"
+              Content="{Binding Service.ButtonText}" Command="{Binding Service.RetestCommand}"
+              VerticalAlignment="Center" ToolTip.Tip="{x:Static l:Ui.ServiceTip}" ToolTip.ShowOnDisabled="True" />
+      <TextBox x:Name="ServicePortBox" Grid.Column="2" Width="76" MaxLength="5" Text="{Binding Service.Port}" PlaceholderText="{x:Static vm:ServiceLineViewModel.DefaultPort}"
                AutomationProperties.Name="{x:Static l:Ui.ServicePort}" FontFamily="{StaticResource MonoFont}"
                VerticalAlignment="Center" ToolTip.Tip="{x:Static l:Ui.ServiceTip}" />
-      <TextBlock Grid.Column="2" Text="{x:Static l:Ui.ServiceHint}" Foreground="{StaticResource MutedTextBrush}"
+      <TextBlock Grid.Column="3" Text="{x:Static l:Ui.ServiceHint}" Foreground="{StaticResource MutedTextBrush}"
                  TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="{Binding !Service.HasSteps}" />
-      <ItemsControl Grid.Column="2" ItemsSource="{Binding Service.Steps}" VerticalAlignment="Center"
+      <ItemsControl Grid.Column="3" ItemsSource="{Binding Service.Steps}" VerticalAlignment="Center"
                     IsVisible="{Binding Service.HasSteps}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -307,12 +311,10 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Grid.Column="3" Classes="verdict" Classes.ok="{Binding Service.IsServiceOk}"
+      <TextBlock Grid.Column="4" Classes="verdict" Classes.ok="{Binding Service.IsServiceOk}"
                  Classes.blocked="{Binding Service.IsServiceBlocked}" Text="{Binding Service.Verdict}"
                  Background="Transparent" Cursor="Help" ToolTip.Tip="{Binding Service.Advice}" ToolTip.ShowDelay="100"
                  IsVisible="{Binding Service.Verdict, Converter={x:Static ObjectConverters.IsNotNull}}" />
-      <Button Grid.Column="4" Classes="action" MinWidth="0" Margin="0" Content="{Binding Service.ButtonText}" Command="{Binding Service.RetestCommand}"
-              VerticalAlignment="Center" ToolTip.Tip="{x:Static l:Ui.ServiceTip}" ToolTip.ShowOnDisabled="True" />
     </Grid>
   </Border>
 

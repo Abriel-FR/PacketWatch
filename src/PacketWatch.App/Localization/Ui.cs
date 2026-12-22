@@ -42,7 +42,7 @@ public static class Ui
     public static string ServiceLabel => Lang.T("Service", "Service");
     public static string ServiceTip => Lang.T("Teste une fois le nom (DNS), la machine (ping), le port, puis le site (HTTPS, ports 443 et 8443), et montre l'étape qui bloque. Connexion directe, sans le proxy éventuel du poste.", "Tests the name (DNS), the machine (ping), the port, then the website (HTTPS, ports 443 and 8443) once, and shows the step that blocks. Direct connection, without any proxy set on this computer.");
     public static string ServicePort => Lang.T("Port", "Port");
-    public static string ServiceHint => Lang.T("Facultatif : un port pour tester aussi le service (443 site web, 3389 bureau à distance, 445 partage de fichiers)", "Optional: a port to test the service as well (443 website, 3389 remote desktop, 445 file sharing)");
+    public static string ServiceHint => Lang.T("Facultatif : teste aussi le service sur ce port (443 site web, 3389 bureau à distance, 445 partage de fichiers)", "Optional: also tests the service on this port (443 website, 3389 remote desktop, 445 file sharing)");
     public static string ExportAll => Lang.T("Tout exporter…", "Export all…");
     public static string Help => Lang.T("Aide", "Help");
     public static string HelpTip => Lang.T("Aide : ouvre le guide utilisateur dans le navigateur, même sans Internet", "Help: opens the user guide in your browser, even offline");

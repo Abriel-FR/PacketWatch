@@ -562,13 +562,10 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     }
 
     /// <summary>« Tester » de la ligne « Service » : port du champ, destination du test affiché (en cours ou terminé).</summary>
-    private Task RetestServiceAsync()
-    {
-        if (_disposed || _session is not { } session) return Task.CompletedTask;
-        if (Service.Read(session.Options.Destination) is { } service) return RunServiceAsync(service, session);
-        Service.ShowInvalidPort();
-        return Task.CompletedTask;
-    }
+    private Task RetestServiceAsync() =>
+        !_disposed && _session is { } session && Service.Read(session.Options.Destination, useDefaultPort: true) is { } service
+            ? RunServiceAsync(service, session)
+            : Task.CompletedTask;
 
     private void StartService(ServiceTarget service, IMonitoringSession? session) => _ = RunServiceAsync(service, session);
 
