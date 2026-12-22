@@ -35,6 +35,7 @@ PacketWatch interroge une destination plusieurs fois par seconde et dessine chaq
 | Où les pertes commencent-elles ? | la vue « Tous les points » et la synthèse d'un test |
 | Un site ou un serveur ne répond pas : qu'est-ce qui bloque ? | la ligne « Service » d'un test |
 | Est-ce mon poste ? | le suivi de la carte réseau |
+| Mon changement a-t-il amélioré les choses ? | la comparaison de deux tests, avant et après |
 | Quelle carte ou quel Wi-Fi est le meilleur ? | deux onglets, deux cartes, la même destination |
 | Comment le prouver au support ? | un rapport Excel horodaté |
 
@@ -118,6 +119,7 @@ Le [guide utilisateur](docs/guide-utilisateur.html) explique la démarche pas à
 
 - **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins).
 - **Tests enregistrés** : gardez un test dans un fichier et rouvrez-le plus tard, avec sa grille, son chemin et ses événements.
+- **Comparaison avant / après** : deux tests enregistrés côte à côte, avec une conclusion et les mesures qui ont changé.
 - **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
 - **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
 

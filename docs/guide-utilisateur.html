@@ -366,6 +366,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><a href="#wifi">Choisir la bonne fréquence Wi-Fi</a></li>
     <li><a href="#service">Tester un service</a></li>
     <li><a href="#enregistrer">Enregistrer et rouvrir un test</a></li>
+    <li><a href="#comparer">Comparer deux tests</a></li>
     <li><a href="#export">Exporter</a></li>
     <li><a href="#cli">Ligne de commande</a></li>
     <li><a href="#faq">Messages et FAQ</a></li>
@@ -387,6 +388,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h3>Nouveautés de la version 1.3</h3>
   <ul>
     <li><strong>Enregistrer et rouvrir un test</strong> : gardez un test dans un fichier et retrouvez-le plus tard à l'écran, avec sa grille, son chemin et ses événements. Voir <a href="#enregistrer">Enregistrer et rouvrir un test</a>.</li>
+    <li><strong>Comparer avant / après</strong> : deux tests enregistrés côte à côte, avec une conclusion et ce qui a changé. Voir <a href="#comparer">Comparer deux tests</a>.</li>
   </ul>
   <h3>Nouveautés de la version 1.2</h3>
   <ul>
@@ -560,7 +562,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · Ethernet <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--good)"></i>192.168.1.254 · Wi-Fi <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--bad)"></i>srv-prod-01 · Auto… <span class="x">×</span></span>
-        <span class="tab plus">+</span><span class="tab plus" style="align-self:stretch" title="Ouvrir un test enregistré"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M0,1 H4.6 L6,2.6 H12 V11 H0 Z"/></svg></span>
+        <span class="tab plus">+</span><span class="tab plus" style="align-self:stretch" title="Ouvrir un test enregistré"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M0,1 H4.6 L6,2.6 H12 V11 H0 Z"/></svg></span><span class="tab plus" style="align-self:stretch" title="Comparer deux tests enregistrés"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M0,1 H5 V11 H0 Z M7,1 H12 V11 H7 Z M8.2,2.2 V9.8 H10.8 V2.2 Z"/></svg></span>
         <span class="sp"></span>
         <span class="btn" style="margin-bottom:5px">Tout exporter…</span>
         <span class="langsw fr"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="10" fill="#23367A"/><path d="M3 3l14 14M17 3L3 17" stroke="#fff" stroke-width="3.4"/><path d="M3 3l14 14M17 3L3 17" stroke="#C8283C" stroke-width="1.3"/><path d="M10 0v20M0 10h20" stroke="#fff" stroke-width="6"/><path d="M10 0v20M0 10h20" stroke="#C8283C" stroke-width="3.4"/></svg><i></i><svg viewBox="0 0 20 20" width="16" height="16"><path d="M6.7.6a10 10 0 0 0 0 18.8z" fill="#2A4B9B"/><path d="M6.7.6a10 10 0 0 1 6.6 0v18.8a10 10 0 0 1-6.6 0z" fill="#fff"/><path d="M13.3.6a10 10 0 0 1 0 18.8z" fill="#D8303F"/></svg></span><span class="btn" style="margin:0 0 5px 4px">?</span>
@@ -610,7 +612,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <figcaption><b>Fig. 1</b> · un onglet de test vers 8.8.8.8, carte Ethernet imposée, deux autres tests en parallèle</figcaption>
   </figure>
   <ol class="zones">
-    <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant. <span class="ui">+</span> ouvre un nouveau test, le dossier un <a href="#enregistrer">test enregistré</a>, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
+    <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant. <span class="ui">+</span> ouvre un nouveau test, le dossier un <a href="#enregistrer">test enregistré</a>, les deux colonnes une <a href="#comparer">comparaison</a>, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
     <li><span class="num">2</span><span><strong>Barre de contrôle</strong> : destination, carte réseau, intervalle, Démarrer (ou Pause et Arrêter), enregistrement, export. Dans une fenêtre étroite, les deux derniers boutons n'ont plus que leur icône.</span></li>
     <li><span class="num">3</span><span><strong>Voyant et route</strong> : l'état de la dernière minute, puis chaque point traversé, de ce poste à la destination, avec sa latence et sa perte. La branche du haut mène à un repère Internet. <strong>Cliquez sur un point</strong> pour ouvrir son détail : <a href="#poste">ce poste</a> ou le <a href="#chemin">chemin réseau</a>.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (facultatif) : un port à tester en plus du ping, avec l'étape qui bloque. Voir <a href="#service">Tester un service</a>.</span></li>
@@ -902,9 +904,9 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
   <h3>4. Vérifier le résultat</h3>
   <ol>
-    <li><strong>Avant</strong> de toucher à la box, lancez un test vers elle avec la carte Wi-Fi (<span class="ui">Tester la passerelle</span>) pendant 5 à 10 minutes, puis exportez-le.</li>
+    <li><strong>Avant</strong> de toucher à la box, lancez un test vers elle avec la carte Wi-Fi (<span class="ui">Tester la passerelle</span>) pendant 5 à 10 minutes, puis cliquez sur <span class="ui">Enregistrer</span>.</li>
     <li>Changez la bande, le canal ou la largeur dans l'interface de la box. <strong>Un seul réglage à la fois</strong>. Le Wi-Fi se coupe quelques instants.</li>
-    <li><strong>Après</strong>, lancez le même test dans un nouvel onglet, au même endroit, et comparez perte, moyenne et gigue.</li>
+    <li><strong>Après</strong>, lancez le même test dans un nouvel onglet, au même endroit et aussi longtemps, enregistrez-le, puis <a href="#comparer">comparez les deux fichiers</a>.</li>
     <li>Refaites un relevé le soir : c'est souvent là que les voisins sont actifs.</li>
   </ol>
   <figure><div class="readings" id="wifiCompare" style="margin:0"></div>
@@ -965,8 +967,43 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 </section>
 
 <!-- ================================================================ -->
-<section id="export">
+<section id="comparer">
   <div class="eyebrow">Outils · 6</div>
+  <h2>Comparer deux tests</h2>
+  <p>Vous avez changé de canal Wi-Fi, de câble ou de box : est-ce vraiment mieux ? La comparaison met un test « avant » et un test « après » côte à côte et répond.</p>
+  <ol>
+    <li>Avant le changement, lancez un test de 5 à 10 minutes et <a href="#enregistrer">enregistrez-le</a>.</li>
+    <li>Faites <strong>un seul changement</strong>, puis enregistrez un second test : même destination, même intervalle, même durée si possible.</li>
+    <li>Cliquez sur les <strong>deux colonnes</strong>, à droite du dossier, et choisissez les deux fichiers. <span class="ui">Inverser</span> les échange.</li>
+  </ol>
+  <figure><div class="tbl"><table>
+    <thead><tr><th>Mesure</th><th>Avant</th><th>Après</th><th>Écart</th></tr></thead>
+    <tbody>
+      <tr><td>Perte</td><td>3,00 %</td><td>0,00 %</td><td class="k-good">−3,00 pt · mieux</td></tr>
+      <tr><td>Coupures</td><td>10 (60 par heure)</td><td>0</td><td class="k-good">−60 / h · mieux</td></tr>
+      <tr><td>Latence moyenne</td><td>12 ms</td><td>11 ms</td><td>−1 ms</td></tr>
+    </tbody>
+  </table></div>
+  <figcaption><b>Fig. 11</b> · extrait d'une comparaison : « La connexion est meilleure après. »</figcaption></figure>
+  <h3>Lire la conclusion</h3>
+  <ul>
+    <li><strong>Meilleure</strong> ou <strong>moins bonne</strong> : au moins une mesure change nettement, et aucune ne va dans l'autre sens. Le texte dit lesquelles.</li>
+    <li><strong>Des mesures s'améliorent, d'autres se dégradent</strong> : moins de pertes mais des réponses plus lentes, par exemple.</li>
+    <li><strong>Pas de différence nette</strong> : les écarts sont trop petits pour compter (moins de 0,2 point de perte, moins de 5 ms).</li>
+    <li><strong>Trop peu d'événements pour conclure</strong> : une ou deux coupures d'un côté, aucune de l'autre. C'est peut-être le hasard. Refaites des tests plus longs.</li>
+    <li><strong>Pas assez de données</strong> : un des tests contient moins d'une minute de mesures.</li>
+  </ul>
+  <p>Une <strong>coupure</strong> compte à partir de 3 pings perdus d'affilée, ou quand ce poste perd le réseau. Les pauses ne comptent pas dans la durée.</p>
+  <ul>
+    <li>Si la destination, la durée, l'intervalle ou la carte diffèrent, la comparaison se fait quand même, avec un <strong>avertissement</strong>.</li>
+    <li>Seules les mesures de la <strong>destination</strong> sont comparées, pas celles de la box, de l'opérateur ni d'Internet. Pour juger un Wi-Fi, testez donc la box.</li>
+    <li><span class="ui">Copier le résultat</span> met la conclusion et les mesures en texte, à coller dans un ticket ou un message.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="export">
+  <div class="eyebrow">Outils · 7</div>
   <h2>Exporter</h2>
   <p><span class="ui">Exporter les données</span> (en haut à droite d'un test) ouvre la fenêtre d'export de l'onglet affiché, titrée « Exporter : destination · carte ». L'export fonctionne aussi test en cours : le fichier décrit l'instant du clic, et le test continue.</p>
       <h3>Rapport Excel d'un test</h3>
@@ -998,7 +1035,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
 <!-- ================================================================ -->
 <section id="cli">
-  <div class="eyebrow">Outils · 7</div>
+  <div class="eyebrow">Outils · 8</div>
   <h2>Ligne de commande et raccourcis</h2>
   <p>Un raccourci Windows avec la destination déjà renseignée lance le test d'un double-clic.</p>
 <pre class="cli"><span class="pr">&gt;</span> PacketWatch.exe <span class="a">192.168.1.254</span>
@@ -1049,7 +1086,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Combien de temps puis-je laisser tourner un test ? Et plusieurs à la fois ?</summary><p>Aussi longtemps que nécessaire, même 24 h ; à 500 ou 1000 ms pour les très longues durées. Six onglets peuvent tourner ensemble. PacketWatch ne se ferme jamais tout seul.</p></details>
   <details class="faq"><summary>Le relevé du chemin ou du poste charge-t-il le réseau ?</summary><p>Très peu : un petit ping par saut et par seconde pour le chemin, aucune émission pour le poste (simple lecture de l'état de la carte). Pour les couper : <code>--no-path</code>, <code>--no-host</code>.</p></details>
   <details class="faq"><summary>Windows affiche un avertissement au premier lancement.</summary><p>C'est fréquent pour un outil interne non signé. Si le fichier vient de votre équipe : « Informations complémentaires » puis « Exécuter quand même ». Aucun droit administrateur ni installation ne sont nécessaires.</p></details>
-  <details class="faq"><summary>Comment passer l'application en français ?</summary><p>PacketWatch s'ouvre en anglais au premier lancement. Cliquez sur l'interrupteur entre les deux drapeaux, en haut à droite : la fenêtre se rouvre en français, et ce choix est conservé. Si un onglet de test est ouvert, le changement attend le prochain lancement pour ne rien effacer. Les rapports exportés et ce guide suivent la langue de l'application.</p></details>
+  <details class="faq"><summary>Comment passer l'application en français ?</summary><p>PacketWatch s'ouvre en anglais au premier lancement. Cliquez sur l'interrupteur entre les deux drapeaux, en haut à droite : la fenêtre se rouvre en français, et ce choix est conservé. Si un onglet de test ou de comparaison est ouvert, le changement attend le prochain lancement pour ne rien effacer. Les rapports exportés et ce guide suivent la langue de l'application.</p></details>
   <details class="faq"><summary>PacketWatch garde-t-il mes réglages ?</summary><p>Oui : la langue, l'intervalle, le format d'export, la taille de la fenêtre et la largeur du panneau de droite sont repris au lancement suivant. Ils sont dans <code>%APPDATA%\PacketWatch\settings.json</code>, sans aucune adresse ni nom de réseau. Pour revenir aux valeurs de départ, fermez PacketWatch et supprimez ce fichier.</p></details>
   <details class="faq"><summary>Que dois-je envoyer au support ?</summary><p>Le rapport Excel exporté pendant ou juste après le problème (ou tous les onglets avec <span class="ui">Tout exporter…</span>). Si on vous demande le journal technique : dossier <code>%TEMP%\PacketWatch</code>, à taper dans la barre d'adresse de l'Explorateur.</p></details>
 

@@ -35,6 +35,7 @@ PacketWatch pings a destination several times per second and draws each reply as
 | Where do the losses begin? | the “All points” view and the summary of a test |
 | A website or a server does not reply: what is blocking? | the “Service” line of a test |
 | Is it my computer? | network card monitoring |
+| Did my change improve things? | the comparison of two tests, before and after |
 | Which card or which Wi-Fi is better? | two tabs, two cards, the same destination |
 | How do I prove it to support? | a timestamped Excel report |
 
@@ -118,6 +119,7 @@ The [user guide](docs/user-guide.html) explains the method step by step: look ar
 
 - **Nearby networks**: targets to test in one click (router, DNS, neighboring devices).
 - **Saved tests**: keep a test in a file and open it again later, with its grid, path and events.
+- **Before / after comparison**: two saved tests side by side, with a conclusion and the measurements that changed.
 - **Excel or CSV export**, even during a test: summary, colored grid, path, events and raw data.
 - **Long tests**: the tool can run for hours to catch an intermittent outage.
 

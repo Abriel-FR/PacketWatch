@@ -257,7 +257,7 @@ public sealed class TestScreenTests
             Assert.All(comparison.Result.Rows, r => Assert.Contains(r.Label, texts));
             var slots = window.GetVisualDescendants().OfType<ContentControl>().Where(c => c.Name is "BeforeSlot" or "AfterSlot").Select(c => InWindow(c, window)).ToArray();
             Assert.Equal(2, slots.Length);
-            Assert.Equal(slots[0].Width, slots[1].Width, 0.5);
+            Assert.Equal(slots[0].Width, slots[1].Width, 1.5);   // arrondi au pixel
             Assert.True(slots[0].Width >= 260, $"emplacement de {slots[0].Width} px");
             Assert.All(window.GetVisualDescendants().OfType<ComparisonView>().Single().GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Bounds.Width > 0),
                 t => Assert.True(InWindow(t, window).Right <= width + 0.5, $"« {t.Text} » hors de la fenêtre"));
