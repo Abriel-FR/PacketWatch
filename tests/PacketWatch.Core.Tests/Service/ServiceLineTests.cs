@@ -175,6 +175,22 @@ public class ServiceLineTests
     }
 
     [Fact]
+    public async Task Empty_field_tests_the_default_port_and_stays_empty()
+    {
+        var tester = new FakeTester(Working);
+        var vm = Window(tester);
+        var line = (await Started(vm, "srv-01")).Service;
+
+        await line.RetestCommand.ExecuteAsync(null);
+
+        Assert.Equal(new ServiceTarget("srv-01", 443, true), Assert.Single(tester.Runs).Target);
+        Assert.Equal("443", ServiceLineViewModel.DefaultPort);
+        Assert.Equal("", line.Port);
+        Assert.True(line.IsServiceOk);
+        await vm.DisposeAsync();
+    }
+
+    [Fact]
     public async Task Stopping_the_test_or_closing_the_tab_abandons_the_service_test()
     {
         var vm = Window(new FakeTester());

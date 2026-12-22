@@ -62,7 +62,10 @@ public sealed partial class ServiceLineViewModel : ObservableObject
 
     private readonly Func<Task> _retest;
 
-    /// <summary>Port à tester ; vide = pas de test de service.</summary>
+    /// <summary>Port montré estompé dans le champ vide.</summary>
+    public static string DefaultPort { get; } = ServiceTarget.DefaultPort.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>Port à tester ; vide = pas de test au démarrage, et port 443 (estompé dans le champ) pour « Tester ».</summary>
     [ObservableProperty] public partial string Port { get; set; } = "";
 
     /// <summary>Les étapes remplacent l'invitation à saisir un port.</summary>
@@ -107,12 +110,14 @@ public sealed partial class ServiceLineViewModel : ObservableObject
 
     /// <summary>
     /// Service demandé par la destination (<c>srv:3389</c>, <c>https://…</c>) ou le champ « Port » ; <c>null</c> si aucun n'est
-    /// demandé, ou si la saisie est invalide. Un port écrit dans la destination est repris dans le champ.
+    /// demandé, ou si la saisie est invalide. Un port écrit dans la destination est repris dans le champ. Avec
+    /// <paramref name="useDefaultPort"/>, un champ vide vaut 443 et reste vide : le port saisi ensuite le remplace.
     /// </summary>
-    internal ServiceTarget? Read(string? destination)
+    internal ServiceTarget? Read(string? destination, bool useDefaultPort = false)
     {
         Clear();
-        var target = ServiceTarget.Parse(destination, Port, out var error);
+        var isDefault = useDefaultPort && string.IsNullOrWhiteSpace(Port);
+        var target = ServiceTarget.Parse(destination, isDefault ? DefaultPort : Port, out var error);
         if (target is null)
         {
             if (error == ServiceInputError.InvalidPort && !string.IsNullOrWhiteSpace(Port)) ShowInvalidPort();
@@ -121,12 +126,11 @@ public sealed partial class ServiceLineViewModel : ObservableObject
 
         if (_last is { } last && last.Port == target.Port && last.UsesHttps
             && string.Equals(last.Host, target.Host, StringComparison.OrdinalIgnoreCase)) target = last;
-        Port = target.Port.ToString(CultureInfo.InvariantCulture);
+        if (!isDefault) Port = target.Port.ToString(CultureInfo.InvariantCulture);
         return target;
     }
 
-    /// <summary>« Port invalide » : aussi quand « Tester » est demandé sans port.</summary>
-    internal void ShowInvalidPort()
+    private void ShowInvalidPort()
     {
         Verdict = Lang.T("Port : un nombre de 1 à 65535", "Port: a number from 1 to 65535");
         IsServiceBlocked = true;

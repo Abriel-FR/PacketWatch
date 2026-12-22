@@ -139,7 +139,7 @@ figcaption b{color:var(--muted)}
 .hop .mini{font:500 11px/1 var(--f-mono);letter-spacing:.02em;white-space:nowrap}
 .hop .st{grid-column:2/4;display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px}
 .hop.hot .st b{color:var(--bad)}
-.app .btn.acc{background:#2B5C8A;border-color:#2B5C8A}
+.app .btn.acc,.svc .btn.acc{background:#2B5C8A;border-color:#2B5C8A}
 .langsw{display:inline-flex;align-items:center;gap:6px;margin:0 6px 9px 10px}
 .langsw i{width:30px;height:16px;border-radius:8px;background:radial-gradient(circle at 22px 8px,#fff 0 6px,transparent 6.5px),#2B5C8A}
 .langsw.en i{background:radial-gradient(circle at 8px 8px,#fff 0 6px,transparent 6.5px),#2B5C8A}
@@ -576,7 +576,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </div>
       <div class="svc" style="position:relative">
         <span class="callout">4</span>
-        <span class="lbl">Service</span><span class="field k-muted">Port</span><span class="hint">Optional: a port to test the service as well (443 website, 3389 remote desktop, 445 file sharing)</span><span class="sp"></span><span class="btn">Test</span>
+        <span class="lbl">Service</span><span class="btn acc">Test</span><span class="field k-muted">443</span><span class="hint">Optional: also tests the service on this port (443 website, 3389 remote desktop, 445 file sharing)</span><span class="sp"></span>
       </div>
       <div class="body">
         <div class="gridp" style="position:relative">
@@ -916,11 +916,12 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li>In the destination, type a name or an IP, or paste the address of the website (<code>https://…</code>).</li>
     <li>Type the port in the <strong>Service</strong> line. There is no need if it is already in the destination (<code>srv-01:3389</code>) or if the destination starts with <code>https://</code>.</li>
     <li><span class="ui">▶ Start</span>: the grid fills up as usual and the service is tested once. <span class="ui">Test again</span> repeats it, with another port if needed, without interrupting the grid.</li>
+    <li>A test is already running without a port? Click <span class="ui">Test</span>: the empty field means <code>443</code>, shown dimmed. Type another port to replace it.</li>
   </ol>
   <figure>
     <div class="scroll"><div class="win" style="min-width:860px" id="serviceMock">
-      <div class="svc" style="border-left:3px solid var(--good)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Port</b> 15 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>HTTPS</b> code 200 · certificate until 2027-03-14</span><span class="sp"></span><strong class="k-good">The service replies</strong><span class="btn">Test again</span></div>
-      <div class="svc" style="border-left:3px solid var(--lost)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--lost)"></i><b>Port</b> no reply</span><span class="sep">›</span><span class="st"><i style="background:var(--line)"></i><b>HTTPS</b> not tested</span><span class="sp"></span><strong class="k-lost">Probably a firewall</strong><span class="btn">Test again</span></div>
+      <div class="svc" style="border-left:3px solid var(--good)"><span class="lbl">Service</span><span class="btn acc">Test again</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Port</b> 15 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>HTTPS</b> code 200 · certificate until 2027-03-14</span><span class="sp"></span><strong class="k-good">The service replies</strong></div>
+      <div class="svc" style="border-left:3px solid var(--lost)"><span class="lbl">Service</span><span class="btn acc">Test again</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--lost)"></i><b>Port</b> no reply</span><span class="sep">›</span><span class="st"><i style="background:var(--line)"></i><b>HTTPS</b> not tested</span><span class="sp"></span><strong class="k-lost">Probably a firewall</strong></div>
     </div></div>
     <figcaption><b>Fig. 10</b> · top, the website replies; bottom, the machine replies to ping but port 443 stays silent: the test stops there</figcaption>
   </figure>

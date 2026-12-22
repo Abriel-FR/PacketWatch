@@ -139,7 +139,7 @@ figcaption b{color:var(--muted)}
 .hop .mini{font:500 11px/1 var(--f-mono);letter-spacing:.02em;white-space:nowrap}
 .hop .st{grid-column:2/4;display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px}
 .hop.hot .st b{color:var(--bad)}
-.app .btn.acc{background:#2B5C8A;border-color:#2B5C8A}
+.app .btn.acc,.svc .btn.acc{background:#2B5C8A;border-color:#2B5C8A}
 .langsw{display:inline-flex;align-items:center;gap:6px;margin:0 6px 9px 10px}
 .langsw i{width:30px;height:16px;border-radius:8px;background:radial-gradient(circle at 22px 8px,#fff 0 6px,transparent 6.5px),#2B5C8A}
 .langsw.en i{background:radial-gradient(circle at 8px 8px,#fff 0 6px,transparent 6.5px),#2B5C8A}
@@ -576,7 +576,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </div>
       <div class="svc" style="position:relative">
         <span class="callout">4</span>
-        <span class="lbl">Service</span><span class="field k-muted">Port</span><span class="hint">Facultatif : un port pour tester aussi le service (443 site web, 3389 bureau à distance, 445 partage de fichiers)</span><span class="sp"></span><span class="btn">Tester</span>
+        <span class="lbl">Service</span><span class="btn acc">Tester</span><span class="field k-muted">443</span><span class="hint">Facultatif : teste aussi le service sur ce port (443 site web, 3389 bureau à distance, 445 partage de fichiers)</span><span class="sp"></span>
       </div>
       <div class="body">
         <div class="gridp" style="position:relative">
@@ -916,11 +916,12 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li>Dans la destination, tapez un nom ou une IP, ou collez l'adresse du site (<code>https://…</code>).</li>
     <li>Tapez le port dans la ligne <strong>Service</strong>. C'est inutile s'il est déjà dans la destination (<code>srv-01:3389</code>) ou si elle commence par <code>https://</code>.</li>
     <li><span class="ui">▶ Démarrer</span> : la grille se remplit comme d'habitude et le service est testé une fois. <span class="ui">Retester</span> recommence, avec un autre port si besoin, sans interrompre la grille.</li>
+    <li>Un test tourne déjà sans port ? Cliquez sur <span class="ui">Tester</span> : le champ vide vaut <code>443</code>, affiché estompé. Tapez un autre port pour le remplacer.</li>
   </ol>
   <figure>
     <div class="scroll"><div class="win" style="min-width:860px" id="serviceMock">
-      <div class="svc" style="border-left:3px solid var(--good)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Port</b> 15 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>HTTPS</b> code 200 · certificat jusqu'au 14/03/2027</span><span class="sp"></span><strong class="k-good">Le service répond</strong><span class="btn">Retester</span></div>
-      <div class="svc" style="border-left:3px solid var(--lost)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--lost)"></i><b>Port</b> aucune réponse</span><span class="sep">›</span><span class="st"><i style="background:var(--line)"></i><b>HTTPS</b> non testé</span><span class="sp"></span><strong class="k-lost">Pare-feu probable</strong><span class="btn">Retester</span></div>
+      <div class="svc" style="border-left:3px solid var(--good)"><span class="lbl">Service</span><span class="btn acc">Retester</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Port</b> 15 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>HTTPS</b> code 200 · certificat jusqu'au 14/03/2027</span><span class="sp"></span><strong class="k-good">Le service répond</strong></div>
+      <div class="svc" style="border-left:3px solid var(--lost)"><span class="lbl">Service</span><span class="btn acc">Retester</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--lost)"></i><b>Port</b> aucune réponse</span><span class="sep">›</span><span class="st"><i style="background:var(--line)"></i><b>HTTPS</b> non testé</span><span class="sp"></span><strong class="k-lost">Pare-feu probable</strong></div>
     </div></div>
     <figcaption><b>Fig. 10</b> · en haut, le site répond ; en bas, la machine répond au ping mais le port 443 reste muet : le test s'arrête là</figcaption>
   </figure>
