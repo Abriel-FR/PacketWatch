@@ -6,7 +6,12 @@ using Xunit.Abstractions;
 
 namespace PacketWatch.Core.Tests.Export.Xlsx;
 
+/// <summary>Hors parallélisme : la mémoire mesurée est celle du processus, les autres tests la fausseraient.</summary>
+[CollectionDefinition(nameof(XlsxVolumeTests), DisableParallelization = true)]
+public class XlsxVolumeCollection;
+
 /// <summary>Lot 20 : 1 million de cellules (≈ 55 h de test à 200 ms) en temps et mémoire bornés.</summary>
+[Collection(nameof(XlsxVolumeTests))]
 public class XlsxVolumeTests(ITestOutputHelper output)
 {
     private const int Rows = 20_000;

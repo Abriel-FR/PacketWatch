@@ -7,7 +7,7 @@
         x:Class="PacketWatch.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="PacketWatch — Network Signal Monitor"
-        Width="1380" Height="700" MinWidth="720" MinHeight="480"
+        Width="1380" Height="700" MinWidth="720" MinHeight="560"
         Icon="/Assets/PacketWatch.ico"
         Background="{StaticResource WindowBackgroundBrush}">
 

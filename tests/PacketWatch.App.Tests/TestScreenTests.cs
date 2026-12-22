@@ -101,7 +101,7 @@ public sealed class TestScreenTests
     [InlineData(1380, 700, UiLanguage.French)]
     [InlineData(1920, 1040, UiLanguage.English)]
     [InlineData(1024, 700, UiLanguage.French)]
-    [InlineData(720, 480, UiLanguage.English)]
+    [InlineData(720, 560, UiLanguage.English)]
     public Task Screen_fits_the_window(double width, double height, UiLanguage language) => Show(width, height, language, (window, tab) =>
     {
         var points = RoutePoints(window);
