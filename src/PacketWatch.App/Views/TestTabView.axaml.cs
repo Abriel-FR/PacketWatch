@@ -13,14 +13,14 @@ namespace PacketWatch.App.Views;
 
 /// <summary>
 /// Lot 26 : contenu d'un onglet de test. Reprend la gestion du séparateur grille / chemin du lot 19 (auparavant dans
-/// <c>MainWindow</c>) ; la largeur choisie et l'état « masqué » sont communs à tous les onglets (<see cref="TestTabShared"/>).
+/// <c>MainWindow</c>) ; la largeur choisie est commune à tous les onglets (<see cref="TestTabShared"/>).
 /// </summary>
 public sealed partial class TestTabView : UserControl
 {
     private TestTabViewModel? _tab;
     private SidePanelViewModel? _side;
     private TestTabShared? _shared;
-    private double _minPanelWidth;
+    private double _minPathWidth;
     private bool _dragging;
 
     public TestTabView()
@@ -31,6 +31,7 @@ public sealed partial class TestTabView : UserControl
         // Le séparateur (Thumb) marque l'appui comme traité : pas de DoubleTapped. Double-clic lu en tunnel.
         PathSplitter.AddHandler(PointerPressedEvent, OnSplitterPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
         SignalArea.SizeChanged += (_, _) => ApplyPanelLayout();
+        RouteArea.SizeChanged += (_, e) => _tab?.Route.SetAvailableWidth(e.NewSize.Width);
         // Liste « Interface » relue à l'ouverture (carte branchée / débranchée depuis l'ouverture de l'onglet).
         InterfaceBox.DropDownOpened += (_, _) => _tab?.RefreshInterfacesCommand.Execute(null);
         // Entrée dans le champ « Port » : teste le service, sans relancer le test (« Démarrer » est le bouton par défaut).
@@ -52,8 +53,16 @@ public sealed partial class TestTabView : UserControl
         _shared = _tab?.Shared;
         if (_side is not null) _side.PropertyChanged += OnSideChanged;
         if (_shared is not null) _shared.PropertyChanged += OnSharedChanged;
+        _tab?.Route.SetAvailableWidth(RouteArea.Bounds.Width);
         ApplyPanelLayout();
         FocusIfRequested();
+    }
+
+    /// <summary>Clic sur un point de la route : détail du poste, ou chemin réseau pour les autres points.</summary>
+    private void OnRoutePointClick(object? sender, RoutedEventArgs e)
+    {
+        if (_side is null || sender is not Control { DataContext: RoutePointViewModel point }) return;
+        (point.IsComputer ? _side.ShowHostCommand : _side.ShowPathCommand).Execute(null);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -73,12 +82,12 @@ public sealed partial class TestTabView : UserControl
 
     private void OnSideChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SidePanelViewModel.IsShown)) ApplyPanelLayout();
+        if (e.PropertyName == nameof(SidePanelViewModel.Segment)) ApplyPanelLayout();
     }
 
     private void OnSharedChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TestTabShared.PathPanelWidth)) ApplyPanelLayout();
+        if (e.PropertyName == nameof(TestTabShared.SidePanelWidth)) ApplyPanelLayout();
     }
 
     private void OnSplitterDragCompleted(object? sender, VectorEventArgs e)
@@ -86,48 +95,37 @@ public sealed partial class TestTabView : UserControl
         _dragging = false;
         // Simple clic (dont chaque clic d'un double-clic) : rien n'a bougé, la largeur choisie reste.
         var panel = SignalArea.ColumnDefinitions[2];
-        if (Math.Abs(e.Vector.X) >= 1 && panel.ActualWidth > 0 && _shared is not null) _shared.PathPanelWidth = Math.Round(panel.ActualWidth);
+        if (Math.Abs(e.Vector.X) >= 1 && panel.ActualWidth > 0 && _shared is not null) _shared.SidePanelWidth = Math.Round(panel.ActualWidth);
         ApplyPanelLayout();
     }
 
     private void OnSplitterPressed(object? sender, PointerPressedEventArgs e)
     {
         if (e.ClickCount != 2 || !e.GetCurrentPoint(PathSplitter).Properties.IsLeftButtonPressed) return;
-        if (_shared is not null) _shared.PathPanelWidth = PathPanelLayout.DefaultPanelWidth;
+        if (_shared is not null) _shared.SidePanelWidth = PathPanelLayout.DefaultPanelWidth;
         ApplyPanelLayout();
     }
 
     /// <summary>
-    /// Colonnes de la zone grille / chemin : panneau masqué → la grille prend toute la largeur ; affiché → largeur
-    /// choisie ramenée entre le minimum du panneau et ce que laisse la grille (≥ 360 px). Pendant le glisser, le
-    /// séparateur pilote seul la colonne (bornée par les <c>MinWidth</c>). Fixe aussi la largeur minimale de la fenêtre.
+    /// Colonne du panneau : largeur choisie, ramenée entre le minimum de son contenu et ce que laisse la grille (≥ 360 px).
+    /// Le chemin réseau demande plus de place que le récapitulatif. Pendant le glisser, le séparateur pilote seul la colonne
+    /// (bornée par les <c>MinWidth</c>). Fixe aussi la largeur minimale de la fenêtre.
     /// </summary>
     private void ApplyPanelLayout()
     {
         if (_dragging) return;
         try
         {
-            var shown = _side?.IsShown == true;   // lot 28 : panneau « Chemin réseau | Poste »
-            if (_minPanelWidth <= 0)
-                _minPanelWidth = PathPanelLayout.MinPanelWidth(PathPanel.MiniGridCellWidth(this), new Core.NetworkPath.PathOptions().DisplayedRounds);
+            if (_minPathWidth <= 0)
+                _minPathWidth = PathPanelLayout.MinPanelWidth(PathPanel.MiniGridCellWidth(this), new Core.NetworkPath.PathOptions().DisplayedRounds);
 
-            var columns = SignalArea.ColumnDefinitions;
-            var splitter = columns[1];
-            var panel = columns[2];
-            if (TopLevel.GetTopLevel(this) is Window window) window.MinWidth = PathPanelLayout.MinWindowWidth(shown, _minPanelWidth);
+            var min = _side?.IsPath == true ? _minPathWidth : PathPanelLayout.MinRecapWidth;
+            if (TopLevel.GetTopLevel(this) is Window window) window.MinWidth = PathPanelLayout.MinWindowWidth(min);
 
-            if (!shown)
-            {
-                panel.MinWidth = 0;
-                SetWidth(panel, 0);
-                SetWidth(splitter, 0);
-                return;
-            }
-
-            SetWidth(splitter, PathPanelLayout.SplitterWidth);
-            panel.MinWidth = _minPanelWidth;
-            var preferred = _shared?.PathPanelWidth ?? PathPanelLayout.DefaultPanelWidth;
-            SetWidth(panel, PathPanelLayout.ClampPanelWidth(preferred, SignalArea.Bounds.Width, _minPanelWidth));
+            var panel = SignalArea.ColumnDefinitions[2];
+            panel.MinWidth = min;
+            var preferred = _shared?.SidePanelWidth ?? PathPanelLayout.DefaultPanelWidth;
+            SetWidth(panel, PathPanelLayout.ClampPanelWidth(preferred, SignalArea.Bounds.Width, min));
         }
         catch (Exception ex)
         {

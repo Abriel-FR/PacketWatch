@@ -44,7 +44,7 @@ public sealed class MultiToneBrushConverter : IValueConverter
         if (mode == "warnOnly" && tone != MultiTone.Warn)
             return Application.Current?.TryGetResource("TextFillColorPrimaryBrush", null, out var text) == true
                 ? text
-                : new SolidColorBrush(Color.Parse("#E6EDF3"));
+                : new SolidColorBrush(Color.Parse("#E4E9EE"));
 
         var key = tone switch
         {

@@ -67,8 +67,8 @@ public sealed class SignalGrid : UserControl
         _canvas = new SignalGridCanvas(this);
         _overview = new SignalOverviewBar(this)
         {
-            Width = 10,
-            Margin = new Thickness(6, 4, 4, 4),
+            Width = 14,
+            Margin = new Thickness(8, 4, 8, 4),
         };
         Grid.SetColumn(_overview, 1);
 
@@ -532,7 +532,7 @@ internal sealed class GridBrushes
 
         var good = Get("SignalGoodBrush", "#3FB950");
         var lost = Get("SignalLostBrush", "#F85149");
-        var border = Get("PanelBorderBrush", "#30363D");
+        var border = Get("PanelBorderBrush", "#39424D");
         return new GridBrushes
         {
             Good = good,
@@ -540,19 +540,19 @@ internal sealed class GridBrushes
             Bad = Get("SignalBadBrush", "#F0883E"),
             Lost = lost,
             Silent = Get("SignalSilentBrush", "#6E7681"),
-            Outage = Get("OutageBrush", "#8B949E"),
+            Outage = Get("OutageBrush", "#94A0AB"),
             Host = Get("HostEventBrush", SignalGridText.HostEventColor),
-            Muted = Get("MutedTextBrush", "#8B949E"),
-            Text = find("TextFillColorPrimaryBrush") ?? new ImmutableSolidColorBrush(Color.Parse("#E6EDF3")),
-            Panel = Get("PanelBrush", "#161B22"),
+            Muted = Get("MutedTextBrush", "#94A0AB"),
+            Text = find("TextFillColorPrimaryBrush") ?? new ImmutableSolidColorBrush(Color.Parse("#E4E9EE")),
+            Panel = Get("PanelBrush", "#1B2129"),
             PanelBorder = border,
             LostCell = Faint(lost, 0.18),
-            GoodFaint = Faint(good, 0.35),
-            LostFaint = Faint(lost, 0.5),
+            GoodFaint = Faint(good, 0.55),
+            LostFaint = Faint(lost, 0.8),
             HoverBand = new ImmutableSolidColorBrush(Colors.White, 0.045),
             HoverCell = new ImmutableSolidColorBrush(Colors.White, 0.18),
             Thumb = new ImmutableSolidColorBrush(Colors.White, 0.10),
-            ThumbPen = new ImmutablePen(new ImmutableSolidColorBrush(Colors.White, 0.35), 1),
+            ThumbPen = new ImmutablePen(new ImmutableSolidColorBrush(Colors.White, 0.9), 1.5),
             RulerPen = new ImmutablePen(Faint(border, 1), 1),
         };
     }
@@ -898,7 +898,7 @@ internal sealed class SignalGridCanvas : Control
 internal sealed class SignalOverviewBar : Control
 {
     // Rangs d'affichage d'un pixel de la bande.
-    private const byte None = 0, Good = 1, Medium = 2, Event = 3, Bad = 4, LostFaint = 5, Lost = 6;
+    private const byte None = 0, Good = 1, Medium = 2, Event = 3, Bad = 4, Host = 5, LostFaint = 6, Lost = 7;
 
     private readonly SignalGrid _owner;
     private byte[] _pixels = [];
@@ -1000,6 +1000,10 @@ internal sealed class SignalOverviewBar : Control
                 {
                     sum.Outage = true;
                 }
+                else if (layout.Markers[row.MarkerIndex].Kind == MarkerKind.HostEvent)
+                {
+                    sum.Host = true;
+                }
                 else
                 {
                     sum.Event = true;
@@ -1013,11 +1017,18 @@ internal sealed class SignalOverviewBar : Control
             _pixels[y] =
                 s.Outage || (s.Lost > 0 && s.Lost * 50 >= s.Done) ? Lost                        // ≥ 2 % de pertes
                 : s.Lost > 0 ? LostFaint
+                : s.Host ? Host
                 : s.Done > 0 && s.Bad * 20 >= s.Done && s.Bad >= 2 ? Bad                        // ≥ 5 % de « mauvais »
                 : s.Event ? Event
                 : s.Done > 0 && (s.Medium + s.Bad) * 100 >= s.Done * 15 ? Medium               // ≥ 15 % au-dessus de « bon »
                 : s.Done > 0 ? Good
                 : None;
+        }
+
+        // Un test long tasse plusieurs lignes par pixel : pertes et événements du poste gardent au moins 2 px.
+        for (var y = size - 1; y > 0; y--)
+        {
+            if (_pixels[y - 1] >= Host && _pixels[y] < _pixels[y - 1]) _pixels[y] = _pixels[y - 1];
         }
 
         _builtVersion = layout.Version;
@@ -1028,7 +1039,7 @@ internal sealed class SignalOverviewBar : Control
     private struct PixelSums
     {
         public int Done, Medium, Bad, Lost;
-        public bool Outage, Event;
+        public bool Outage, Event, Host;
     }
 
     public override void Render(DrawingContext context)
@@ -1054,6 +1065,7 @@ internal sealed class SignalOverviewBar : Control
                 Medium => b.Medium,
                 Event => b.Outage,
                 Bad => b.Bad,
+                Host => b.Host,
                 LostFaint => b.LostFaint,
                 Lost => b.Lost,
                 _ => null,

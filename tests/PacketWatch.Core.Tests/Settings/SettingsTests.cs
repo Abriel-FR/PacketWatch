@@ -44,8 +44,8 @@ public sealed class SettingsTests : IDisposable
         var store = new SettingsStore(_folder);
         var settings = new AppSettings
         {
-            Language = UiLanguage.French, IntervalMs = 500, ExportFormat = ExportFileFormat.Csv, PanelWidth = 720, PanelHidden = true,
-            PanelSegment = SidePanelSegment.Host, WindowWidth = 1000, WindowHeight = 600, WindowMaximized = true,
+            Language = UiLanguage.French, IntervalMs = 500, ExportFormat = ExportFileFormat.Csv, SidePanelWidth = 720,
+            WindowWidth = 1000, WindowHeight = 600, WindowMaximized = true,
         };
 
         Assert.True(store.Save(new AppSettings()));
@@ -71,6 +71,15 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(new AppSettings { WindowHeight = 650 }, read);
     }
 
+    /// <summary>L'ancien panneau (chemin réseau, 600 px, masquable) ne doit ni élargir ni cacher le récapitulatif.</summary>
+    [Fact]
+    public void Panel_settings_of_the_previous_screen_are_ignored()
+    {
+        var read = StoreWith("""{ "panelWidth": 600, "panelHidden": true, "panelSegment": "Path", "intervalMs": 500 }""").Load();
+
+        Assert.Equal(new AppSettings { IntervalMs = 500 }, read);
+    }
+
     [Fact]
     public void Save_failure_is_reported_without_exception()
     {
@@ -85,15 +94,15 @@ public sealed class SettingsTests : IDisposable
     {
         var saved = new AppSettings
         {
-            IntervalMs = 1000, ExportFormat = ExportFileFormat.Csv, PanelWidth = 720, PanelHidden = true,
-            PanelSegment = SidePanelSegment.Host, WindowWidth = 1000,
+            IntervalMs = 1000, ExportFormat = ExportFileFormat.Csv, SidePanelWidth = 720,
+            WindowWidth = 1000,
         };
         var shared = new TestTabShared();
 
         shared.Restore(saved);
 
         Assert.Equal(1000, shared.IntervalMs);
-        Assert.True(shared.PathVisibility.IsHidden);
+        Assert.Equal(720, shared.SidePanelWidth);
         Assert.Equal(saved, shared.Snapshot(new AppSettings { WindowWidth = 1000 }));
     }
 

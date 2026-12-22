@@ -17,7 +17,7 @@ using PacketWatch.Core.Tests.NetworkPath;
 namespace PacketWatch.Core.Tests.Lot28;
 
 /// <summary>
-/// Lot 28 (plan V3 §A3, maquette planche 1) : panneau segmenté « Chemin réseau | Poste », segment « Poste » (cause probable,
+/// Lot 28 (plan V3 §A3, maquette planche 1) : panneau de droite, détail « Poste » (cause probable,
 /// état, compteurs, événements), marquages bleus + infobulle, indicateur enrichi, gigue.
 /// </summary>
 public class HostPanelTests
@@ -190,109 +190,68 @@ public class HostPanelTests
         s.Add(true);
     }
 
-    // ── A. Panneau segmenté ──────────────────────────────────────────────
+    // ── A. Panneau de droite ─────────────────────────────────────────────
 
     [Fact]
-    public async Task Side_panel_shows_path_segment_by_default_and_both_segments_are_selectable()
-    {
-        var b = new Bench();
-        var (tab, _, _) = await b.Started();
-
-        Assert.True(tab.Side.IsShown);
-        Assert.True(tab.Side.CanSelectPath);
-        Assert.Equal(SidePanelSegment.Path, tab.Side.Segment);
-        Assert.True(tab.Side.IsPathSegment);
-
-        tab.Side.SelectHostCommand.Execute(null);
-        Assert.True(tab.Side.IsHostSegment);
-        Assert.False(tab.Side.IsPathSegment);
-        Assert.Equal(SidePanelSegment.Host, b.Vm.Shared.PanelSegment);
-        await b.Vm.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task Segment_choice_is_common_to_all_tabs_like_width_and_hidden_state()
+    public async Task Side_panel_opens_on_the_recap_and_shows_a_detail_on_request()
     {
         var b = new Bench();
         var (first, _, _) = await b.Started();
         var (second, _, _) = await b.Started("1.1.1.1");
+        Assert.True(first.Side.IsRecap);
+        Assert.False(first.Side.IsDetail);
 
-        second.Side.SelectHostCommand.Execute(null);
-        Assert.True(first.Side.IsHostSegment);
+        first.Side.ShowHostCommand.Execute(null);
+        Assert.True(first.Side.IsHost);
+        Assert.True(first.Side.IsDetail);
+        Assert.True(second.Side.IsRecap);   // propre à l'onglet
 
-        first.Side.HideCommand.Execute(null);
-        Assert.False(second.Side.IsShown);
-        Assert.True(second.Side.CanShow);
-        Assert.True(second.Path.IsHidden);           // même état que « Masquer » du chemin
-
-        second.Side.ShowCommand.Execute(null);
-        Assert.True(first.Side.IsShown);
-        Assert.False(first.Path.IsHidden);
+        first.Side.ShowPathCommand.Execute(null);
+        Assert.True(first.Side.IsPath);
+        first.Side.ShowRecapCommand.Execute(null);
+        Assert.True(first.Side.IsRecap);
         await b.Vm.DisposeAsync();
     }
 
     [Fact]
-    public async Task Hiding_from_the_path_panel_hides_the_whole_side_panel()
-    {
-        var b = new Bench();
-        var (tab, _, _) = await b.Started();
-
-        tab.Path.HideCommand.Execute(null);
-        Assert.False(tab.Side.IsShown);
-        Assert.True(tab.Side.CanShow);
-        Assert.Equal("Chemin réseau", tab.Side.ShowLabel);
-
-        tab.Side.ShowCommand.Execute(null);
-        Assert.True(tab.Side.IsShown);
-        Assert.True(tab.Path.IsShown);
-        await b.Vm.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task Badge_counts_the_events_of_the_test()
-    {
-        var b = new Bench();
-        var (tab, _, host) = await b.Started();
-        Assert.False(tab.Side.HasBadge);
-
-        host.Raise(Ev(1, HostEventKind.LinkDown, "1 Gb/s"));
-        host.Raise(Ev(9, HostEventKind.LinkUp, null, "1 Gb/s"));   // EventRaised → rafraîchissement (postToUi synchrone)
-
-        Assert.Equal(2, tab.Side.Badge);
-        Assert.True(tab.Side.HasBadge);
-        await b.Vm.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task No_path_shows_host_segment_and_greys_out_path_segment()
+    public async Task Disabled_path_is_explained_in_its_detail()
     {
         var b = new Bench();
         b.Vm.Shared.PathEnabled = false;
         var (tab, _, _) = await b.Started();
 
-        Assert.True(tab.Side.IsShown);
-        Assert.False(tab.Side.CanSelectPath);
-        Assert.True(tab.Side.IsHostSegment);
-        Assert.Equal(SidePanelViewModel.PathDisabledTooltip, tab.Side.PathSegmentTooltip);
-        Assert.Equal(SidePanelSegment.Path, b.Vm.Shared.PanelSegment);   // le choix commun n'est pas modifié
-
-        tab.Side.SelectPathCommand.Execute(null);
-        Assert.True(tab.Side.IsHostSegment);
-
-        tab.Side.HideCommand.Execute(null);
-        Assert.True(tab.Side.CanShow);
-        Assert.Equal("Poste", tab.Side.ShowLabel);
+        Assert.Equal("Chemin réseau désactivé (--no-path)", tab.Path.EmptyText);
         await b.Vm.DisposeAsync();
     }
 
     [Fact]
-    public async Task Panel_is_absent_before_the_first_test()
+    public async Task Tab_shows_the_route_and_the_recap_of_its_test()
     {
         var b = new Bench();
         var tab = b.Vm.OpenTestTab("8.8.8.8", null)!;
-        Assert.False(tab.Side.IsShown);
-        Assert.False(tab.Side.CanShow);
-        Assert.False(tab.Host.IsAttached);
+        Assert.Equal("Prêt", tab.DiagnosisText);
+        Assert.False(tab.Route.HasRoute);
+        Assert.Equal("Aucun test pour l'instant.", tab.Recap.Headline);
+
+        await tab.StartCommand.ExecuteAsync(null);
+        var session = b.Factory.Sessions[^1];
+        TwoLinkedSeries(session, b.Factory.NextHost!);
+        session.Statistics = new StatisticsSnapshot(46, 36, 10, 12, 12, 12, 5, 2000);
+        tab.Host.Refresh();
+        await tab.StopCommand.ExecuteAsync(null);   // à l'arrêt, le récapitulatif est toujours relu
+
+        Assert.Equal("Connexion stable", tab.DiagnosisText);
+        Assert.Equal("10 sur 46", tab.LostOfSentText);
+        Assert.True(tab.HasLosses);
+        Assert.Equal(["Ce poste", "Destination"], tab.Route.Points.Select(p => p.Name));
+        Assert.Equal("192.168.1.50", tab.Route.Points[0].Address);
+        Assert.Equal("Ethernet, 1 Gb/s", tab.Route.Points[0].Detail);
+        Assert.Equal(RouteTone.Bad, tab.Route.Points[0].Tone);   // cause probable : ce poste
+
+        Assert.Equal(["5 pertes d'affilée", "Lien coupé", "5 pertes d'affilée", "Lien coupé"], tab.Recap.Items.Select(i => i.Title));
+        Assert.Equal("5 pertes dans les 5 s", tab.Recap.Items[1].Detail);
+        Assert.True(tab.Recap.Items[1].IsHostEvent);
+        Assert.Equal("Le problème vient probablement de ce poste.", tab.Recap.Headline);
         await b.Vm.DisposeAsync();
     }
 
@@ -309,7 +268,6 @@ public class HostPanelTests
         Assert.False(tab.Host.IsMonitored);   // ni légende « ◆ », ni « relevé chaque seconde »
         Assert.Equal(HostPanelViewModel.DisabledText, tab.Host.Message);
         Assert.False(tab.Host.HasContent);
-        Assert.False(tab.Side.HasBadge);
         await b.Vm.DisposeAsync();
     }
 
@@ -725,7 +683,7 @@ public class HostPanelTests
         TwoLinkedSeries(session, host);
         tab.Host.Refresh();   // cause probable → indicateur recalculé
 
-        Assert.EndsWith("· cause probable : lien réseau", tab.StabilityDetail);
+        Assert.EndsWith("· cause probable : lien réseau.", tab.StabilityDetail);
         Assert.Contains("Cause probable : lien réseau", tab.StabilityTooltip);
         await b.Vm.DisposeAsync();
     }
@@ -742,7 +700,7 @@ public class HostPanelTests
 
         var info = session.Info!;
         var window = StabilityExplanation.Analyze(session.Results, info.Profile, SignalClassifier.Instance, StabilityThresholds.Default);
-        Assert.Equal("· " + StabilityExplanation.Detail(StabilityState.MinorInstability, window, info.Profile, StabilityThresholds.Default, 200),
+        Assert.Equal(StabilityExplanation.Detail(StabilityState.MinorInstability, window, info.Profile, StabilityThresholds.Default, 200) + ".",
                      tab.StabilityDetail);
         Assert.Equal(StabilityExplanation.Tooltip(StabilityState.MinorInstability, window, info.Profile, StabilityThresholds.Default, 200, session.State),
                      tab.StabilityTooltip);

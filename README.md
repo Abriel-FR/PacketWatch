@@ -32,19 +32,19 @@ PacketWatch pings a destination several times per second and draws each reply as
 | --- | --- |
 | Is my connection stable? | the signal grid and the indicator |
 | Where do these occasional outages come from? | a long test, which timestamps every outage |
-| Where do the losses begin? | the multi-target diagnostic |
+| Where do the losses begin? | the route and the summary of a test, or the multi-target diagnostic |
 | A website or a server does not reply: what is blocking? | the “Service” line of a test |
 | Is it my computer? | network card monitoring |
 | Which card or which Wi-Fi is better? | two tabs, two cards, the same destination |
 | How do I prove it to support? | a timestamped Excel report |
 
-The interface is in English at first launch. The **ENG / FR** button, at the top right, switches it to French, and this choice is kept. PacketWatch changes nothing on the computer or the network, and never switches Wi-Fi.
+The interface is in English at first launch. The switch between the two flags, at the top right, sets it to French, and this choice is kept. PacketWatch changes nothing on the computer or the network, and never switches Wi-Fi.
 
 ## Features
 
 ### A grid you read at a glance
 
-<img src="docs/images/en/window.png" alt="Test window to 8.8.8.8: signal grid, network path, statistics and stability indicator" width="100%">
+<img src="docs/images/en/window.png" alt="Test window to 8.8.8.8: indicator and route at the top, signal grid, recap and summary on the right" width="100%">
 
 | Color | Meaning | Local network | Internet |
 | :---: | --- | --- | --- |
@@ -54,6 +54,8 @@ The interface is in English at first launch. The **ENG / FR** button, at the top
 | 🟥 `\|` | lost ping | no reply | no reply |
 
 The indicator sums up the last minute. The statistics cover the whole test: losses, latencies, jitter and worst loss streak. Up to six tests run in parallel, each in its own tab and with the network card of your choice.
+
+At the top, the **route** shows every device up to the destination. On the right, **“What happened”** timestamps the outages and a **summary** says where the problem starts and what to check.
 
 ### Patterns that speak for themselves
 
@@ -84,7 +86,7 @@ PacketWatch reads the state of the network card every second:
 - VPN up or down;
 - resume from sleep, card errors.
 
-Each event appears in blue in the grid. When events explain most of the losses, a **probable cause** is displayed.
+Clicking “This computer”, at the start of the route, opens this detail. Each event appears in blue in the grid. When events explain most of the losses, a **probable cause** is displayed.
 
 </td>
 </tr>

@@ -8,22 +8,22 @@ namespace PacketWatch.App.Controls;
 internal static class PathPanelLayout
 {
     /// <summary>Largeur du panneau au lancement et au double-clic sur le séparateur.</summary>
-    public const double DefaultPanelWidth = 600;
+    public const double DefaultPanelWidth = 480;
+
+    /// <summary>Panneau le plus étroit pour le récapitulatif et le détail du poste (le chemin réseau demande plus : <see cref="MinPanelWidth"/>).</summary>
+    public const double MinRecapWidth = 320;
 
     /// <summary>Largeur minimale de la colonne de la grille de signal.</summary>
     public const double MinGridWidth = 360;
 
-    /// <summary>Colonne du séparateur (zone de prise ; l'écart visuel entre les deux cadres reste de 12 px).</summary>
+    /// <summary>Colonne du séparateur (zone de prise).</summary>
     public const double SplitterWidth = 12;
 
-    /// <summary>Marges de la fenêtre autour des onglets (<c>Panel Margin="12,6,12,12"</c>).</summary>
-    public const double WindowHorizontalMargins = 24;
-
-    /// <summary>Largeur minimale historique de la fenêtre (panneau masqué).</summary>
+    /// <summary>Largeur minimale historique de la fenêtre (récapitulatif affiché).</summary>
     public const double BaseWindowMinWidth = 720;
 
-    /// <summary>Cadre du panneau → zone des sauts : bordure 1 + 1, marge intérieure 14 + 14.</summary>
-    public const double PanelChrome = 2 + 28;
+    /// <summary>Panneau → zone des sauts : marge intérieure 20 + 20.</summary>
+    public const double PanelChrome = 40;
 
     /// <summary>Zone des sauts → contenu d'une ligne : réserve de la barre de défilement 14, marge de la ligne 6 + 6.</summary>
     public const double RowChrome = 14 + 12;
@@ -84,9 +84,7 @@ internal static class PathPanelLayout
         return Math.Round(Math.Max(minPanel, Math.Min(preferred, max)));
     }
 
-    /// <summary>Largeur minimale de la fenêtre : panneau affiché → grille et panneau à leur minimum.</summary>
-    public static double MinWindowWidth(bool panelShown, double minPanel) =>
-        panelShown
-            ? Math.Max(BaseWindowMinWidth, Math.Ceiling(WindowHorizontalMargins + MinGridWidth + SplitterWidth + minPanel))
-            : BaseWindowMinWidth;
+    /// <summary>Largeur minimale de la fenêtre : grille et panneau à leur minimum.</summary>
+    public static double MinWindowWidth(double minPanel) =>
+        Math.Max(BaseWindowMinWidth, Math.Ceiling(MinGridWidth + SplitterWidth + minPanel));
 }

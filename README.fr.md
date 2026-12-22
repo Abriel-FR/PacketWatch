@@ -32,19 +32,19 @@ PacketWatch interroge une destination plusieurs fois par seconde et dessine chaq
 | --- | --- |
 | Ma connexion est-elle stable ? | la grille de signal et le voyant |
 | D'où viennent ces coupures de temps en temps ? | un test long, qui date chaque coupure |
-| Où les pertes commencent-elles ? | le diagnostic multi-cibles |
+| Où les pertes commencent-elles ? | la route et la synthèse d'un test, ou le diagnostic multi-cibles |
 | Un site ou un serveur ne répond pas : qu'est-ce qui bloque ? | la ligne « Service » d'un test |
 | Est-ce mon poste ? | le suivi de la carte réseau |
 | Quelle carte ou quel Wi-Fi est le meilleur ? | deux onglets, deux cartes, la même destination |
 | Comment le prouver au support ? | un rapport Excel horodaté |
 
-L'interface est en anglais au premier lancement. Le bouton **ENG / FR**, en haut à droite, la passe en français et ce choix est conservé. PacketWatch ne modifie rien sur le poste ni sur le réseau, et ne change jamais de Wi-Fi.
+L'interface est en anglais au premier lancement. L'interrupteur entre les deux drapeaux, en haut à droite, la passe en français et ce choix est conservé. PacketWatch ne modifie rien sur le poste ni sur le réseau, et ne change jamais de Wi-Fi.
 
 ## Fonctionnalités
 
 ### Une grille qui se lit d'un coup d'œil
 
-<img src="docs/images/fenetre.png" alt="Fenêtre de test vers 8.8.8.8 : grille de signal, chemin réseau, statistiques et voyant de stabilité" width="100%">
+<img src="docs/images/fenetre.png" alt="Fenêtre de test vers 8.8.8.8 : voyant et route en haut, grille de signal, récapitulatif et synthèse à droite" width="100%">
 
 | Couleur | Signification | Réseau local | Internet |
 | :---: | --- | --- | --- |
@@ -54,6 +54,8 @@ L'interface est en anglais au premier lancement. Le bouton **ENG / FR**, en haut
 | 🟥 `\|` | ping perdu | sans réponse | sans réponse |
 
 Le voyant résume la dernière minute. Les statistiques couvrent tout le test : pertes, latences, gigue et pire série de pertes. Jusqu'à six tests tournent en parallèle, chacun dans son onglet et avec la carte réseau de votre choix.
+
+En haut, la **route** montre chaque équipement jusqu'à la destination. À droite, **« Ce qui s'est passé »** date les coupures et une **synthèse** dit où le problème commence et quoi vérifier.
 
 ### Des motifs qui parlent
 
@@ -84,7 +86,7 @@ PacketWatch relit l'état de la carte réseau chaque seconde :
 - VPN monté ou tombé ;
 - sortie de veille, erreurs de la carte.
 
-Chaque événement apparaît en bleu dans la grille. Quand ils expliquent la plupart des pertes, une **cause probable** s'affiche.
+Un clic sur « Ce poste », au début de la route, ouvre ce détail. Chaque événement apparaît en bleu dans la grille. Quand ils expliquent la plupart des pertes, une **cause probable** s'affiche.
 
 </td>
 </tr>

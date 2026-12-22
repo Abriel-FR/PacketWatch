@@ -53,6 +53,7 @@
   <!-- Lot 17 : tests des ViewModels (libellés internes de « Réseaux à proximité ») -->
   <ItemGroup>
     <InternalsVisibleTo Include="PacketWatch.Core.Tests" />
+    <InternalsVisibleTo Include="PacketWatch.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>

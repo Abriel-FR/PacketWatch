@@ -82,7 +82,7 @@ public sealed class PathPanelLayoutTests
         var min = PathPanelLayout.MinPanelWidth(Cell, 30);
         var row = Hops(min) - PathPanelLayout.RowChrome;
         Assert.True(row - PathPanelLayout.FixedColumns - 30 * Cell >= PathPanelLayout.EquipmentHardMinWidth);
-        Assert.InRange(min, 500, PathPanelLayout.DefaultPanelWidth);
+        Assert.InRange(min, 500, 700);
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public sealed class PathPanelLayoutTests
     [InlineData(1200, 1356, 984)]   // la grille garde 360 px
     [InlineData(300, 1356, 560)]    // jamais sous le minimum du panneau
     [InlineData(800, 800, 560)]     // zone trop étroite : le panneau garde son minimum
-    [InlineData(0, 1356, 600)]      // largeur inconnue → défaut
+    [InlineData(0, 1356, 560)]      // largeur inconnue → défaut, ramené au minimum
     [InlineData(700, double.PositiveInfinity, 700)]
     public void Panel_width_is_clamped_between_its_minimum_and_the_grid_minimum(double preferred, double area, double expected)
     {
@@ -99,10 +99,10 @@ public sealed class PathPanelLayoutTests
     }
 
     [Fact]
-    public void Window_minimum_leaves_room_for_both_minimums_only_when_the_panel_is_shown()
+    public void Window_minimum_grows_only_for_the_network_path()
     {
-        Assert.Equal(PathPanelLayout.BaseWindowMinWidth, PathPanelLayout.MinWindowWidth(false, 560));
-        Assert.Equal(24 + 360 + 12 + 560, PathPanelLayout.MinWindowWidth(true, 560));
+        Assert.Equal(PathPanelLayout.BaseWindowMinWidth, PathPanelLayout.MinWindowWidth(PathPanelLayout.MinRecapWidth));
+        Assert.Equal(360 + 12 + 560, PathPanelLayout.MinWindowWidth(560));
     }
 
     [Fact]

@@ -21,7 +21,7 @@
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.badge">
-      <Setter Property="Background" Value="#21262D" />
+      <Setter Property="Background" Value="#2A323B" />
       <Setter Property="CornerRadius" Value="3" />
       <Setter Property="Padding" Value="6,1" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -31,7 +31,7 @@
       <Setter Property="Foreground" Value="#C9D1D9" />
     </Style>
     <Style Selector="Border.hop">
-      <Setter Property="BorderBrush" Value="#21262D" />
+      <Setter Property="BorderBrush" Value="#2A323B" />
       <Setter Property="BorderThickness" Value="0,1,0,0" />
       <Setter Property="Padding" Value="6,7" />
       <Setter Property="Background" Value="Transparent" />
@@ -46,8 +46,8 @@
 
   <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
 
-    <!-- En-tête : titre, nombre de sauts, « stable depuis », Relancer, Masquer -->
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
+    <!-- En-tête : titre, nombre de sauts, « stable depuis », Relancer -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
       <PathIcon Grid.Column="0" Width="14" Height="14" Foreground="{StaticResource MutedTextBrush}"
                 Data="M5,4 A2,2 0 1 1 5,8 A2,2 0 1 1 5,4 Z M19,16 A2,2 0 1 1 19,20 A2,2 0 1 1 19,16 Z M7,5.5 H13 A3.5,3.5 0 0 1 13,12.5 H11 A3.5,3.5 0 0 0 11,19.5 H17 V18 H11 A2,2 0 0 1 11,14 H13 A5,5 0 0 0 13,4 H7 Z" />
       <TextBlock Grid.Column="1" Text="{x:Static l:Ui.NetworkPath}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center" />
@@ -56,10 +56,6 @@
                  Background="Transparent" ToolTip.Tip="{Binding HeaderTooltip}" ToolTip.ShowDelay="250" />
       <Button Grid.Column="3" Classes="small" Content="{x:Static l:Ui.Rediscover}" Command="{Binding RediscoverCommand}"
               ToolTip.Tip="{x:Static l:Ui.RediscoverTip}" />
-      <Button Grid.Column="4" Classes="small" Width="28" Padding="0" Command="{Binding HideCommand}"
-              HorizontalContentAlignment="Center" ToolTip.Tip="{x:Static l:Ui.HidePathTip}">
-        <PathIcon Width="10" Height="10" Data="M2,0 L8,6 L2,12 L0.6,10.6 L5.2,6 L0.6,1.4 Z" />
-      </Button>
     </Grid>
 
     <!-- Titres des colonnes -->
@@ -136,7 +132,7 @@
     </ScrollViewer>
 
     <!-- Encart d'explication (§V2.2.1, perte non propagée) -->
-    <Border Grid.Row="4" Background="#1C2128" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
+    <Border Grid.Row="4" Background="#20272F" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
             CornerRadius="6" Padding="12,10"
             IsVisible="{Binding FindingDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">

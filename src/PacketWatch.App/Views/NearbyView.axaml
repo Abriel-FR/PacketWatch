@@ -45,14 +45,14 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Background" Value="#21262D" />
+      <Setter Property="Background" Value="#2A323B" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.seg.on">
       <Setter Property="Background" Value="#1F2D3D" />
     </Style>
     <Style Selector="Border.badge">
-      <Setter Property="Background" Value="#21262D" />
+      <Setter Property="Background" Value="#2A323B" />
       <Setter Property="CornerRadius" Value="3" />
       <Setter Property="Padding" Value="6,1" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -93,7 +93,7 @@
     <Style Selector="Button.test.current:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="#1F2D3D" />
       <Setter Property="BorderBrush" Value="#1F6FEB" />
-      <Setter Property="Foreground" Value="#E6EDF3" />
+      <Setter Property="Foreground" Value="#E4E9EE" />
     </Style>
     <!-- Tableau Wi-Fi -->
     <Style Selector="Grid.wifirow > TextBlock">
@@ -108,7 +108,7 @@
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
     </Style>
     <Style Selector="Border.note">
-      <Setter Property="Background" Value="#1C2128" />
+      <Setter Property="Background" Value="#20272F" />
       <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
@@ -276,7 +276,7 @@
               <ItemsControl ItemsSource="{Binding WifiRows}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:WifiRowViewModel">
-                    <Border BorderBrush="#21262D" BorderThickness="0,1,0,0" Background="{Binding RowBackground}">
+                    <Border BorderBrush="#2A323B" BorderThickness="0,1,0,0" Background="{Binding RowBackground}">
                       <Grid Classes="wifirow" MinHeight="40">
                         <Grid.ColumnDefinitions>
                           <ColumnDefinition Width="Auto" SharedSizeGroup="cSig" />

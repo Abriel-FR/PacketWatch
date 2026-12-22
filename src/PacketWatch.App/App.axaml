@@ -9,15 +9,26 @@
     <SolidColorBrush x:Key="SignalBadBrush" Color="#F0883E" />
     <SolidColorBrush x:Key="SignalLostBrush" Color="#F85149" />
     <SolidColorBrush x:Key="SignalSilentBrush" Color="#6E7681" />
-    <SolidColorBrush x:Key="OutageBrush" Color="#8B949E" />
+    <SolidColorBrush x:Key="OutageBrush" Color="#94A0AB" />
     <SolidColorBrush x:Key="HostEventBrush" Color="#58A6FF" />
-    <SolidColorBrush x:Key="MutedTextBrush" Color="#8B949E" />
-    <SolidColorBrush x:Key="PanelBrush" Color="#161B22" />
-    <SolidColorBrush x:Key="PanelBorderBrush" Color="#30363D" />
-    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#0D1117" />
+    <SolidColorBrush x:Key="MutedTextBrush" Color="#94A0AB" />
+    <SolidColorBrush x:Key="PanelBrush" Color="#1B2129" />
+    <SolidColorBrush x:Key="PanelBorderBrush" Color="#39424D" />
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#14181E" />
+    <!-- Barre des onglets et pied d'un test, plus sombres que la fenêtre -->
+    <SolidColorBrush x:Key="ChromeBrush" Color="#0E1115" />
+    <SolidColorBrush x:Key="FieldBrush" Color="#0B0E12" />
+    <SolidColorBrush x:Key="ButtonBrush" Color="#262D36" />
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#2B5C8A" />
+    <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#356DA2" />
+    <SolidColorBrush x:Key="TextBrush" Color="#E4E9EE" />
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
   </Application.Resources>
   <Application.Styles>
-    <FluentTheme />
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#2B5C8A" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
   </Application.Styles>
 </Application>

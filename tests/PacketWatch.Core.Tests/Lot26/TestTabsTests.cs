@@ -825,22 +825,14 @@ public class TestTabsTests
     }
 
     [Fact]
-    public async Task Path_hidden_state_and_width_are_common_to_all_tabs()
+    public async Task Side_panel_width_is_common_to_all_tabs()
     {
         var h = new Harness();
         var a = h.Vm.OpenTestTab("8.8.8.8", null)!;
         var b = h.Vm.OpenTestTab("1.1.1.1", null)!;
-        Assert.Equal(600, h.Vm.Shared.PathPanelWidth);
+
+        Assert.Equal(480, h.Vm.Shared.SidePanelWidth);
         Assert.Same(a.Shared, b.Shared);
-
-        a.Path.HideCommand.Execute(null);
-        Assert.True(b.Path.IsHidden);
-        var c = h.Vm.OpenTestTab("9.9.9.9", null)!;
-        Assert.True(c.Path.IsHidden);
-
-        c.Path.ShowCommand.Execute(null);
-        Assert.False(a.Path.IsHidden);
-        Assert.False(b.Path.IsHidden);
         await h.Vm.DisposeAsync();
     }
 

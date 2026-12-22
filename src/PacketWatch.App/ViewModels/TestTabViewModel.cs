@@ -26,6 +26,7 @@ namespace PacketWatch.App.ViewModels;
 public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
 {
     private const string None = DisplayFormat.None;
+    private const int RecapIntervalMs = 1000;
     private static string ExportIdleLabel => Lang.T("Exporter les données", "Export data");
     internal static string NewTestTitle => Lang.T("Nouveau test", "New test");
     internal static string AutomaticName => Lang.T("Automatique", "Automatic");
@@ -45,6 +46,8 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     private bool _refreshingInterfaces;
     private int _refreshPending;
     private int _exportStamp;
+    private double _recentLossPercent;      // perte de la destination sur la fenêtre de l'indicateur
+    private long _recapTick = -RecapIntervalMs;
     private bool _exportOpen;
 
     internal TestTabViewModel(TestTabServices services, string? destination, SourceInterface? card, int intervalMs)
@@ -54,10 +57,10 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         SelectedInterval = Intervals.FirstOrDefault(i => i.Milliseconds == intervalMs)
                            ?? Intervals.First(i => i.Milliseconds == ProbeOptions.DefaultIntervalMs);
         Destination = destination?.Trim() ?? "";
-        Path = new PathPanelViewModel(services.PostToUi, services.Shared.PathVisibility);
+        Path = new PathPanelViewModel(services.PostToUi);
+        Path.SnapshotChanged += OnPathChanged;
         Host = new HostPanelViewModel(services.PostToUi, services.Shared.HostRefreshInterval, services.Shared.IsWindows);
         Host.CorrelationChanged += OnCorrelationChanged;
-        Side = new SidePanelViewModel(Path, Host, services.Shared);
         Service = new ServiceLineViewModel(services.ServiceTester, services.PostToUi, RetestServiceAsync);
         IsPathEnabled = services.Shared.PathEnabled;
         SupportsInterfaceSelection = services.Interfaces.SupportsSelection;
@@ -138,6 +141,11 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     [ObservableProperty] public partial string SentText { get; set; } = None;
     [ObservableProperty] public partial string ReceivedText { get; set; } = None;
     [ObservableProperty] public partial string LostText { get; set; } = None;
+
+    /// <summary>« 5 sur 1 520 » : pings perdus sur pings envoyés.</summary>
+    [ObservableProperty] public partial string LostOfSentText { get; private set; } = None;
+
+    [ObservableProperty] public partial bool HasLosses { get; private set; }
     [ObservableProperty] public partial string LossPercentText { get; set; } = None;
     [ObservableProperty] public partial string MinText { get; set; } = None;
     [ObservableProperty] public partial string AvgText { get; set; } = None;
@@ -151,13 +159,19 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
 
     [ObservableProperty] public partial string StabilityText { get; set; } = "";
 
-    /// <summary>Précision chiffrée à côté du voyant (« · 2 pertes sur 1 min ») ; vide si rien à préciser.</summary>
+    /// <summary>Précision chiffrée sous le titre (« 2 pertes sur 1 min. ») ; vide si rien à préciser.</summary>
     [ObservableProperty] public partial string StabilityDetail { get; set; } = "";
 
     /// <summary>Infobulle du voyant : chiffres de la fenêtre glissante et règles (§6.5).</summary>
     [ObservableProperty] public partial string? StabilityTooltip { get; set; }
 
     [ObservableProperty] public partial string StatusText { get; set; } = "";
+
+    /// <summary>Grand titre du test : l'indicateur, ou l'état (« Prêt », « Résolution… ») tant qu'il n'y a rien à juger.</summary>
+    [ObservableProperty] public partial string DiagnosisText { get; private set; } = "";
+
+    /// <summary>« Test en cours, démarré le 22/12/2026 14:02:00 » ; vide sans test.</summary>
+    [ObservableProperty] public partial string ProgressText { get; private set; } = "";
     [ObservableProperty] public partial string? LastError { get; set; }
 
     /// <summary>Infobulle de la dernière erreur : le message, plus l'emplacement du journal technique (§7).</summary>
@@ -178,14 +192,20 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     /// <summary>Test affiché par <c>SignalGrid</c> ; suit <c>_session</c>.</summary>
     [ObservableProperty] public partial IMonitoringSession? DisplayedSession { get; private set; }
 
-    /// <summary>Panneau « Chemin réseau » à droite de la grille.</summary>
+    /// <summary>Détail « Chemin réseau » du panneau de droite.</summary>
     public PathPanelViewModel Path { get; }
 
-    /// <summary>Lot 28 : segment « Poste » du panneau de droite.</summary>
+    /// <summary>Lot 28 : détail « Ce poste » du panneau de droite.</summary>
     public HostPanelViewModel Host { get; }
 
-    /// <summary>Lot 28 : panneau de droite à deux segments « Chemin réseau | Poste ».</summary>
-    public SidePanelViewModel Side { get; }
+    /// <summary>Panneau de droite : récapitulatif, ou détail ouvert par un clic sur la route.</summary>
+    public SidePanelViewModel Side { get; } = new();
+
+    /// <summary>Route horizontale, de ce poste à la destination.</summary>
+    public RouteViewModel Route { get; } = new();
+
+    /// <summary>« Ce qui s'est passé » et « Synthèse ».</summary>
+    public RecapViewModel Recap { get; } = new();
 
     /// <summary>Légende « · saut muet (chemin) » : relevé du chemin actif pour ce lancement.</summary>
     [ObservableProperty] public partial bool IsPathEnabled { get; private set; }
@@ -520,6 +540,8 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         _session = session;
         DisplayedSession = session;
         Attach(session);
+        _recapTick = -RecapIntervalMs;
+        Recap.Attach(session);
         Path.Attach(session);
         Host.Attach(session);
         Refresh();
@@ -611,6 +633,10 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         ApplyInfo(s?.Info);
         ApplyStatistics(s?.Info is null ? null : s.Statistics);
         ApplyStability(s);
+        DiagnosisText = _starting is not null || StabilityText.Length == 0 ? StatusText : StabilityText;
+        ProgressText = s?.Info is null ? "" : Lang.T($"{StatusText}, démarré le {StartedText}", $"{StatusText}, started {StartedText}");
+        ApplyRoute(s);
+        ApplyRecap(s, state);
         IsActive = _starting is not null || HasActiveTest;
         UpdateTitle(state);
 
@@ -677,13 +703,16 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     {
         if (st is null)
         {
-            SentText = ReceivedText = LostText = LossPercentText = MinText = AvgText = MaxText = WorstStreakText = JitterText = None;
+            HasLosses = false;
+            SentText = ReceivedText = LostText = LostOfSentText = LossPercentText = MinText = AvgText = MaxText = WorstStreakText = JitterText = None;
             return;
         }
 
         SentText = DisplayFormat.Count(st.Sent);
         ReceivedText = DisplayFormat.Count(st.Received);
         LostText = DisplayFormat.Count(st.Lost);
+        HasLosses = st.Lost > 0;
+        LostOfSentText = Lang.T($"{LostText} sur {SentText}", $"{LostText} of {SentText}");
         LossPercentText = DisplayFormat.Percent(st.LossPercent);
         MinText = DisplayFormat.Rtt(st.MinRttMs);      // « < 1 ms » comme la grille (relevé de recette du lot 7)
         AvgText = DisplayFormat.AvgRtt(st.AvgRttMs);
@@ -711,9 +740,10 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         {
             var intervalMs = s.Options.Probe.IntervalMs;
             var window = StabilityExplainer.Analyze(s.Results, info.Profile, _classifier, _thresholds);
+            _recentLossPercent = window.LossPercent;
             var correlation = Host.Correlation;   // lot 28 : cause probable du poste (texte inchangé sans cause)
             var detail = StabilityExplainer.Detail(Stability, window, info.Profile, _thresholds, intervalMs, correlation);
-            StabilityDetail = detail.Length == 0 ? "" : "· " + detail;
+            StabilityDetail = detail.Length == 0 ? "" : char.ToUpper(detail[0], DisplayFormat.Culture) + detail[1..] + ".";
             StabilityTooltip = StabilityExplainer.Tooltip(Stability, window, info.Profile, _thresholds, intervalMs, s.State,
                                                           correlation, s.Options.Host);
         }
@@ -728,7 +758,51 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     /// <summary>Cause probable recalculée par le segment « Poste » (thread UI) : texte de l'indicateur mis à jour.</summary>
     private void OnCorrelationChanged(object? sender, EventArgs e)
     {
-        if (!_disposed) ApplyStability(_session);
+        if (_disposed) return;
+        ApplyStability(_session);
+        ApplyRoute(_session);
+    }
+
+    private void OnPathChanged(object? sender, EventArgs e)
+    {
+        if (!_disposed) ApplyRoute(_session);
+    }
+
+    private void ApplyRoute(IMonitoringSession? s)
+    {
+        try
+        {
+            Route.Show(s?.Info is not { } info ? null : new RouteInput(info, s.Statistics)
+            {
+                Stability = s.Stability,
+                RecentLossPercent = _recentLossPercent,
+                Path = Path.Snapshot,
+                Host = s.Host?.Current,
+                IsHostSuspected = Host.HasCause,
+                LossThresholdPercent = Path.LossThresholdPercent,
+            });
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : route : {0}", ex);
+        }
+    }
+
+    /// <summary>Au plus une fois par seconde pendant le test ; toujours en pause et à l'arrêt, où plus rien ne suivrait.</summary>
+    private void ApplyRecap(IMonitoringSession? s, SessionState state)
+    {
+        if (s?.Info is null) return;
+        var now = Environment.TickCount64;
+        if (state == SessionState.Running && now - _recapTick < RecapIntervalMs) return;
+        _recapTick = now;
+        try
+        {
+            Recap.Update(Path.Snapshot, Host.Correlation);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceError("PacketWatch UI : récapitulatif : {0}", ex);
+        }
     }
 
     private void UpdateCommands()
@@ -792,10 +866,10 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         var session = _session;
         _session = null;
         Detach(session);
+        Path.SnapshotChanged -= OnPathChanged;
         Path.Dispose();
         Host.CorrelationChanged -= OnCorrelationChanged;
         Host.Dispose();
-        Side.Dispose();
         if (session is not null)
         {
             try { await session.StopAsync(); } catch (Exception ex) { Trace.TraceError("PacketWatch UI : {0}", ex); }
