@@ -6,7 +6,7 @@ using PacketWatch.Core.Statistics;
 
 namespace PacketWatch.Core.Tests.AppViewModels;
 
-/// <summary>Lot 19 : la découpe en lignes suit la largeur de la grille (groupes de 10 entiers, 60 au plus).</summary>
+/// <summary>Lot 19 : la découpe en lignes suit la largeur de la grille (groupes de 10 entiers, 240 au plus).</summary>
 public sealed class SignalGridLayoutTests
 {
     private static ResultStore Store(int count)
@@ -41,8 +41,9 @@ public sealed class SignalGridLayoutTests
     [InlineData(0, 10)]
     [InlineData(25, 20)]
     [InlineData(40, 40)]
-    [InlineData(99, 60)]
-    public void Row_width_is_whole_groups_between_10_and_60(int requested, int expected)
+    [InlineData(99, 90)]
+    [InlineData(999, 240)]
+    public void Row_width_is_whole_groups_between_10_and_240(int requested, int expected)
     {
         var layout = new SignalGridLayout();
         layout.SetRowSymbols(requested);
@@ -55,6 +56,17 @@ public sealed class SignalGridLayoutTests
         var store = Store(125);
         var layout = Build(store, 125, [], 40);
         Assert.Equal([(GridRowKind.Data, 0, 40), (GridRowKind.Data, 40, 40), (GridRowKind.Data, 80, 40), (GridRowKind.Data, 120, 5)], Rows(layout));
+    }
+
+    [Fact]
+    public void Widest_rows_count_every_ping()
+    {
+        var store = Store(500);
+        var layout = Build(store, 500, [], 240);
+        Assert.Equal([(GridRowKind.Data, 0, 240), (GridRowKind.Data, 240, 240), (GridRowKind.Data, 480, 20)], Rows(layout));
+        Assert.True(layout[0].Settled);
+        Assert.Equal(240, layout[0].Done);
+        Assert.Equal(35, layout[0].Lost);   // séquences 0, 7… 238
     }
 
     [Fact]

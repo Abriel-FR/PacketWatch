@@ -70,6 +70,15 @@ public sealed class TestScreenTests
         }
     }
 
+    /// <summary>Les lignes de la grille vont jusqu'à la barre de défilement : il reste moins d'un groupe de 10 symboles.</summary>
+    private static void AssertFilled(SignalGrid grid)
+    {
+        var m = grid.Metrics;
+        var width = grid.GetVisualDescendants().OfType<SignalGridCanvas>().Single().Bounds.Width;
+        Assert.Equal(m.Groups, grid.Layout.RowGroups);
+        Assert.InRange(width - m.GridRight, 0, m.GroupWidth + m.CellWidth);
+    }
+
     [Theory]
     [InlineData(1380, 700, UiLanguage.French)]
     [InlineData(1920, 1040, UiLanguage.English)]
@@ -88,6 +97,7 @@ public sealed class TestScreenTests
         var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
         Assert.True(grid.Bounds.Height >= 80, $"grille de {grid.Bounds.Height} px");
         Assert.True(grid.Bounds.Width >= 340, $"grille de {grid.Bounds.Width} px");
+        AssertFilled(grid);
 
         var texts = VisibleTexts(window);
         Assert.Contains(tab.Recap.Headline, texts);
@@ -95,6 +105,24 @@ public sealed class TestScreenTests
         Assert.Contains(language == UiLanguage.French ? "Cliquez sur un point pour voir le détail du chemin réseau complet." : "Click a point to see the details of the full network path.", texts);
         var losses = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.LostOfSentText);
         Assert.True(InWindow(losses, window).Bottom <= height + 0.5, "statistiques hors de la fenêtre");
+    });
+
+    [Fact]
+    public Task Grid_follows_the_splitter() => Show(1920, 1040, UiLanguage.French, (window, tab) =>
+    {
+        var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
+        var symbols = grid.Layout.RowSymbols;
+        Assert.True(symbols > 60, $"{symbols} symboles par ligne");
+
+        tab.Shared.SidePanelWidth = 1200;
+        Render(window);
+        AssertFilled(grid);
+        Assert.True(grid.Layout.RowSymbols < symbols);
+
+        tab.Shared.SidePanelWidth = 320;
+        Render(window);
+        AssertFilled(grid);
+        Assert.True(grid.Layout.RowSymbols > symbols);
     });
 
     [Fact]

@@ -9,7 +9,7 @@ namespace PacketWatch.App.Controls;
 /// <summary>Nature d'une ligne de la grille.</summary>
 internal enum GridRowKind : byte
 {
-    /// <summary>Jusqu'à <see cref="SignalGridLayout.RowSymbols"/> pings consécutifs (60 au plus).</summary>
+    /// <summary>Jusqu'à <see cref="SignalGridLayout.RowSymbols"/> pings consécutifs.</summary>
     Data,
     /// <summary>Marquage simple (reprise isolée, route, réseau perdu / rétabli).</summary>
     Marker,
@@ -37,20 +37,23 @@ internal struct GridRow
 }
 
 /// <summary>
-/// Découpe incrémentale des résultats en lignes (§6.2) : 60 pings par ligne,
+/// Découpe incrémentale des résultats en lignes (§6.2) : 60 pings par ligne par défaut,
 /// ligne coupée à chaque marquage (règle du prototype, lot 5). Sans dépendance graphique.
 /// </summary>
 /// <remarks>
 /// <para>Appelé uniquement depuis le thread UI.</para>
-/// <para>Lot 19 : grille trop étroite pour 60 symboles (séparateur grille / chemin) → lignes de 50, 40… 10 pings
+/// <para>La grille affichée remplit sa largeur : lignes de 10 à <see cref="MaxSymbolsPerRow"/> pings
 /// (<see cref="SetRowSymbols"/>, groupes de 10 entiers) ; la découpe est alors refaite depuis le début du test.</para>
 /// </remarks>
 internal sealed class SignalGridLayout
 {
-    /// <summary>Pings par ligne au plus (grille assez large) ; aussi la largeur des lignes du résumé texte.</summary>
+    /// <summary>Pings par ligne du résumé texte et du multi-cibles (au plus).</summary>
     public const int SymbolsPerRow = 60;
     public const int GroupSize = 10;
     public const int GroupsPerRow = SymbolsPerRow / GroupSize;
+
+    /// <summary>Pings par ligne au plus dans la grille affichée (écran très large) ; les comptes d'une ligne tiennent dans un octet.</summary>
+    public const int MaxSymbolsPerRow = 240;
 
     private readonly List<GridRow> _rows = [];
     private IReadOnlyList<SessionMarker> _markers = [];
@@ -64,19 +67,19 @@ internal sealed class SignalGridLayout
 
     public int RowCount => _rows.Count;
 
-    /// <summary>Pings par ligne actuellement (multiple de <see cref="GroupSize"/>, de 10 à <see cref="SymbolsPerRow"/>).</summary>
+    /// <summary>Pings par ligne actuellement (multiple de <see cref="GroupSize"/>, de 10 à <see cref="MaxSymbolsPerRow"/>).</summary>
     public int RowSymbols { get; private set; } = SymbolsPerRow;
 
     /// <summary>Groupes de 10 par ligne actuellement.</summary>
     public int RowGroups => RowSymbols / GroupSize;
 
     /// <summary>
-    /// Change le nombre de pings par ligne (ramené à un multiple de 10 entre 10 et 60). S'il change, la découpe est
+    /// Change le nombre de pings par ligne (ramené à un multiple de 10 entre 10 et <see cref="MaxSymbolsPerRow"/>). S'il change, la découpe est
     /// vidée : le prochain <see cref="Update"/> la refait depuis le premier ping. Rend vrai si la découpe a été vidée.
     /// </summary>
     public bool SetRowSymbols(int symbols)
     {
-        var n = Math.Clamp(symbols / GroupSize * GroupSize, GroupSize, SymbolsPerRow);
+        var n = Math.Clamp(symbols / GroupSize * GroupSize, GroupSize, MaxSymbolsPerRow);
         if (n == RowSymbols) return false;
         RowSymbols = n;
         Reset();
@@ -187,7 +190,7 @@ internal sealed class SignalGridLayout
     {
         var changed = false;
         var prefixSettled = true;
-        Span<ProbeResult> buffer = stackalloc ProbeResult[SymbolsPerRow];
+        Span<ProbeResult> buffer = stackalloc ProbeResult[RowSymbols];
         var rows = CollectionsMarshal.AsSpan(_rows);
 
         for (var r = _firstUnsettled; r < rows.Length; r++)

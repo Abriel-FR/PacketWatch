@@ -15,7 +15,7 @@ using PacketWatch.Core.Session;
 namespace PacketWatch.App.Controls;
 
 /// <summary>
-/// Grille de signal (§6.2) : un symbole par ping, 60 par ligne horodatée, lignes de marquage intercalées.
+/// Grille de signal (§6.2) : un symbole par ping, lignes horodatées qui remplissent la largeur, lignes de marquage intercalées.
 /// Ne dessine que les lignes visibles ; suit le direct tant que l'utilisateur ne remonte pas.
 /// </summary>
 /// <remarks>
@@ -207,7 +207,7 @@ public sealed class SignalGrid : UserControl
     }
 
     /// <summary>
-    /// Lot 19 : adapte le nombre de pings par ligne à la largeur (groupes de 10 entiers, 60 au plus). Au changement,
+    /// Lot 19 : adapte le nombre de pings par ligne à la largeur (groupes de 10 entiers). Au changement,
     /// la découpe est refaite ; en direct la grille reste en bas, sinon le premier ping visible reste en haut.
     /// </summary>
     private void Reflow()
@@ -439,11 +439,11 @@ internal sealed class GridMetrics
 
     public double GridRight => GridLeft + Groups * GroupWidth - GapWidth;
 
-    /// <summary>Groupes de 10 entiers qui tiennent dans une largeur de zone de dessin (1 à 6).</summary>
+    /// <summary>Groupes de 10 entiers qui tiennent dans une largeur de zone de dessin (au moins 1).</summary>
     public int GroupsThatFit(double width) =>
-        Math.Clamp((int)Math.Floor((width - GridLeft - CellWidth + GapWidth) / GroupWidth), 1, SignalGridLayout.GroupsPerRow);
+        Math.Clamp((int)Math.Floor((width - GridLeft - CellWidth + GapWidth) / GroupWidth), 1, SignalGridLayout.MaxSymbolsPerRow / SignalGridLayout.GroupSize);
 
-    /// <summary>Abscisse gauche de la colonne (0 à 59).</summary>
+    /// <summary>Abscisse gauche d'une colonne.</summary>
     public double ColumnX(int column) =>
         GridLeft + column * CellWidth + column / SignalGridLayout.GroupSize * GapWidth;
 
@@ -563,8 +563,8 @@ internal sealed class RowVisual
 {
     public required FormattedText Prefix { get; init; }
     public required FormattedText?[] Groups { get; init; }
-    /// <summary>Bit n = colonne n perdue (fond rouge léger).</summary>
-    public required ulong LostMask { get; init; }
+    /// <summary>Plages de colonnes perdues, bornes comprises (fond rouge léger).</summary>
+    public required IReadOnlyList<(int First, int Last)> LostRuns { get; init; }
 
     public static RowVisual Build(SignalGrid owner, in GridRow row, SessionInfo info)
     {
@@ -572,14 +572,14 @@ internal sealed class RowVisual
         var b = owner.Brushes;
         var session = owner.Session!;
         var classifier = owner.Classifier;
-        Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.SymbolsPerRow];
+        Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.MaxSymbolsPerRow];
         var n = session.Results.CopyTo(row.Start, buffer[..row.Length]);
 
         var prefix = m.Text(n > 0 ? SignalGridText.Clock(SignalGridText.At(info, buffer[0].OffsetMs)) : "", b.Muted);
-        var groups = new FormattedText?[SignalGridLayout.GroupsPerRow];
+        var groups = new FormattedText?[(n + SignalGridLayout.GroupSize - 1) / SignalGridLayout.GroupSize];
         Span<char> chars = stackalloc char[SignalGridLayout.GroupSize];
         Span<SignalLevel> levels = stackalloc SignalLevel[SignalGridLayout.GroupSize];
-        ulong lostMask = 0;
+        var lostRuns = new List<(int First, int Last)>();
 
         for (var g = 0; g * SignalGridLayout.GroupSize < n; g++)
         {
@@ -590,7 +590,10 @@ internal sealed class RowVisual
                 var level = classifier.Classify(buffer[start + i], info.Profile);
                 levels[i] = level;
                 chars[i] = SignalSymbols.ToChar(level);
-                if (level == SignalLevel.Lost) lostMask |= 1UL << (start + i);
+                if (level != SignalLevel.Lost) continue;
+                var column = start + i;
+                if (lostRuns.Count > 0 && lostRuns[^1].Last == column - 1) lostRuns[^1] = (lostRuns[^1].First, column);
+                else lostRuns.Add((column, column));
             }
 
             var text = m.Text(new string(chars[..len]), b.Good);
@@ -607,7 +610,7 @@ internal sealed class RowVisual
             groups[g] = text;
         }
 
-        return new RowVisual { Prefix = prefix, Groups = groups, LostMask = lostMask };
+        return new RowVisual { Prefix = prefix, Groups = groups, LostRuns = lostRuns };
     }
 }
 
@@ -741,7 +744,7 @@ internal sealed class SignalGridCanvas : Control
     private void ShowRowSummary(IMonitoringSession session, SessionInfo info, in GridRow row, double rowTop)
     {
         var m = _owner.Metrics;
-        Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.SymbolsPerRow];
+        Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.MaxSymbolsPerRow];
         var n = session.Results.CopyTo(row.Start, buffer[..row.Length]);
         int ok = 0, lost = 0, max = -1, sum = 0;
         for (var i = 0; i < n; i++)
@@ -826,12 +829,6 @@ internal sealed class SignalGridCanvas : Control
             context.DrawText(label, new Point(m.ColumnX(g * SignalGridLayout.GroupSize), y));
         }
 
-        var lineSpan = m.Text(Lang.T($"1 ligne = {SignalGridText.Duration(m.Groups * SignalGridLayout.GroupSize * intervalMs)}",
-            $"1 line = {SignalGridText.Duration(m.Groups * SignalGridLayout.GroupSize * intervalMs)}"), b.Muted, m.SmallFontSize);
-        var spanX = m.GridRight + m.CellWidth * 2;
-        if (spanX + lineSpan.Width < width - 4)
-            context.DrawText(lineSpan, new Point(spanX, y));
-
         var lineY = m.HeaderHeight - 0.5;
         context.DrawLine(b.RulerPen, new Point(m.Left - 6, lineY), new Point(Math.Min(width, m.GridRight + 6), lineY));
     }
@@ -842,16 +839,11 @@ internal sealed class SignalGridCanvas : Control
         var visual = _owner.GetRowVisual(index, row, info);
 
         // Fond rouge léger sous les pertes, par plages contiguës (les intervalles entre groupes inclus).
-        var mask = visual.LostMask;
-        while (mask != 0)
+        foreach (var (first, last) in visual.LostRuns)
         {
-            var c0 = System.Numerics.BitOperations.TrailingZeroCount(mask);
-            var c1 = c0;
-            while (c1 + 1 < 64 && (mask & (1UL << (c1 + 1))) != 0) c1++;
-            var x0 = m.ColumnX(c0);
-            var x1 = m.ColumnX(c1) + m.CellWidth;
+            var x0 = m.ColumnX(first);
+            var x1 = m.ColumnX(last) + m.CellWidth;
             context.FillRectangle(b.LostCell, new Rect(x0, top + 1, x1 - x0, m.RowHeight - 2));
-            mask &= c1 >= 63 ? 0 : ~((1UL << (c1 + 1)) - 1);
         }
 
         if (_hover.Row == index && _hover.Column >= 0)
