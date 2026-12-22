@@ -72,7 +72,7 @@
           <TextBlock Classes="muted" Text="{Binding Number}" />
           <WrapPanel Grid.Column="1">
             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,8,0" />
-            <TextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="13" TextWrapping="Wrap" Margin="0,0,14,0" />
+            <TextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="13" TextWrapping="Wrap" Margin="0,0,14,0" VerticalAlignment="Center" />
             <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
           </WrapPanel>
         </Grid>
