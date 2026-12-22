@@ -110,6 +110,7 @@ public sealed partial class RouteViewModel : ObservableObject
 
         // Du moins au plus groupé, jusqu'à ce que la route tienne.
         var groups = Group(hops, h => h.Hop.IsSilent);
+        if (groups.Count > room) groups = Shorten(groups, room);
         if (groups.Count > room) groups = Group(hops, h => !h.Point.IsKey);
         if (groups.Count > room) groups = Group(hops, h => h.Hop.Number != 1);
         if (groups.Count > room) groups = Group(hops, _ => true);
@@ -220,6 +221,25 @@ public sealed partial class RouteViewModel : ObservableObject
         }
 
         return groups;
+    }
+
+    /// <summary>
+    /// Réunit juste assez de relais voisins pour tenir dans <paramref name="room"/> points, au milieu de leur plus longue suite ;
+    /// route inchangée si aucune suite n'est assez longue.
+    /// </summary>
+    private static List<List<Step>> Shorten(List<List<Step>> groups, int room)
+    {
+        int bestStart = 0, bestLength = 0, start = 0;
+        for (var i = 0; i < groups.Count; i++)
+        {
+            if (groups[i][0].Point.IsKey) start = i + 1;
+            else if (i + 1 - start > bestLength) (bestStart, bestLength) = (start, i + 1 - start);
+        }
+
+        var merged = groups.Count - room + 1;
+        if (merged > bestLength) return groups;
+        var from = bestStart + (bestLength - merged) / 2;
+        return [.. groups.Take(from), [.. groups.Skip(from).Take(merged).SelectMany(g => g)], .. groups.Skip(from + merged)];
     }
 
     private static RoutePoint Merge(List<Step> group)

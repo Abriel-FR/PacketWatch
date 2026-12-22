@@ -49,7 +49,9 @@ public sealed class RouteViewModelTests
 
     [Theory]
     [InlineData(12, "Ce poste|Box|Opérateur|Relais|2 équipements muets|Relais|Relais|Relais|Relais|Relais|Destination")]
-    [InlineData(7, "Ce poste|Box|Opérateur|8 équipements|Destination")]
+    [InlineData(10, "Ce poste|Box|Opérateur|Relais|2 équipements muets|2 équipements|Relais|Relais|Relais|Destination")]
+    [InlineData(7, "Ce poste|Box|Opérateur|Relais|6 équipements|Relais|Destination")]
+    [InlineData(5, "Ce poste|Box|Opérateur|8 équipements|Destination")]
     [InlineData(4, "Ce poste|Box|9 équipements|Destination")]
     [InlineData(1, "Ce poste|10 équipements|Destination")]
     public void Long_route_groups_its_middle_until_it_fits(int capacity, string expected)
@@ -60,7 +62,7 @@ public sealed class RouteViewModelTests
     [Fact]
     public void Group_lists_its_devices_in_the_tooltip()
     {
-        var group = RouteViewModel.Build(Input(LongPath()), 7)[3];
+        var group = RouteViewModel.Build(Input(LongPath()), 5)[3];
 
         Assert.Equal(8, group.Tooltip.Split(Environment.NewLine).Length);
         Assert.Equal("5,0 ms, perte 0 %", group.Detail);
