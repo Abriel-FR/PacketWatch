@@ -1,157 +1,162 @@
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+
 <p align="center">
-  <img src="docs/images/banniere.png" alt="PacketWatch : je lance, je renseigne une destination, je vois immédiatement si le réseau est stable" width="100%">
+  <img src="docs/images/en/banner.png" alt="PacketWatch: I open it, I enter a destination, I see right away whether the network is stable" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml"><img src="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml/badge.svg?branch=main" alt="État de la compilation et des tests"></a>
-  <img src="https://img.shields.io/badge/version-1.1.0-3FB950" alt="Version 1.1.0">
+  <a href="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml"><img src="https://github.com/Abriel-FR/PacketWatch/actions/workflows/ci.yml/badge.svg?branch=main" alt="Build and test status"></a>
+  <a href="https://github.com/Abriel-FR/PacketWatch/releases/latest"><img src="https://img.shields.io/github/v/release/Abriel-FR/PacketWatch?label=version&color=3FB950" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20%7C%20Server%202016%2B-0078D4" alt="Windows 10, 11, Server 2016+">
+  <img src="https://img.shields.io/badge/Linux-x64%20(reduced%20mode)-E3B341" alt="Linux x64, reduced mode">
+  <img src="https://img.shields.io/badge/languages-EN%20%7C%20FR-8957E5" alt="Languages: English and French">
   <img src="https://img.shields.io/badge/.NET-10-512BD4" alt=".NET 10">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-58A6FF" alt="Licence GPL-3.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-58A6FF" alt="GPL-3.0 license"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Abriel-FR/PacketWatch/releases"><b>Télécharger</b></a> ·
-  <a href="#fonctionnalités">Fonctionnalités</a> ·
-  <a href="#démarrage-rapide">Démarrage rapide</a> ·
-  <a href="#ligne-de-commande">Ligne de commande</a> ·
-  <a href="#compiler">Compiler</a>
+  <a href="https://github.com/Abriel-FR/PacketWatch/releases"><b>Download</b></a> ·
+  <a href="#features">Features</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#command-line">Command line</a> ·
+  <a href="#building">Building</a>
 </p>
 
-## Pourquoi PacketWatch ?
+## Why PacketWatch?
 
-« Internet rame », « la visio coupe », « ça marche chez les autres » : une commande `ping` donne des chiffres qui défilent, mais ne montre ni quand la connexion a décroché, ni à quel endroit.
+“The Internet is slow”, “the video call keeps dropping”, “it works for everyone else”: a `ping` command prints figures that scroll by, but shows neither when the connection dropped nor where.
 
-PacketWatch interroge une destination plusieurs fois par seconde et dessine chaque réponse sous forme d'un `|` coloré. Une coupure de deux secondes se voit d'un coup d'œil, avec son heure. L'outil aide ensuite à répondre aux deux questions suivantes : **où** les pertes commencent, et **pourquoi**.
+PacketWatch pings a destination several times per second and draws each reply as a colored `|`. A two-second outage is visible at a glance, with its time. The tool then helps answer the next two questions: **where** the losses begin, and **why**.
 
-| Vous vous demandez… | PacketWatch répond avec |
+| You are wondering… | PacketWatch answers with |
 | --- | --- |
-| Ma connexion est-elle stable ? | la grille de signal et le voyant |
-| D'où viennent ces coupures de temps en temps ? | un test long, qui date chaque coupure |
-| Où les pertes commencent-elles ? | le diagnostic multi-cibles |
-| Est-ce mon poste ? | le suivi de la carte réseau |
-| Quelle carte ou quel Wi-Fi est le meilleur ? | deux onglets, deux cartes, la même destination |
-| Comment le prouver au support ? | un rapport Excel horodaté |
+| Is my connection stable? | the signal grid and the indicator |
+| Where do these occasional outages come from? | a long test, which timestamps every outage |
+| Where do the losses begin? | the multi-target diagnostic |
+| Is it my computer? | network card monitoring |
+| Which card or which Wi-Fi is better? | two tabs, two cards, the same destination |
+| How do I prove it to support? | a timestamped Excel report |
 
-L'interface est en anglais au premier lancement. Le bouton **ENG / FR**, en haut à droite, la passe en français et ce choix est conservé. PacketWatch ne modifie rien sur le poste ni sur le réseau, et ne change jamais de Wi-Fi.
+The interface is in English at first launch. The **ENG / FR** button, at the top right, switches it to French, and this choice is kept. PacketWatch changes nothing on the computer or the network, and never switches Wi-Fi.
 
-## Fonctionnalités
+## Features
 
-### Une grille qui se lit d'un coup d'œil
+### A grid you read at a glance
 
-<img src="docs/images/fenetre.png" alt="Fenêtre de test vers 8.8.8.8 : grille de signal, chemin réseau, statistiques et voyant de stabilité" width="100%">
+<img src="docs/images/en/window.png" alt="Test window to 8.8.8.8: signal grid, network path, statistics and stability indicator" width="100%">
 
-| Couleur | Signification | Réseau local | Internet |
+| Color | Meaning | Local network | Internet |
 | :---: | --- | --- | --- |
-| 🟩 `\|` | bonne réponse | moins de 10 ms | moins de 50 ms |
-| 🟨 `\|` | un peu lente | 10 à 49 ms | 50 à 149 ms |
-| 🟧 `\|` | lente | 50 ms et plus | 150 ms et plus |
-| 🟥 `\|` | ping perdu | sans réponse | sans réponse |
+| 🟩 `\|` | good reply | under 10 ms | under 50 ms |
+| 🟨 `\|` | slightly slow | 10 to 49 ms | 50 to 149 ms |
+| 🟧 `\|` | slow | 50 ms and above | 150 ms and above |
+| 🟥 `\|` | lost ping | no reply | no reply |
 
-Le voyant résume la dernière minute. Les statistiques couvrent tout le test : pertes, latences, gigue et pire série de pertes. Jusqu'à six tests tournent en parallèle, chacun dans son onglet et avec la carte réseau de votre choix.
+The indicator sums up the last minute. The statistics cover the whole test: losses, latencies, jitter and worst loss streak. Up to six tests run in parallel, each in its own tab and with the network card of your choice.
 
-### Des motifs qui parlent
+### Patterns that speak for themselves
 
-<img src="docs/images/motifs.png" alt="Quatre motifs de la grille : micro-coupure, latence en rafales, pertes périodiques, pertes précédées d'un événement du poste" width="100%">
+<img src="docs/images/en/patterns.png" alt="Four patterns of the grid: micro-outage, bursts of latency, periodic losses, losses preceded by a computer event" width="100%">
 
-### Localiser les pertes
+### Locating the losses
 
-Le **diagnostic multi-cibles** interroge au même instant la passerelle, l'opérateur, une référence Internet et la destination. Il en déduit la zone où les pertes commencent.
+The **multi-target diagnostic** pings the gateway, the provider, an Internet reference and the destination at the same moment. From this it works out the zone where the losses begin.
 
-<img src="docs/images/multi-cibles.png" alt="Diagnostic multi-cibles : les pertes commencent à l'accès opérateur" width="100%">
+<img src="docs/images/en/multi-target.png" alt="Multi-target diagnostic: the losses begin at the provider access" width="100%">
 
-Le **chemin réseau** suit chaque équipement traversé, et distingue une vraie perte d'un routeur qui limite simplement ses réponses.
+The **network path** follows every device along the way, and tells a real loss from a router that simply limits its replies.
 
-<img src="docs/images/chemin.png" alt="Chemin réseau : à gauche de vraies pertes à partir du saut 3, à droite un routeur qui limite ses réponses" width="100%">
+<img src="docs/images/en/path.png" alt="Network path: on the left, real losses starting from hop 3; on the right, a router that limits its replies" width="100%">
 
-### Savoir si le poste est en cause
+### Knowing whether the computer is the cause
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/poste.png" alt="Suivi du poste : cause probable, état de la carte réseau et événements" width="100%"></td>
+<td width="50%"><img src="docs/images/en/computer.png" alt="Computer monitoring: probable cause, network card status and events" width="100%"></td>
 <td width="50%">
 
-PacketWatch relit l'état de la carte réseau chaque seconde :
+PacketWatch reads the state of the network card every second:
 
-- câble débranché, vitesse du lien qui chute ;
-- changement de borne Wi-Fi, signal faible ;
-- adresse, passerelle ou bail DHCP modifié ;
-- VPN monté ou tombé ;
-- sortie de veille, erreurs de la carte.
+- cable unplugged, link speed dropping;
+- change of Wi-Fi access point, weak signal;
+- address, gateway or DHCP lease changed;
+- VPN up or down;
+- resume from sleep, card errors.
 
-Chaque événement apparaît en bleu dans la grille. Quand ils expliquent la plupart des pertes, une **cause probable** s'affiche.
+Each event appears in blue in the grid. When events explain most of the losses, a **probable cause** is displayed.
 
 </td>
 </tr>
 </table>
 
-### Choisir le bon Wi-Fi
+### Choosing the right Wi-Fi
 
-L'onglet **Réseaux à proximité** montre les réseaux Wi-Fi autour de vous, les canaux qu'ils occupent et le plus libre de votre bande (Windows, avec une carte Wi-Fi).
+The **Nearby networks** tab shows the Wi-Fi networks around you, the channels they use and the least busy one in your band (Windows, with a Wi-Fi card).
 
-<img src="docs/images/wifi.png" alt="Wi-Fi à proximité : le canal 6 est partagé avec quatre autres réseaux, le canal 11 est presque libre" width="100%">
+<img src="docs/images/en/wifi.png" alt="Nearby Wi-Fi: channel 6 is shared with four other networks, channel 11 is almost free" width="100%">
 
-| Autour de vous | Réglage de départ sur la box |
+| Around you | Starting setting on the router |
 | --- | --- |
-| Immeuble, beaucoup de voisins | 5 GHz (ou 6 GHz), canal le moins occupé, largeur 40 MHz ou 20 MHz |
-| Maison isolée | 5 GHz en 80 MHz près de la box, 2,4 GHz pour les pièces éloignées |
-| Pièce éloignée, objets connectés | 2,4 GHz, canal 1, 6 ou 11, largeur 20 MHz |
-| Visio ou jeu dans la pièce de la box | 5 GHz, canaux 36 à 48, ou 6 GHz |
-| Micro-ondes, nombreux appareils Bluetooth | 5 GHz |
+| Apartment building, many neighbors | 5 GHz (or 6 GHz), least busy channel, 40 MHz or 20 MHz width |
+| Detached house | 5 GHz at 80 MHz near the router, 2.4 GHz for distant rooms |
+| Distant room, smart devices | 2.4 GHz, channel 1, 6 or 11, 20 MHz width |
+| Video calls or gaming in the same room as the router | 5 GHz, channels 36 to 48, or 6 GHz |
+| Microwave oven, many Bluetooth devices | 5 GHz |
 
-Le [guide utilisateur](docs/guide-utilisateur.html) explique la démarche pas à pas : regarder, choisir la bande, choisir le canal, puis vérifier avec un test avant / après.
+The [user guide](docs/user-guide.html) explains the method step by step: look around, choose the band, choose the channel, then check with a before / after test.
 
-### Et aussi
+### And also
 
-- **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins).
-- **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
-- **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
+- **Nearby networks**: targets to test in one click (router, DNS, neighboring devices).
+- **Excel or CSV export**, even during a test: summary, colored grid, path, events and raw data.
+- **Long tests**: the tool can run for hours to catch an intermittent outage.
 
-<sub>Les images sont des illustrations tirées du guide utilisateur. Leurs données sont fictives.</sub>
+<sub>The images are illustrations taken from the user guide. Their data is fictitious.</sub>
 
-## Démarrage rapide
+## Quick start
 
-1. Récupérez `PacketWatch.exe` dans les [releases](https://github.com/Abriel-FR/PacketWatch/releases), ou [compilez-le](#compiler). Il n'y a rien à installer et aucun droit administrateur n'est nécessaire.
-2. Lancez-le. L'onglet **Réseaux à proximité** liste ce que vous pouvez tester.
-3. Cliquez sur **Tester** à côté d'une cible, ou sur **+** puis **Nouveau test**, et tapez une destination (`8.8.8.8`, `192.168.1.1`, un nom d'hôte).
-4. Regardez la grille se remplir, puis cliquez sur **Exporter les données** si vous avez besoin d'un rapport.
+1. Get `PacketWatch-<version>-win-x64.exe` from the [releases](https://github.com/Abriel-FR/PacketWatch/releases), or [build it](#building). There is nothing to install and no admin rights are needed.
+2. Run it. The **Nearby networks** tab lists what you can test.
+3. Click **Test** next to a target, or **+** then **New test**, and type a destination (`8.8.8.8`, `192.168.1.1`, a host name).
+4. Watch the grid fill up, then click **Export data** if you need a report.
 
 > [!TIP]
-> Testez d'abord votre box. Si elle répond mal, le problème est chez vous (Wi-Fi, câble, carte). Si elle répond bien mais pas `8.8.8.8`, regardez du côté de l'accès Internet.
+> Test your router first. If it replies badly, the problem is on your side (Wi-Fi, cable, card). If it replies well but `8.8.8.8` does not, look at the Internet access.
 
 > [!NOTE]
-> L'exécutable n'est pas encore signé : Windows SmartScreen peut afficher un avertissement au premier lancement. Voir [Signature du code](#signature-du-code-code-signing-policy).
+> The executable is not signed yet: Windows SmartScreen may show a warning at first launch. See [Code signing policy](#code-signing-policy).
 
-Le guide utilisateur détaille chaque écran. Le bouton **?** de l'application l'ouvre dans votre navigateur, en français ou en anglais selon la langue choisie, même sans Internet. Il est aussi dans le dépôt : [français](docs/guide-utilisateur.html), [English](docs/user-guide.html). GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
+The user guide describes every screen. The **?** button of the application opens it in your browser, in English or French depending on the chosen language, even offline. It is also in the repository: [English](docs/user-guide.html), [français](docs/guide-utilisateur.html). GitHub does not display HTML pages: download the file, then open it in a browser.
 
-## Compatibilité
+## Compatibility
 
-| Système | État |
+| System | Status |
 | --- | --- |
-| Windows 11 | testé, sur un PC fixe en Ethernet |
-| Windows 10, Windows Server 2016 et plus récent | prévu, pas encore testé |
-| Linux x64 | mode réduit, sans Wi-Fi ni choix de la carte ; testé en environnement virtuel seulement |
+| Windows 11 | tested, on a desktop PC over Ethernet |
+| Windows 10, Windows Server 2016 and later | planned, not tested yet |
+| Linux x64 | reduced mode, without Wi-Fi or choice of network card; tested in a virtual environment only |
 
-Le Wi-Fi et les VPN n'ont été vérifiés que par des tests automatisés, pas encore sur du matériel réel. Vos retours sont bienvenus dans les [issues](https://github.com/Abriel-FR/PacketWatch/issues).
+Wi-Fi and VPNs have only been checked by automated tests, not on real hardware yet. Your feedback is welcome in the [issues](https://github.com/Abriel-FR/PacketWatch/issues).
 
-## Ligne de commande
+## Command line
 
 ```powershell
 PacketWatch.exe 8.8.8.8 --interval 100 --interface "Wi-Fi 2"
 ```
 
-| Option | Rôle |
+| Option | Purpose |
 | --- | --- |
-| `destination` | IPv4, IPv6 ou nom : le test démarre aussitôt |
-| `--interval 100\|200\|500\|1000` | intervalle entre deux pings, en ms (200 par défaut) |
-| `--timeout <ms>` | attente maximale d'une réponse, de 1 à 60000 (1000 par défaut) |
-| `-4` / `-6` | force l'IPv4 ou l'IPv6 |
-| `--interface <nom\|index>` | impose la carte réseau (Windows) |
-| `--no-path` | désactive le relevé du chemin réseau |
-| `--no-host` | désactive le relevé du poste |
+| `destination` | IPv4, IPv6 or name: the test starts immediately |
+| `--interval 100\|200\|500\|1000` | interval between two pings, in ms (200 by default) |
+| `--timeout <ms>` | maximum wait for a reply, from 1 to 60000 (1000 by default) |
+| `-4` / `-6` | forces IPv4 or IPv6 |
+| `--interface <name\|index>` | forces the network card (Windows) |
+| `--no-path` | disables the network path |
+| `--no-host` | disables computer monitoring |
 
-## Compiler
+## Building
 
-Il faut le [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0).
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
 git clone https://github.com/Abriel-FR/PacketWatch.git
@@ -160,39 +165,41 @@ dotnet test PacketWatch.sln
 dotnet run --project src/PacketWatch.App
 ```
 
-Les exécutables des releases sont compilés par GitHub Actions : publier une release `vX.Y.Z` y joint automatiquement les versions Windows et Linux, avec leurs empreintes SHA-256. Chaque envoi sur `main` produit aussi un `PacketWatch.exe` de test, téléchargeable depuis l'onglet [Actions](https://github.com/Abriel-FR/PacketWatch/actions).
+The release executables are built by GitHub Actions: publishing a `vX.Y.Z` release automatically attaches the Windows and Linux versions, with their SHA-256 checksums. Every push to `main` also produces a test `PacketWatch.exe`, which can be downloaded from the [Actions](https://github.com/Abriel-FR/PacketWatch/actions) tab.
 
-Pour produire l'exécutable autonome sur votre machine, dans `publish\<version>\win-x64` :
+To produce the standalone executable on your machine, in `publish\<version>\win-x64`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\publish.ps1
 ```
 
-Ajoutez `-Runtime linux-x64` pour Linux.
+Add `-Runtime linux-x64` for Linux.
 
-| Dossier | Contenu |
+| Folder | Contents |
 | --- | --- |
-| `src/PacketWatch.Core` | mesures, chemin réseau, Wi-Fi, statistiques, exports |
-| `src/PacketWatch.App` | interface [Avalonia](https://avaloniaui.net) |
-| `tests/PacketWatch.Core.Tests` | tests xUnit |
-| `tools` | outils de vérification et générateurs de données |
+| `src/PacketWatch.Core` | measurements, network path, Wi-Fi, statistics, exports |
+| `src/PacketWatch.App` | [Avalonia](https://avaloniaui.net) interface |
+| `tests/PacketWatch.Core.Tests` | xUnit tests |
+| `tools` | verification tools and data generators |
 
-## Signature du code (Code signing policy)
+The code comments are in French.
 
-Une signature gratuite par [SignPath Foundation](https://signpath.org/) est envisagée plus tard, quand le projet sera plus connu. En attendant, vérifiez votre téléchargement avec le fichier `SHA256SUMS.txt` joint à chaque release :
+## Code signing policy
+
+Free signing by [SignPath Foundation](https://signpath.org/) is considered for later, once the project is better known. In the meantime, check your download with the `SHA256SUMS.txt` file attached to each release:
 
 ```powershell
-Get-FileHash .\PacketWatch-1.1.0-win-x64.exe -Algorithm SHA256
+Get-FileHash .\PacketWatch-<version>-win-x64.exe -Algorithm SHA256
 ```
 
-Les règles de signature, les rôles et la politique de confidentialité sont décrits dans [CODE_SIGNING.md](CODE_SIGNING.md) (en anglais).
+The signing rules, the roles and the privacy policy are described in [CODE_SIGNING.md](CODE_SIGNING.md).
 
-## Données personnelles
+## Personal data
 
-Les exports, le journal (`%TEMP%\PacketWatch`) et les captures des outils de `tools` peuvent contenir des adresses IP et MAC, des noms de réseaux Wi-Fi et le nom du poste. Relisez-les avant de les joindre à une issue publique.
+Exports, the log (`%TEMP%\PacketWatch`) and the captures made by the programs in `tools` may contain IP and MAC addresses, Wi-Fi network names and the computer name. Read them before attaching them to a public issue.
 
-Les réglages d'affichage (langue, intervalle, format d'export, taille de la fenêtre et du panneau) sont conservés dans `%APPDATA%\PacketWatch\settings.json`, sous Linux dans `~/.config/PacketWatch`. Ce fichier ne contient ni adresse, ni nom de réseau. Supprimez-le pour revenir aux valeurs de départ.
+Display settings (language, interval, export format, window and panel size) are kept in `%APPDATA%\PacketWatch\settings.json`, or `~/.config/PacketWatch` on Linux. This file contains no address and no network name. Delete it to go back to the initial values.
 
-## Licence
+## License
 
-PacketWatch est distribué sous licence [GPL-3.0](LICENSE). La base des fabricants est générée à partir du registre public de l'IEEE.
+PacketWatch is distributed under the [GPL-3.0](LICENSE) license. The vendor database is generated from the public IEEE registry.
