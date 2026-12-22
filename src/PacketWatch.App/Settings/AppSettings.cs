@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using PacketWatch.App.Controls;
 using PacketWatch.App.ViewModels;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 
 namespace PacketWatch.App.Settings;
@@ -21,6 +22,9 @@ public sealed record AppSettings
 
     /// <summary>Taille (fenêtre ou panneau) la plus grande admise à la lecture.</summary>
     private const double MaxSize = 10000;
+
+    /// <summary>Langue de l'interface (bouton « ENG / FR »).</summary>
+    public UiLanguage Language { get; set; } = UiLanguage.French;
 
     /// <summary>Dernier intervalle choisi dans un onglet.</summary>
     public int IntervalMs { get; set; } = ProbeOptions.DefaultIntervalMs;
@@ -50,6 +54,7 @@ public sealed record AppSettings
         var d = new AppSettings();
         return this with
         {
+            Language = Enum.IsDefined(Language) ? Language : d.Language,
             IntervalMs = ProbeOptions.AllowedIntervalsMs.Contains(IntervalMs) ? IntervalMs : d.IntervalMs,
             ExportFormat = Enum.IsDefined(ExportFormat) ? ExportFormat : d.ExportFormat,
             PanelWidth = PanelWidth is > 0 and <= MaxSize ? PanelWidth : d.PanelWidth,
