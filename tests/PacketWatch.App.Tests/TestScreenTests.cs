@@ -1,6 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -56,6 +56,20 @@ public sealed class TestScreenTests
     private static Rect InWindow(Visual visual, Window window) =>
         new(visual.TranslatePoint(default, window)!.Value, visual.Bounds.Size);
 
+    /// <summary>Anneaux, ronds et lignes de tous les points sur la même horizontale, chaque rond au centre de son anneau.</summary>
+    private static void AssertAligned(Button[] points, Window window)
+    {
+        var axis = double.NaN;
+        foreach (var point in points)
+        {
+            var circles = point.GetVisualDescendants().OfType<Ellipse>().Where(e => e.IsEffectivelyVisible).Select(e => InWindow(e, window).Center).ToArray();
+            var lines = point.GetVisualDescendants().OfType<Border>().Where(b => b.IsEffectivelyVisible && b.Height == 3).Select(b => InWindow(b, window).Center.Y);
+            if (double.IsNaN(axis)) axis = circles[0].Y;
+            Assert.All(circles, c => Assert.Equal(circles[0].X, c.X, 0.01));
+            Assert.All(circles.Select(c => c.Y).Concat(lines), y => Assert.Equal(axis, y, 0.01));
+        }
+    }
+
     [Theory]
     [InlineData(1380, 700, UiLanguage.French)]
     [InlineData(1920, 1040, UiLanguage.English)]
@@ -68,6 +82,8 @@ public sealed class TestScreenTests
         Assert.InRange(points.Length, 3, 13);
         Assert.All(points, p => Assert.True(p.Bounds.Width >= 110, $"point de {p.Bounds.Width} px"));
         Assert.True(InWindow(points[^1], window).Right <= width + 0.5, "route hors de la fenêtre");
+
+        AssertAligned(points, window);
 
         var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
         Assert.True(grid.Bounds.Height >= 80, $"grille de {grid.Bounds.Height} px");

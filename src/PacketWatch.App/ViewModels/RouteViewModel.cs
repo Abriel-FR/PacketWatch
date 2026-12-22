@@ -131,7 +131,8 @@ public sealed partial class RouteViewModel : ObservableObject
             : RouteTone.Good;
         return new RoutePoint(Lang.T("Ce poste", "This computer"), route?.SourceAddress.ToString() ?? "",
             speed is null ? card : $"{card}, {speed}", tone, true,
-            Lang.T("Cliquer pour voir l'état de la carte réseau et les événements de ce poste.",
+            (route is null ? "" : route.SourceAddress + Environment.NewLine)
+            + Lang.T("Cliquer pour voir l'état de la carte réseau et les événements de ce poste.",
                 "Click to see the network card status and this computer's events.")) { IsComputer = true };
     }
 
@@ -149,7 +150,8 @@ public sealed partial class RouteViewModel : ObservableObject
             StabilityState.Outage => RouteTone.Lost,
             _ => RouteTone.Silent,
         };
-        return new RoutePoint("Destination", input.Info.TargetAddress.ToString(), detail, tone, true, input.Info.Destination);
+        return new RoutePoint("Destination", input.Info.TargetAddress.ToString(), detail, tone, true,
+            $"{input.Info.Destination} · {input.Info.TargetAddress}");
     }
 
     private static List<Step> Hops(RouteInput input)
@@ -162,9 +164,9 @@ public sealed partial class RouteViewModel : ObservableObject
             if (hop.Role == HopRole.Destination) continue;
             var address = hop.Responders.MaxBy(r => r.LastRound)?.Address;
             var isPublic = address is not null && Classifier.SelectProfile(address).Kind == ThresholdProfileKind.Internet;
-            var isOperator = isPublic && !operatorFound;
-            operatorFound |= isPublic;
             var isGateway = hop.Role == HopRole.Gateway;
+            var isOperator = isPublic && !isGateway && !operatorFound;   // en IPv6, la box a une adresse publique
+            operatorFound |= isOperator;
 
             var name = isGateway ? Lang.T("Box", "Router")
                 : hop.IsSilent ? Lang.T("Équipement muet", "Silent device")

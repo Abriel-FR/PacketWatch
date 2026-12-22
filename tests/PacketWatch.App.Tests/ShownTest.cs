@@ -78,8 +78,12 @@ internal sealed class ShownTest(SessionOptions options) : IMonitoringSession
         public Task StopAsync() => Task.CompletedTask;
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+        /// <summary>Équipements 5 à 7 muets : un point sans adresse, donc moins haut que les autres.</summary>
         private static PathHop Hop(int number)
         {
+            if (number is >= 5 and <= 7)
+                return new PathHop(number, [], null, HopRole.None, ThresholdProfile.Internet, true, false, StatisticsSnapshot.Empty, 0);
+
             var responder = new HopResponder(IPAddress.Parse(number switch
             {
                 1 => "192.168.1.254",

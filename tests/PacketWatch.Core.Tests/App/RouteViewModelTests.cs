@@ -38,6 +38,15 @@ public sealed class RouteViewModelTests
         Assert.True(points[0].IsComputer);
     }
 
+    [Fact]
+    public void Router_with_a_public_ipv6_address_is_not_the_provider()
+    {
+        var path = With(Hop(1, "2001:db8:1::1", HopRole.Gateway), Hop(2, "2001:db8:2::1"), Hop(3, "2001:db8:3::1"),
+            Hop(4, "192.0.2.10", HopRole.Destination));
+
+        Assert.Equal(["Ce poste", "Box", "Opérateur", "Relais", "Destination"], RouteViewModel.Build(Input(path), 7).Select(p => p.Name));
+    }
+
     [Theory]
     [InlineData(12, "Ce poste|Box|Opérateur|Relais|2 équipements muets|Relais|Relais|Relais|Relais|Relais|Destination")]
     [InlineData(7, "Ce poste|Box|Opérateur|8 équipements|Destination")]

@@ -19,6 +19,8 @@
       <Setter Property="Padding" Value="0,0,0,4" />
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <!-- Pas « Center », la valeur du thème : un point sans adresse, moins haut, décalerait la ligne -->
+      <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Top" />
       <Setter Property="Cursor" Value="Hand" />
@@ -200,17 +202,18 @@
                     ToolTip.Tip="{Binding Tooltip}" ToolTip.ShowDelay="400">
               <StackPanel>
                 <!-- Le point est à gauche de sa case : la ligne arrive du bord et repart jusqu'à la case suivante -->
-                <Panel Height="28">
+                <!-- Tailles impaires et sans arrondi au pixel : anneau, rond et ligne gardent le même centre à toutes les échelles -->
+                <Panel Height="27" UseLayoutRounding="False">
                   <Border Height="3" Width="14" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding !IsFirst}"
                           Background="{Binding LineBefore, Converter={x:Static v:ToneBrushConverter.Instance}}" />
                   <Border Height="3" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding !IsLast}"
                           Background="{Binding LineAfter, Converter={x:Static v:ToneBrushConverter.Instance}}" />
-                  <Panel Width="28" HorizontalAlignment="Left" IsVisible="{Binding IsKey}">
-                    <Ellipse Width="24" Height="24" StrokeThickness="2" Fill="{StaticResource WindowBackgroundBrush}"
+                  <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding IsKey}">
+                    <Ellipse Width="23" Height="23" StrokeThickness="2" Fill="{StaticResource WindowBackgroundBrush}"
                              Stroke="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
                     <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
                   </Panel>
-                  <Panel Width="28" HorizontalAlignment="Left" IsVisible="{Binding !IsKey}">
+                  <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding !IsKey}">
                     <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
                   </Panel>
                 </Panel>
