@@ -58,7 +58,8 @@ public sealed class App : Application
             openUri: OpenUri,
             multiFactory: MonitoringSessionFactoryDefaults.CreateMulti(new PingSenderPolicy(options.PingDotNet)),   // lot 30
             pickFolder: () => window is null ? Task.FromResult<string?>(null) : PickFolderAsync(window),            // lot 32
-            switchLanguage: language => { if (window is not null) SwitchLanguage(desktop, window, language); });
+            switchLanguage: language => { if (window is not null) SwitchLanguage(desktop, window, language); },
+            writeGuide: () => UserGuide.Write(UserGuide.DefaultFolder));
         vm.Shared.Restore(settings);   // la ligne de commande passe après : elle a priorité
         vm.ApplyCommandLine(options);
         _viewModel = vm;
@@ -109,10 +110,10 @@ public sealed class App : Application
         return folders.Count == 0 ? null : folders[0].TryGetLocalPath();
     }
 
-    /// <summary>Liens <c>ms-settings:</c> (lot 17, Windows uniquement) et <c>https:</c> (guide utilisateur) ; échec journalisé.</summary>
+    /// <summary>Liens <c>ms-settings:</c> (lot 17, Windows uniquement) <c>https:</c> et guide utilisateur (fichier local) ; échec journalisé.</summary>
     private static void OpenUri(string uri)
     {
-        if (!OperatingSystem.IsWindows() && !uri.StartsWith("https:", StringComparison.Ordinal)) return;
+        if (!OperatingSystem.IsWindows() && !uri.StartsWith("https:", StringComparison.Ordinal) && !File.Exists(uri)) return;
         try
         {
             using var _ = Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });

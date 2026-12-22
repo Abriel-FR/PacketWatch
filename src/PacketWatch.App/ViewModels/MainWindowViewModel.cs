@@ -44,11 +44,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         "6 test tabs at most: close a tab to open another one.");
     internal static string MultiTargetMenuText => Lang.T("Nouveau diagnostic multi-cibles", "New multi-target diagnostic");
 
-    /// <summary>Page GitHub du guide utilisateur (bouton « ? »), avec son bouton de téléchargement.</summary>
+    /// <summary>Page GitHub du guide utilisateur : secours du bouton « ? » si le guide inclus ne peut pas être écrit.</summary>
     internal const string GuideUrl = "https://github.com/Abriel-FR/PacketWatch/blob/main/docs/guide-utilisateur.html";
 
     private readonly Action<string>? _openUri;
     private readonly Action<UiLanguage>? _switchLanguage;
+    private readonly Func<string?>? _writeGuide;
     private readonly TestTabServices _services;
     private readonly MultiTabServices _multiServices;
     private readonly IInterfaceCatalog _interfaces;
@@ -70,15 +71,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <c>null</c> désactive « Tout exporter… ».</param>
     /// <param name="multiReport">Lot 32 : rapport multi-cibles ; <c>null</c> → <c>new XlsxMultiReportExporter()</c>.</param>
     /// <param name="switchLanguage">Sprint 2 : rouvre la fenêtre dans la langue demandée (fourni par l'App).</param>
+    /// <param name="writeGuide">Écrit le guide inclus et rend son chemin, <c>null</c> en cas d'échec (fourni par l'App).</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
                                Action<string>? openUri = null, IInterfaceCatalog? interfaces = null,
                                IMultiTargetSessionFactory? multiFactory = null,
                                Func<Task<string?>>? pickFolder = null, XlsxMultiReportExporter? multiReport = null,
-                               Action<UiLanguage>? switchLanguage = null)
+                               Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null)
     {
         _switchLanguage = switchLanguage;
+        _writeGuide = writeGuide;
         _pickFolder = pickFolder;
         _openUri = openUri;
         _interfaces = interfaces ?? MonitoringSessionFactoryDefaults.Interfaces;
@@ -101,9 +104,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         SelectedTab = NearbyTab;   // onglet d'accueil, ouvert au lancement (relevés lancés)
     }
 
-    /// <summary>Bouton « ? » : ouvre la page du guide utilisateur dans le navigateur.</summary>
+    /// <summary>Bouton « ? » : ouvre le guide utilisateur dans le navigateur.</summary>
     [RelayCommand]
-    private void OpenGuide() => _openUri?.Invoke(GuideUrl);
+    private void OpenGuide() => _openUri?.Invoke(_writeGuide?.Invoke() ?? GuideUrl);
 
     // ── Langue (sprint 2) ────────────────────────────────────────────────
 
