@@ -33,6 +33,13 @@ public sealed partial class TestTabView : UserControl
         SignalArea.SizeChanged += (_, _) => ApplyPanelLayout();
         // Liste « Interface » relue à l'ouverture (carte branchée / débranchée depuis l'ouverture de l'onglet).
         InterfaceBox.DropDownOpened += (_, _) => _tab?.RefreshInterfacesCommand.Execute(null);
+        // Entrée dans le champ « Port » : teste le service, sans relancer le test (« Démarrer » est le bouton par défaut).
+        ServicePortBox.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter || _tab?.Service.RetestCommand is not { } retest || !retest.CanExecute(null)) return;
+            retest.Execute(null);
+            e.Handled = true;
+        };
     }
 
     protected override void OnDataContextChanged(EventArgs e)

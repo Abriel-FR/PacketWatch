@@ -139,6 +139,12 @@ figcaption b{color:var(--muted)}
 .hop .mini{font:500 11px/1 var(--f-mono);letter-spacing:.02em;white-space:nowrap}
 .hop .st{grid-column:2/4;display:flex;justify-content:space-between;color:var(--muted);font-size:10.5px}
 .hop.hot .st b{color:var(--bad)}
+.svc{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;white-space:nowrap}
+#serviceMock .svc:last-child{border-bottom:0}
+.svc .lbl,.svc .sep{color:var(--dim)} .svc .sp{flex:1}
+.svc .field{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:3px 10px;font-family:var(--f-mono)}
+.svc .st{display:inline-flex;align-items:center;gap:6px;color:var(--muted)} .svc .st b{color:var(--fg)} .svc .st i{width:10px;height:10px;border-radius:50%}
+.svc .hint{color:var(--muted);overflow:hidden;text-overflow:ellipsis} .svc .field.k-muted{color:var(--dim)}
 .legend{display:flex;flex-wrap:wrap;gap:14px;padding:7px 12px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
 .legend b{font-family:var(--f-mono)}
 .stats{display:flex;flex-wrap:wrap;gap:6px 18px;padding:7px 12px;border-top:1px solid var(--line);font-family:var(--f-mono);font-size:11.5px}
@@ -149,7 +155,7 @@ figcaption b{color:var(--muted)}
 .status .why{color:var(--muted);font-size:11.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pin{position:relative}
 .callout{position:absolute;z-index:2;width:20px;height:20px;border-radius:50%;background:var(--fg);color:var(--bg);font:700 11px/20px var(--f-mono);text-align:center;box-shadow:0 0 0 3px var(--bg)}
-.app .tabs,.app .ctl,.app .info,.app .legend,.app .stats,.app .status{padding-left:36px;position:relative}
+.app .tabs,.app .ctl,.app .info,.app .svc,.app .legend,.app .stats,.app .status{padding-left:36px;position:relative}
 .app .body .gridp{padding-left:36px}
 .app .callout{left:8px;top:50%;transform:translateY(-50%)}
 .app .side .callout{left:auto}
@@ -313,7 +319,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <h1>PacketWatch <span>Guide utilisateur</span></h1>
       <p class="motto">Je lance → je renseigne une destination →<br><em>je vois immédiatement si le réseau est stable.</em></p>
       <div class="meta">
-        <span class="chip">version <b>1.1</b></span>
+        <span class="chip">version <b>1.2</b></span>
         <span class="chip">Windows 10 · 11 · Server 2016+</span>
         <span class="chip">Linux (mode réduit)</span>
         <span class="chip">sans installation · sans droits admin</span>
@@ -350,6 +356,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><a href="#onglets">Onglets et choix de la carte</a></li>
     <li><a href="#proximite">Réseaux à proximité</a></li>
     <li><a href="#wifi">Choisir la bonne fréquence Wi-Fi</a></li>
+    <li><a href="#service">Tester un service</a></li>
     <li><a href="#export">Exporter</a></li>
     <li><a href="#cli">Ligne de commande</a></li>
     <li><a href="#faq">Messages et FAQ</a></li>
@@ -368,6 +375,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="note-box tip"><b>Ce qu'il fait</b>Il mesure, horodate et explique. Plusieurs tests peuvent tourner en parallèle, chacun dans son onglet. Tout s'exporte en Excel ou en CSV pour un ticket.</div>
     <div class="note-box"><b>Ce qu'il ne fait pas</b>Il ne modifie rien sur le poste ni sur le réseau, ne change jamais de Wi-Fi, ne demande pas d'Internet pour fonctionner et ne se ferme jamais tout seul.</div>
   </div>
+  <h3>Nouveautés de la version 1.2</h3>
+  <ul>
+    <li><strong>Tester un service</strong> : un site ou un serveur ne répond pas ? La ligne <em>Service</em> du test vérifie DNS, ping, port puis HTTPS dans l'ordre, et désigne l'étape qui bloque avec une piste. Voir <a href="#service">Tester un service</a>.</li>
+  </ul>
   <h3>Nouveautés de la version 1.1</h3>
   <ul>
     <li><strong>Anglais ou français</strong> : l'application, ses rapports et ce guide existent dans les deux langues, avec le bouton <span class="ui">ENG / FR</span>.</li>
@@ -420,6 +431,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Où les pertes commencent-elles ?</span><span class="a">Chez vous, chez l'opérateur, ou plus loin.</span><span class="go">→ multi-cibles</span></a>
     <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Est-ce mon poste ?</span><span class="a">Câble, carte, veille, DHCP ou Wi-Fi qui décroche.</span><span class="go">→ segment Poste</span></a>
     <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-good">||</span><span class="k-medium">|</span><span class="k-good">|</span><span class="k-medium">|</span></span><span class="q">Quelle carte ou quel Wi-Fi est le meilleur ?</span><span class="a">Deux onglets, deux cartes, même destination.</span><span class="go">→ onglets + Interface</span></a>
+    <a class="use" href="#service"><span class="glyph"><span class="k-good">DNS ✓</span> <span class="k-lost">Port ✗</span></span><span class="q">Un site ou un serveur ne répond pas</span><span class="a">Nom, machine, port ou site : quelle étape bloque ?</span><span class="go">→ tester un service</span></a>
     <a class="use" href="#u-report"><span class="glyph k-muted">Récap · Poste · …</span><span class="q">Je dois fournir une preuve</span><span class="a">Un rapport Excel horodaté, prêt pour un ticket.</span><span class="go">→ export</span></a>
   </div>
 
@@ -548,15 +560,19 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="callout">3</span>
         <div><span>IP cible </span><b>8.8.8.8</b></div><div><span>IP source </span><b>192.168.1.50</b></div><div><span>Interface </span><b>Ethernet</b></div><div><span>Démarré </span><b>26/10/2026 14:02:00</b></div>
       </div>
+      <div class="svc" style="position:relative">
+        <span class="callout">4</span>
+        <span class="lbl">Service</span><span class="field k-muted">Port</span><span class="hint">Facultatif : un port pour tester aussi le service (443 site web, 3389 bureau à distance, 445 partage de fichiers)</span><span class="sp"></span><span class="btn">Tester</span>
+      </div>
       <div class="body">
         <div class="gridp" style="position:relative">
-          <span class="callout" style="top:12px;transform:none">4</span>
+          <span class="callout" style="top:12px;transform:none">5</span>
           <div class="sg" id="appGrid"></div>
           <div class="overview" title="Vue d'ensemble"></div>
         </div>
         <div class="split" title="Séparateur"></div>
         <div class="side" style="position:relative">
-          <span class="callout" style="right:6px;top:4px">5</span>
+          <span class="callout" style="right:6px;top:18px">6</span>
           <div class="seg"><span class="on">Chemin réseau</span><span>Poste <span class="badge">2</span></span></div>
           <div class="hop"><span class="n">1</span><span class="ip">192.168.1.254 <span class="role">Passerelle · Box</span></span><span class="mini" data-p="|30"></span><span class="st"><span>2 ms</span><b style="color:var(--muted);font-weight:400">0 %</b></span></div>
           <div class="hop"><span class="n">2</span><span class="ip">203.0.113.1</span><span class="mini" data-p="|30"></span><span class="st"><span>6 ms</span><span>0 %</span></span></div>
@@ -566,15 +582,15 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         </div>
       </div>
       <div class="legend" style="position:relative">
-        <span class="callout">6</span>
+        <span class="callout">7</span>
         <span><b class="k-good">|</b> &lt; 50 ms</span><span><b class="k-medium">|</b> 50–149 ms</span><span><b class="k-bad">|</b> ≥ 150 ms</span><span><b class="k-lost">|</b> perdu</span><span><b class="k-muted">·</b> saut muet (chemin)</span><span><b class="k-host">◆</b> événement du poste</span><span style="margin-left:auto">Profil Internet</span>
       </div>
       <div class="stats" style="position:relative">
-        <span class="callout">7</span>
+        <span class="callout">8</span>
         <div><span>Envoyés </span><b>1 520</b></div><div><span>Réponses </span><b>1 515</b></div><div><span>Perdus </span><b class="k-lost">5</b></div><div><span>Perte </span><b>0,33 %</b></div><div><span>Min </span><b>4 ms</b></div><div><span>Moy </span><b>11 ms</b></div><div><span>Max </span><b>187 ms</b></div><div><span>Gigue </span><b>2,4 ms</b></div><div><span>Pire série </span><b>4 à 14:02:26</b></div>
       </div>
       <div class="status" style="position:relative">
-        <span class="callout">8</span>
+        <span class="callout">9</span>
         <span class="lamp"><i style="background:var(--medium)"></i>Instabilité légère</span>
         <span class="why">1 perte sur 1 min · 2 réponses lentes</span>
         <span class="btn">Exporter les données</span>
@@ -586,11 +602,12 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant ; l'icône ≡ marque un multi-cibles. <span class="ui">+</span> ouvre un test ou un multi-cibles, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
     <li><span class="num">2</span><span><strong>Barre de contrôle</strong> : destination, carte réseau, intervalle, Démarrer / Pause / Arrêter.</span></li>
     <li><span class="num">3</span><span><strong>Informations</strong> : adresse testée, adresse de votre poste réellement utilisée, carte empruntée, heure de départ.</span></li>
-    <li><span class="num">4</span><span><strong>Grille de signal</strong> et sa <strong>bande d'ensemble</strong> à droite, qui résume tout le test en miniature.</span></li>
-    <li><span class="num">5</span><span><strong>Panneau latéral</strong> à deux segments : <em>Chemin réseau</em> et <em>Poste</em>. Le séparateur se glisse à la souris.</span></li>
-    <li><span class="num">6</span><span><strong>Légende</strong> : seuils de couleur du profil utilisé (LAN ou Internet).</span></li>
-    <li><span class="num">7</span><span><strong>Statistiques</strong> cumulées depuis le début du test.</span></li>
-    <li><span class="num">8</span><span><strong>Barre d'état</strong> : voyant de stabilité, explication chiffrée, export.</span></li>
+    <li><span class="num">4</span><span><strong>Service</strong> (facultatif) : un port à tester en plus du ping, avec l'étape qui bloque. Voir <a href="#service">Tester un service</a>.</span></li>
+    <li><span class="num">5</span><span><strong>Grille de signal</strong> et sa <strong>bande d'ensemble</strong> à droite, qui résume tout le test en miniature.</span></li>
+    <li><span class="num">6</span><span><strong>Panneau latéral</strong> à deux segments : <em>Chemin réseau</em> et <em>Poste</em>. Le séparateur se glisse à la souris.</span></li>
+    <li><span class="num">7</span><span><strong>Légende</strong> : seuils de couleur du profil utilisé (LAN ou Internet).</span></li>
+    <li><span class="num">8</span><span><strong>Statistiques</strong> cumulées depuis le début du test.</span></li>
+    <li><span class="num">9</span><span><strong>Barre d'état</strong> : voyant de stabilité, explication chiffrée, export.</span></li>
   </ol>
 </section>
 
@@ -885,8 +902,45 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 </section>
 
 <!-- ================================================================ -->
-<section id="export">
+<section id="service">
   <div class="eyebrow">Outils · 4</div>
+  <h2>Tester un service</h2>
+  <p>Un site, un bureau à distance ou un partage de fichiers ne répond pas, alors que le réseau semble bon ? La ligne <strong>Service</strong> d'un onglet de test, au-dessus de la grille, refait le chemin d'une connexion étape par étape et montre celle qui bloque. Elle est facultative : sans port, le test reste un simple ping.</p>
+  <ol>
+    <li>Dans la destination, tapez un nom ou une IP, ou collez l'adresse du site (<code>https://…</code>).</li>
+    <li>Tapez le port dans la ligne <strong>Service</strong>. C'est inutile s'il est déjà dans la destination (<code>srv-01:3389</code>) ou si elle commence par <code>https://</code>.</li>
+    <li><span class="ui">▶ Démarrer</span> : la grille se remplit comme d'habitude et le service est testé une fois. <span class="ui">Retester</span> recommence, avec un autre port si besoin, sans interrompre la grille.</li>
+  </ol>
+  <figure>
+    <div class="scroll"><div class="win" style="min-width:860px" id="serviceMock">
+      <div class="svc" style="border-left:3px solid var(--good)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Port</b> 15 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>HTTPS</b> code 200 · certificat jusqu'au 14/03/2027</span><span class="sp"></span><strong class="k-good">Le service répond</strong><span class="btn">Retester</span></div>
+      <div class="svc" style="border-left:3px solid var(--lost)"><span class="lbl">Service</span><span class="field">443</span><span class="st"><i style="background:var(--good)"></i><b>DNS</b> 8 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--good)"></i><b>Ping</b> 14 ms</span><span class="sep">›</span><span class="st"><i style="background:var(--lost)"></i><b>Port</b> aucune réponse</span><span class="sep">›</span><span class="st"><i style="background:var(--line)"></i><b>HTTPS</b> non testé</span><span class="sp"></span><strong class="k-lost">Pare-feu probable</strong><span class="btn">Retester</span></div>
+    </div></div>
+    <figcaption><b>Fig. 10</b> · en haut, le site répond ; en bas, la machine répond au ping mais le port 443 reste muet : le test s'arrête là</figcaption>
+  </figure>
+  <p>La conclusion s'affiche au bout de la ligne. Survolez-la pour lire l'étape qui bloque et la piste à suivre.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Étape</th><th>Ce qu'elle vérifie</th><th>Si elle échoue</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><strong>DNS</strong></td><td>le nom correspond à une adresse ; étape sautée si vous tapez une IP</td><td>orthographe, VPN éteint pour un nom interne, serveur DNS en panne</td></tr>
+      <tr><td class="nw"><strong>Ping</strong></td><td>la machine répond (trois essais au plus)</td><td>le test continue : beaucoup de serveurs ignorent les pings, l'étape passe seulement en <span class="k-medium">jaune</span></td></tr>
+      <tr><td class="nw"><strong>Port</strong></td><td>le service accepte la connexion</td><td><em>refusée</em> : service arrêté ou mauvais port ; <em>aucune réponse</em> : pare-feu, ou machine éteinte</td></tr>
+      <tr><td class="nw"><strong>HTTPS</strong></td><td>le certificat est valide et le site répond</td><td>certificat expiré, établi pour un autre nom ou inconnu du poste ; erreur du serveur (code 500 et plus)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Quel port ?</h3>
+  <p><code>443</code> site web · <code>3389</code> bureau à distance · <code>445</code> partage de fichiers Windows · <code>22</code> SSH · <code>9100</code> imprimante. L'étape HTTPS se fait pour les ports 443 et 8443. Pour un site sécurisé sur un autre port, tapez l'adresse complète : <code>https://srv-01:9443</code>.</p>
+  <ul>
+    <li>Un code comme 401, 403 ou 404 compte comme une réponse : le réseau et le serveur fonctionnent, c'est la page ou le compte qu'il faut regarder.</li>
+    <li>Le test ne demande que la page d'accueil du site, même si vous collez une adresse plus longue.</li>
+    <li>Le résultat reste à l'écran : il n'est pas repris dans les exports Excel et CSV.</li>
+  </ul>
+  <div class="note-box"><b>Réseau d'entreprise avec proxy</b>PacketWatch se connecte directement au service. Si votre navigateur passe par un proxy, un site peut s'ouvrir dans le navigateur et rester bloqué ici à l'étape Port.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="export">
+  <div class="eyebrow">Outils · 5</div>
   <h2>Exporter</h2>
   <p><span class="ui">Exporter les données</span> (barre d'état d'un test) ou <span class="ui">Exporter</span> (multi-cibles) ouvre la fenêtre d'export de l'onglet affiché, titrée « Exporter : destination · carte ». L'export fonctionne aussi test en cours : le fichier décrit l'instant du clic, et le test continue.</p>
   <div class="two">
@@ -930,7 +984,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
 <!-- ================================================================ -->
 <section id="cli">
-  <div class="eyebrow">Outils · 5</div>
+  <div class="eyebrow">Outils · 6</div>
   <h2>Ligne de commande et raccourcis</h2>
   <p>Un raccourci Windows avec la destination déjà renseignée lance le test d'un double-clic.</p>
 <pre class="cli"><span class="pr">&gt;</span> PacketWatch.exe <span class="a">192.168.1.254</span>
@@ -972,7 +1026,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     </tbody>
   </table></div>
 
-  <details class="faq"><summary>Je n'ai que des | rouges alors que le site marche dans mon navigateur.</summary><p>Certains serveurs et pare-feu ignorent les pings volontairement. 100 % de rouge dès le départ signifie en général que la destination refuse les pings, pas qu'elle est en panne. Testez une autre destination, ou le multi-cibles pour voir jusqu'où ça répond.</p></details>
+  <details class="faq"><summary>Je n'ai que des | rouges alors que le site marche dans mon navigateur.</summary><p>Certains serveurs et pare-feu ignorent les pings volontairement. 100 % de rouge dès le départ signifie en général que la destination refuse les pings, pas qu'elle est en panne. <a href="#service">La ligne Service</a> le confirme : le port et le site répondent même si le ping reste muet.</p></details>
   <details class="faq"><summary>Le voyant est vert alors que j'ai eu une coupure.</summary><p>Le voyant ne regarde que la dernière minute. La coupure reste visible dans la grille, la bande d'ensemble et la statistique Pire série.</p></details>
   <details class="faq"><summary>Pourquoi une perte n'apparaît-elle pas pendant « Réseau perdu » ?</summary><p>Quand le poste lui-même n'a plus de réseau, ce n'est pas la destination qui perd les paquets : ces pings ne sont pas comptés, pour ne pas fausser les statistiques. La ligne rouge « Réseau perdu » et, souvent, un « Lien coupé » bleu donnent l'explication.</p></details>
   <details class="faq"><summary>Un saut du chemin perd des pings, mais pas la destination.</summary><p>Ce routeur limite ses réponses aux pings qui lui sont adressés mais transmet normalement le trafic. Seules comptent les pertes qui continuent jusqu'à la destination.</p></details>
@@ -985,7 +1039,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>PacketWatch garde-t-il mes réglages ?</summary><p>Oui : la langue, l'intervalle, le format d'export, la taille de la fenêtre et le panneau de droite sont repris au lancement suivant. Ils sont dans <code>%APPDATA%\PacketWatch\settings.json</code>, sans aucune adresse ni nom de réseau. Pour revenir aux valeurs de départ, fermez PacketWatch et supprimez ce fichier.</p></details>
   <details class="faq"><summary>Que dois-je envoyer au support ?</summary><p>Le rapport Excel exporté pendant ou juste après le problème (ou tous les onglets avec <span class="ui">Tout exporter…</span>). Si on vous demande le journal technique : dossier <code>%TEMP%\PacketWatch</code>, à taper dans la barre d'adresse de l'Explorateur.</p></details>
 
-  <footer>PacketWatch 1.1 · Network Signal Monitor · guide utilisateur</footer>
+  <footer>PacketWatch 1.2 · Network Signal Monitor · guide utilisateur</footer>
 </section>
 
 </main>

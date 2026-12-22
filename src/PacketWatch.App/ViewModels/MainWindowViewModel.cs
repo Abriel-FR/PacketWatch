@@ -11,6 +11,7 @@ using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
+using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 using PacketWatch.Core.Wifi;
@@ -72,13 +73,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="multiReport">Lot 32 : rapport multi-cibles ; <c>null</c> → <c>new XlsxMultiReportExporter()</c>.</param>
     /// <param name="switchLanguage">Sprint 2 : rouvre la fenêtre dans la langue demandée (fourni par l'App).</param>
     /// <param name="writeGuide">Écrit le guide inclus et rend son chemin, <c>null</c> en cas d'échec (fourni par l'App).</param>
+    /// <param name="serviceTester">Sprint 4 : ligne « Service » des onglets de test ; <c>null</c> → <c>new ServiceTester()</c>.</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
                                Action<string>? openUri = null, IInterfaceCatalog? interfaces = null,
                                IMultiTargetSessionFactory? multiFactory = null,
                                Func<Task<string?>>? pickFolder = null, XlsxMultiReportExporter? multiReport = null,
-                               Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null)
+                               Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null,
+                               IServiceTester? serviceTester = null)
     {
         _switchLanguage = switchLanguage;
         _writeGuide = writeGuide;
@@ -92,7 +95,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var exporter = new CsvExporter();
         var report = new XlsxReportExporter(exporter, StabilityThresholds.Default);
         var capture = new NearbyExportCapture(targets, wifi, () => Nearby.LastTargets, () => Nearby.LastWifi);
-        _services = new TestTabServices(factory, postToUi, showExport, exporter, report, capture, _interfaces, Shared, intervals);
+        _services = new TestTabServices(factory, postToUi, showExport, exporter, report, capture, _interfaces, Shared, intervals,
+                                        serviceTester ?? new ServiceTester());
         _multiServices = new MultiTabServices(multiFactory ?? MonitoringSessionFactoryDefaults.CreateMulti(), postToUi, _interfaces,
                                               Shared, intervals, OpenTestFromMultiAsync, showExport,
                                               multiReport ?? new XlsxMultiReportExporter(thresholds: StabilityThresholds.Default));

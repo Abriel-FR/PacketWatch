@@ -10,6 +10,7 @@ using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
+using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
@@ -57,6 +58,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         Host = new HostPanelViewModel(services.PostToUi, services.Shared.HostRefreshInterval, services.Shared.IsWindows);
         Host.CorrelationChanged += OnCorrelationChanged;
         Side = new SidePanelViewModel(Path, Host, services.Shared);
+        Service = new ServiceLineViewModel(services.ServiceTester, services.PostToUi, RetestServiceAsync);
         IsPathEnabled = services.Shared.PathEnabled;
         SupportsInterfaceSelection = services.Interfaces.SupportsSelection;
         InterfaceListTooltip = SupportsInterfaceSelection
@@ -120,6 +122,9 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     [ObservableProperty] public partial string InterfaceText { get; set; } = None;
     [ObservableProperty] public partial string? InterfaceTooltip { get; set; }
     [ObservableProperty] public partial string StartedText { get; set; } = None;
+
+    /// <summary>Sprint 4 : ligne « Service » (DNS, ping, port, HTTPS) au-dessus de la grille.</summary>
+    public ServiceLineViewModel Service { get; }
 
     // ── Légende ──────────────────────────────────────────────────────────
 
@@ -334,6 +339,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     [RelayCommand(CanExecute = nameof(CanStop))]
     private async Task StopAsync()
     {
+        Service.Stop();
         if (_starting is { } starting)
         {
             await starting.StopAsync();   // annule la résolution : StartAsync retourne Cancelled
@@ -458,10 +464,11 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
 
         var shared = _services.Shared;
         shared.NoteInterval(SelectedInterval.Milliseconds);
+        var service = Service.Read(Destination);   // « srv:3389 », « https://… » : le ping n'a besoin que de l'hôte
         IMonitoringSession session;
         try
         {
-            session = _services.Factory.Create(new SessionOptions(Destination ?? "")
+            session = _services.Factory.Create(new SessionOptions(service?.Host ?? Destination ?? "")
             {
                 Probe = new ProbeOptions { IntervalMs = SelectedInterval.Milliseconds, TimeoutMs = shared.TimeoutMs },
                 Family = shared.Family,
@@ -501,6 +508,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
             {
                 DestinationError = StartErrorMessage(error, session.Options.SourceInterface);
                 Refresh();
+                if (service is not null && error is (StartError.ResolutionFailed or StartError.NoAddressForFamily)) StartService(service, null);
             }
             return;
         }
@@ -515,8 +523,30 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         Path.Attach(session);
         Host.Attach(session);
         Refresh();
+        if (service is not null) StartService(service, session);
         await DisposeQuietlyAsync(previous);
     }
+
+    /// <summary>« Tester » de la ligne « Service » : port du champ, destination du test affiché (en cours ou terminé).</summary>
+    private Task RetestServiceAsync()
+    {
+        if (_disposed || _session is not { } session) return Task.CompletedTask;
+        if (Service.Read(session.Options.Destination) is { } service) return RunServiceAsync(service, session);
+        Service.ShowInvalidPort();
+        return Task.CompletedTask;
+    }
+
+    private void StartService(ServiceTarget service, IMonitoringSession? session) => _ = RunServiceAsync(service, session);
+
+    /// <summary>Même adresse et même carte que le test ; sans session (nom non résolu), la ligne montre l'étape DNS.</summary>
+    private Task RunServiceAsync(ServiceTarget service, IMonitoringSession? session) =>
+        Service.RunAsync(service, new ServiceTestOptions
+        {
+            Family = _services.Shared.Family,
+            PingTimeoutMs = _services.Shared.TimeoutMs,
+            Address = session?.Info?.TargetAddress,
+            Source = session?.Options.SourceInterface is null ? null : session.Info?.Route?.SourceAddress,
+        });
 
     // ── Événements du Core (hors thread UI, sous le verrou de la session) ──
 
@@ -566,6 +596,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         IsPaused = state == SessionState.Paused;
         CanEditSettings = !_disposed && _starting is null && !HasActiveTest;
         CanChooseInterface = CanEditSettings && SupportsInterfaceSelection;
+        Service.HasTest = !_disposed && s?.Info is not null;
 
         StatusText = _starting is not null ? Lang.T("Résolution de la destination…", "Resolving the destination…")
             : _stopping ? Lang.T("Arrêt en cours…", "Stopping…")
@@ -746,6 +777,8 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        Service.HasTest = false;
+        Service.Stop();
         UpdateCommands();
         IsActive = false;
 

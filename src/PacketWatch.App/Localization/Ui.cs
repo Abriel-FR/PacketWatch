@@ -38,6 +38,10 @@ public static class Ui
     public static string NoEventYet => Lang.T("Aucun événement depuis le début du test.", "No event since the start of the test.");
     public static string CloseTabTip => Lang.T("Fermer l'onglet (arrête le test ou le diagnostic)", "Close the tab (stops the test or the diagnostic)");
     public static string NewTest => Lang.T("Nouveau test", "New test");
+    public static string ServiceLabel => Lang.T("Service", "Service");
+    public static string ServiceTip => Lang.T("Teste une fois le nom (DNS), la machine (ping), le port, puis le site (HTTPS, ports 443 et 8443), et montre l'étape qui bloque. Connexion directe, sans le proxy éventuel du poste.", "Tests the name (DNS), the machine (ping), the port, then the website (HTTPS, ports 443 and 8443) once, and shows the step that blocks. Direct connection, without any proxy set on this computer.");
+    public static string ServicePort => Lang.T("Port", "Port");
+    public static string ServiceHint => Lang.T("Facultatif : un port pour tester aussi le service (443 site web, 3389 bureau à distance, 445 partage de fichiers)", "Optional: a port to test the service as well (443 website, 3389 remote desktop, 445 file sharing)");
     public static string ExportAll => Lang.T("Tout exporter…", "Export all…");
     public static string Help => Lang.T("Aide", "Help");
     public static string HelpTip => Lang.T("Aide : ouvre le guide utilisateur dans le navigateur, même sans Internet", "Help: opens the user guide in your browser, even offline");
@@ -111,7 +115,7 @@ public static class Ui
     public static string Now => Lang.T("maint.", "now");
     public static string PathLossTip => Lang.T("Perte sur la dernière minute (orange à partir de 5 %)", "Loss over the last minute (orange from 5%)");
     public static string TwoAddresses => Lang.T("2 adresses", "2 addresses");
-    public static string DestinationHint => Lang.T("Destination : IP ou nom d'hôte (ex. 8.8.8.8)", "Destination: IP or host name (e.g. 8.8.8.8)");
+    public static string DestinationHint => Lang.T("Destination : IP, nom d'hôte ou adresse https:// (ex. 8.8.8.8)", "Destination: IP, host name or https:// address (e.g. 8.8.8.8)");
     public static string SplitterTip => Lang.T("Glisser pour élargir le panneau · double-clic : largeur par défaut", "Drag to widen the panel · double-click: default width");
     public static string HostTip => Lang.T("État de la carte réseau et événements du poste pendant le test", "Network card status and computer events during the test");
     public static string Host => Lang.T("Poste", "Computer");
