@@ -121,7 +121,7 @@ Le [guide utilisateur](docs/guide-utilisateur.html) explique la démarche pas à
 > [!NOTE]
 > L'exécutable n'est pas encore signé : Windows SmartScreen peut afficher un avertissement au premier lancement. Voir [Signature du code](#signature-du-code-code-signing-policy).
 
-Le guide utilisateur détaille chaque écran. Le bouton **?** de l'application l'ouvre dans votre navigateur, même sans Internet. Il est aussi dans le dépôt : [guide-utilisateur.html](docs/guide-utilisateur.html). GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
+Le guide utilisateur détaille chaque écran. Le bouton **?** de l'application l'ouvre dans votre navigateur, en français ou en anglais selon la langue choisie, même sans Internet. Il est aussi dans le dépôt : [français](docs/guide-utilisateur.html), [English](docs/user-guide.html). GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
 
 ## Compatibilité
 

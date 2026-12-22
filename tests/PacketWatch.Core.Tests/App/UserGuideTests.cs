@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using PacketWatch.App;
+using PacketWatch.Core.Localization;
 
 namespace PacketWatch.Core.Tests.AppViewModels;
 
@@ -12,21 +14,38 @@ public sealed class UserGuideTests : IDisposable
         if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
     }
 
-    [Fact]
-    public void Guide_is_written_complete_and_without_online_resource()
+    [Theory]
+    [InlineData(UiLanguage.French, "guide-utilisateur.html", "lang=\"fr\"", "Réseaux à proximité")]
+    [InlineData(UiLanguage.English, "user-guide.html", "lang=\"en\"", "Nearby networks")]
+    public void Guide_follows_the_language_and_uses_no_online_resource(UiLanguage language, string file, string tag, string text)
     {
+        using var _ = Lang.Scope(language);
         Directory.CreateDirectory(_folder);
-        File.WriteAllText(Path.Combine(_folder, UserGuide.FileName), "ancienne version");
+        File.WriteAllText(Path.Combine(_folder, file), "ancienne version");
 
         var path = UserGuide.Write(_folder);
 
-        Assert.Equal(Path.Combine(_folder, UserGuide.FileName), path);
+        Assert.Equal(Path.Combine(_folder, file), path);
         var html = File.ReadAllText(path!);
         Assert.StartsWith("<!DOCTYPE html>", html, StringComparison.Ordinal);
         Assert.Contains("charset=\"utf-8\"", html, StringComparison.Ordinal);
-        Assert.Contains("Réseaux à proximité", html, StringComparison.Ordinal);
+        Assert.Contains(tag, html, StringComparison.Ordinal);
+        Assert.Contains(text, html, StringComparison.Ordinal);
         Assert.DoesNotContain("fonts.googleapis.com", html, StringComparison.Ordinal);
         Assert.DoesNotContain("<link", html, StringComparison.Ordinal);
+    }
+
+    /// <summary>Une partie ajoutée dans un seul des deux guides fait échouer ce test.</summary>
+    [Fact]
+    public void Both_guides_have_the_same_sections()
+    {
+        Assert.Equal(Ids(UiLanguage.French), Ids(UiLanguage.English));
+
+        List<string> Ids(UiLanguage language)
+        {
+            using var _ = Lang.Scope(language);
+            return [.. Regex.Matches(File.ReadAllText(UserGuide.Write(_folder)!), "\\bid=\"([^\"]+)\"").Select(m => m.Groups[1].Value)];
+        }
     }
 
     [Fact]

@@ -10,7 +10,7 @@ En PowerShell, à la racine de PacketWatch :
     (sans accès à l'IEEE : télécharger https://standards-oui.ieee.org/oui/oui.csv au navigateur, puis
      -RefreshVendors -VendorsCsv C:\chemin\oui.csv)
 
-  Tests : 1405 attendus en 1.1.0 (« Tests : 1405/1405 réussis »). Le nombre est lu dans un rapport TRX, quelle que soit
+  Tests : 1407 attendus en 1.1.0 (« Tests : 1407/1407 réussis »). Le nombre est lu dans un rapport TRX, quelle que soit
   la langue de Windows. Un nombre différent est signalé en jaune sans bloquer la publication : après ajout de tests,
   passer -ExpectedTests <nombre> (ou modifier la valeur par défaut dans publish.ps1). Un test en échec bloque tout.
 
