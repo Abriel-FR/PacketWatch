@@ -388,7 +388,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <h3>Nouveautés de la version 1.3</h3>
   <ul>
     <li><strong>Enregistrer et rouvrir un test</strong> : gardez un test dans un fichier et retrouvez-le plus tard à l'écran, avec sa grille, son chemin et ses événements. Voir <a href="#enregistrer">Enregistrer et rouvrir un test</a>.</li>
-    <li><strong>Comparer avant / après</strong> : deux tests enregistrés côte à côte, avec une conclusion et ce qui a changé. Voir <a href="#comparer">Comparer deux tests</a>.</li>
+    <li><strong>Comparer deux tests</strong> enregistrés : une conclusion, les deux courbes, l'endroit où ça change et les deux chemins. Voir <a href="#comparer">Comparer deux tests</a>.</li>
   </ul>
   <h3>Nouveautés de la version 1.2</h3>
   <ul>
@@ -970,21 +970,21 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <section id="comparer">
   <div class="eyebrow">Outils · 6</div>
   <h2>Comparer deux tests</h2>
-  <p>Vous avez changé de canal Wi-Fi, de câble ou de box : est-ce vraiment mieux ? La comparaison met un test « avant » et un test « après » côte à côte et répond.</p>
+  <p>Vous avez changé de canal Wi-Fi, de câble ou de box : est-ce vraiment mieux ? La comparaison met un test de <strong>référence</strong> et un test <strong>comparé</strong> côte à côte, répond, et montre où cela change.</p>
   <ol>
     <li>Avant le changement, lancez un test de 5 à 10 minutes et <a href="#enregistrer">enregistrez-le</a>.</li>
     <li>Faites <strong>un seul changement</strong>, puis enregistrez un second test : même destination, même intervalle, même durée si possible.</li>
-    <li>Cliquez sur les <strong>deux colonnes</strong>, à droite du dossier, et choisissez les deux fichiers. <span class="ui">Inverser</span> les échange.</li>
+    <li>Cliquez sur les <strong>deux colonnes</strong>, à droite du dossier, et choisissez la référence, puis le test à lui comparer. <span class="ui">Inverser</span> les échange.</li>
   </ol>
   <figure><div class="tbl"><table>
-    <thead><tr><th>Mesure</th><th>Avant</th><th>Après</th><th>Écart</th></tr></thead>
+    <thead><tr><th>Mesure</th><th>Référence</th><th>Comparé</th><th>Écart</th></tr></thead>
     <tbody>
       <tr><td>Perte</td><td>3,00 %</td><td>0,00 %</td><td class="k-good">−3,00 pt · mieux</td></tr>
       <tr><td>Coupures</td><td>10 (60 par heure)</td><td>0</td><td class="k-good">−60 / h · mieux</td></tr>
       <tr><td>Latence moyenne</td><td>12 ms</td><td>11 ms</td><td>−1 ms</td></tr>
     </tbody>
   </table></div>
-  <figcaption><b>Fig. 11</b> · extrait d'une comparaison : « La connexion est meilleure après. »</figcaption></figure>
+  <figcaption><b>Fig. 11</b> · extrait d'une comparaison : « Le test comparé est meilleur, et le changement est chez vous. »</figcaption></figure>
   <h3>Lire la conclusion</h3>
   <ul>
     <li><strong>Meilleure</strong> ou <strong>moins bonne</strong> : au moins une mesure change nettement, et aucune ne va dans l'autre sens. Le texte dit lesquelles.</li>
@@ -993,10 +993,16 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><strong>Trop peu d'événements pour conclure</strong> : une ou deux coupures d'un côté, aucune de l'autre. C'est peut-être le hasard. Refaites des tests plus longs.</li>
     <li><strong>Pas assez de données</strong> : un des tests contient moins d'une minute de mesures.</li>
   </ul>
+  <h3>Voir et situer le changement</h3>
+  <ul>
+    <li><strong>Latence des deux tests</strong> : les deux courbes sur le même graphique, chacune depuis le début de son test, et les pertes en rouge en dessous. Survolez pour lire les deux valeurs au même moment. Quand quelques pics dépassent l'échelle, le haut de l'axe porte un « + ».</li>
+    <li><strong>Où ça change</strong> : box, opérateur, Internet et destination dans chaque test. Le premier point qui montre au moins la moitié de l'écart de la destination désigne l'endroit. Si un point plus proche n'a pas pu être comparé, le texte dit que le lieu reste incertain.</li>
+    <li><strong>Chemins côte à côte</strong> : chaque équipement est « identique », « plus rapide », « plus lent », « remplacé », « disparu » ou « apparu ». L'opérateur change parfois de route de lui-même, et un relais peut répondre lentement au ping sans ralentir la connexion.</li>
+  </ul>
   <p>Une <strong>coupure</strong> compte à partir de 3 pings perdus d'affilée, ou quand ce poste perd le réseau. Les pauses ne comptent pas dans la durée.</p>
   <ul>
     <li>Si la destination, la durée, l'intervalle ou la carte diffèrent, la comparaison se fait quand même, avec un <strong>avertissement</strong>.</li>
-    <li>Seules les mesures de la <strong>destination</strong> sont comparées, pas celles de la box, de l'opérateur ni d'Internet. Pour juger un Wi-Fi, testez donc la box.</li>
+    <li>La conclusion porte sur la <strong>destination</strong>. Les autres points servent à situer le changement.</li>
     <li><span class="ui">Copier le résultat</span> met la conclusion et les mesures en texte, à coller dans un ticket ou un message.</li>
   </ul>
 </section>

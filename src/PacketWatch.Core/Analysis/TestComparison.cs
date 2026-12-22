@@ -4,7 +4,7 @@ using PacketWatch.Core.Localization;
 
 namespace PacketWatch.Core.Analysis;
 
-/// <summary>Conclusion d'une comparaison avant / après.</summary>
+/// <summary>Conclusion d'une comparaison.</summary>
 public enum ComparisonVerdict
 {
     /// <summary>Un des tests est trop court, ou la destination n'a jamais répondu.</summary>
@@ -34,12 +34,23 @@ public enum ComparisonTrend
 }
 
 /// <summary>Une ligne du tableau, prête à afficher.</summary>
-public sealed record ComparisonRow(string Label, string Before, string After, string Change, ComparisonTrend Trend);
+public sealed record ComparisonRow(string Label, string Reference, string Compared, string Change, ComparisonTrend Trend);
 
 /// <summary>Comparaison prête à afficher ; <c>Warnings</c> : différences entre les deux tests qui limitent la comparaison.</summary>
 public sealed record ComparisonResult(ComparisonVerdict Verdict, string Headline, string Text, string? Note,
                                       IReadOnlyList<string> Warnings, IReadOnlyList<ComparisonRow> Rows)
 {
+    /// <summary>« Où ça change » : box, opérateur, Internet et destination ; vide si seule la destination a été mesurée.</summary>
+    public IReadOnlyList<ComparisonPoint> Points { get; init; } = [];
+
+    public bool HasPoints => Points.Count > 0;
+
+    /// <summary>Chemins côte à côte ; <c>null</c> s'il manque le relevé d'un des tests.</summary>
+    public ComparisonRoute? Route { get; init; }
+
+    public TestCurve ReferenceCurve { get; init; } = TestCurve.Empty;
+    public TestCurve ComparedCurve { get; init; } = TestCurve.Empty;
+
     public bool HasWarnings => Warnings.Count > 0;
 
     public RecapTone Tone => Verdict switch
@@ -52,7 +63,7 @@ public sealed record ComparisonResult(ComparisonVerdict Verdict, string Headline
 }
 
 /// <summary>
-/// Compare deux tests de la même connexion, avant et après un changement. Textes produits par des règles fixes, à partir des
+/// Compare un test à un test de référence, sur la même connexion. Textes produits par des règles fixes, à partir des
 /// seules mesures. Un écart ne compte que s'il est net et repose sur assez d'événements dans les deux tests : une coupure
 /// rare absente d'un test court n'est pas une amélioration.
 /// </summary>
@@ -75,59 +86,76 @@ public static class TestComparison
     /// <summary>Au-delà de cet écart en points, une seule série suffit : la destination ne répond plus, ou répond de nouveau.</summary>
     private const double ObviousPoints = 50;
 
-    public static ComparisonResult Compare(TestMeasures before, TestMeasures after)
+    public static ComparisonResult Compare(TestMeasures reference, TestMeasures compared)
     {
-        ArgumentNullException.ThrowIfNull(before);
-        ArgumentNullException.ThrowIfNull(after);
-        var warnings = Warnings(before, after);
-
-        if (new[] { before, after }.Any(IsTooShort))
+        ArgumentNullException.ThrowIfNull(reference);
+        ArgumentNullException.ThrowIfNull(compared);
+        var result = Conclusion(reference, compared);
+        var (points, place) = PointComparison.Compare(reference, compared, result.Verdict);
+        if (place is not null) result = result with { Headline = place.Headline ?? result.Headline, Text = $"{result.Text} {place.Text}" };
+        return result with
         {
-            var which = (IsTooShort(before), IsTooShort(after)) switch
+            Points = points,
+            Route = RouteComparison.Compare(reference, compared),
+            ReferenceCurve = reference.Curve,
+            ComparedCurve = compared.Curve,
+        };
+    }
+
+    /// <summary>Conclusion sur la destination seule.</summary>
+    private static ComparisonResult Conclusion(TestMeasures reference, TestMeasures compared)
+    {
+        var warnings = Warnings(reference, compared);
+
+        if (new[] { reference, compared }.Any(IsTooShort))
+        {
+            var which = (IsTooShort(reference), IsTooShort(compared)) switch
             {
                 (true, true) => Lang.T("Les deux tests sont trop courts", "Both tests are too short"),
-                (true, _) => Lang.T("Le test « avant » est trop court", "The “before” test is too short"),
-                _ => Lang.T("Le test « après » est trop court", "The “after” test is too short"),
+                (true, _) => Lang.T("Le test de référence est trop court", "The reference test is too short"),
+                _ => Lang.T("Le test comparé est trop court", "The compared test is too short"),
             };
             return new ComparisonResult(ComparisonVerdict.NotEnoughData, Lang.T("Pas assez de données pour conclure.", "Not enough data to conclude."),
                 which + Lang.T(". Il faut au moins une minute de mesures dans chacun ; 5 à 10 minutes donnent un résultat plus sûr.",
                     ". Each one needs at least one minute of measurements; 5 to 10 minutes give a more reliable result."),
-                null, warnings, Rows(before, after, new Trends()));
+                null, warnings, Rows(reference, compared, new Trends()));
         }
 
-        if (before.Statistics.Received == 0 && after.Statistics.Received == 0)
+        if (reference.Statistics.Received == 0 && compared.Statistics.Received == 0)
         {
             return new ComparisonResult(ComparisonVerdict.NotEnoughData, Lang.T("Aucune réponse dans les deux tests.", "No reply in either test."),
-                Lang.T("La destination ne répond pas au ping, avant comme après : il n'y a rien à comparer. Refaites les tests vers une autre destination, la box par exemple.",
-                    "The destination does not reply to pings, before or after: there is nothing to compare. Run the tests again to another destination, the router for example."),
-                null, warnings, Rows(before, after, new Trends()));
+                Lang.T("La destination ne répond pas au ping : il n'y a rien à comparer. Refaites les tests vers une autre destination, la box par exemple.",
+                    "The destination does not reply to pings: there is nothing to compare. Run the tests again to another destination, the router for example."),
+                null, warnings, Rows(reference, compared, new Trends()));
         }
 
-        var trends = Evaluate(before, after);
+        var trends = Evaluate(reference.AsPoint(), compared.AsPoint());
         var verdict = Conclude(trends);
-        var changes = string.Join(" ", Changes(before, after, trends));
+        var changes = string.Join(" ", Changes(reference, compared, trends));
         var (headline, text) = verdict switch
         {
-            ComparisonVerdict.Better => (Lang.T("La connexion est meilleure après.", "The connection is better after."), changes),
-            ComparisonVerdict.Worse => (Lang.T("La connexion est moins bonne après.", "The connection is worse after."), changes),
+            ComparisonVerdict.Better => (Lang.T("Le test comparé est meilleur.", "The compared test is better."), changes),
+            ComparisonVerdict.Worse => (Lang.T("Le test comparé est moins bon.", "The compared test is worse."), changes),
             ComparisonVerdict.Mixed => (Lang.T("Des mesures s'améliorent, d'autres se dégradent.", "Some measurements improve, others get worse."), changes),
-            ComparisonVerdict.Unconfirmed => (Lang.T("Un écart, mais trop peu d'événements pour conclure.", "A difference, but too few events to conclude."), Doubt(before, after)),
+            ComparisonVerdict.Unconfirmed => (Lang.T("Un écart, mais trop peu d'événements pour conclure.", "A difference, but too few events to conclude."), Doubt(reference, compared)),
             _ => (Lang.T("Pas de différence nette.", "No clear difference."),
                 Lang.T("Perte, coupures et latence sont comparables dans les deux tests.", "Loss, outages and latency are comparable in both tests.")),
         };
-        return new ComparisonResult(verdict, headline, text, Note(before, after, trends, verdict), warnings, Rows(before, after, trends));
+        return new ComparisonResult(verdict, headline, text, Note(reference, compared, trends, verdict), warnings, Rows(reference, compared, trends));
     }
+
+    internal static bool IsTooShort(PointMeasures m) => m.MeasuredMs < MinMeasuredMs || m.Statistics.Completed < MinPings;
 
     private static bool IsTooShort(TestMeasures m) => m.MeasuredMs < MinMeasuredMs || m.Statistics.Completed < MinPings;
 
     // ── Règles ───────────────────────────────────────────────────────────
 
-    private readonly record struct Trends(ComparisonTrend Loss, ComparisonTrend Outages, ComparisonTrend Slow, ComparisonTrend Latency, ComparisonTrend Jitter)
+    internal readonly record struct Trends(ComparisonTrend Loss, ComparisonTrend Outages, ComparisonTrend Slow, ComparisonTrend Latency, ComparisonTrend Jitter)
     {
         public ComparisonTrend[] All => [Loss, Outages, Slow, Latency, Jitter];
     }
 
-    private static Trends Evaluate(TestMeasures b, TestMeasures a)
+    internal static Trends Evaluate(PointMeasures b, PointMeasures a)
     {
         var loss = Share(b.Statistics.Lost, b.LossRuns, b.Statistics.Completed, a.Statistics.Lost, a.LossRuns, a.Statistics.Completed, MinLossPoints);
         var outages = Rate(b.Outages, b.MeasuredMs, a.Outages, a.MeasuredMs);
@@ -146,14 +174,14 @@ public static class TestComparison
     }
 
     /// <summary>Part des pings touchés (en points), à condition que l'écart ne vienne pas d'une ou deux séries.</summary>
-    private static ComparisonTrend Share(long beforeCount, int beforeRuns, long beforeTotal, long afterCount, int afterRuns, long afterTotal, double minPoints)
+    private static ComparisonTrend Share(long referenceCount, int referenceRuns, long referenceTotal, long comparedCount, int comparedRuns, long comparedTotal, double minPoints)
     {
-        if (beforeTotal == 0 || afterTotal == 0) return ComparisonTrend.None;
-        double before = (double)beforeCount / beforeTotal, after = (double)afterCount / afterTotal;
-        var points = Math.Abs(after - before) * 100;
-        var better = after < before;
-        var (high, highCount, highRuns, highTotal) = better ? (before, beforeCount, beforeRuns, beforeTotal) : (after, afterCount, afterRuns, afterTotal);
-        var (low, lowCount, lowTotal) = better ? (after, afterCount, afterTotal) : (before, beforeCount, beforeTotal);
+        if (referenceTotal == 0 || comparedTotal == 0) return ComparisonTrend.None;
+        double reference = (double)referenceCount / referenceTotal, compared = (double)comparedCount / comparedTotal;
+        var points = Math.Abs(compared - reference) * 100;
+        var better = compared < reference;
+        var (high, highCount, highRuns, highTotal) = better ? (reference, referenceCount, referenceRuns, referenceTotal) : (compared, comparedCount, comparedRuns, comparedTotal);
+        var (low, lowCount, lowTotal) = better ? (compared, comparedCount, comparedTotal) : (reference, referenceCount, referenceTotal);
         if (points < minPoints || high < low * MinRatio) return ComparisonTrend.Same;
 
         var pings = highCount - low * highTotal >= MinPingMargin && high * lowTotal - lowCount >= MinPingMargin;
@@ -162,27 +190,32 @@ public static class TestComparison
     }
 
     /// <summary>Coupures par heure : au moins trois de plus que ce que l'autre test laissait attendre, dans les deux sens.</summary>
-    private static ComparisonTrend Rate(int beforeCount, long beforeMs, int afterCount, long afterMs)
+    private static ComparisonTrend Rate(int referenceCount, long referenceMs, int comparedCount, long comparedMs)
     {
-        double before = (double)beforeCount / beforeMs, after = (double)afterCount / afterMs;
-        if (beforeCount == 0 && afterCount == 0) return ComparisonTrend.Same;
-        var better = after < before;
-        var (high, highCount, highMs) = better ? (before, beforeCount, beforeMs) : (after, afterCount, afterMs);
-        var (low, lowCount, lowMs) = better ? (after, afterCount, afterMs) : (before, beforeCount, beforeMs);
+        double reference = (double)referenceCount / referenceMs, compared = (double)comparedCount / comparedMs;
+        if (referenceCount == 0 && comparedCount == 0) return ComparisonTrend.Same;
+        var better = compared < reference;
+        var (high, highCount, highMs) = better ? (reference, referenceCount, referenceMs) : (compared, comparedCount, comparedMs);
+        var (low, lowCount, lowMs) = better ? (compared, comparedCount, comparedMs) : (reference, referenceCount, referenceMs);
         if (high < low * MinRatio) return ComparisonTrend.Same;
         if (highCount - low * highMs >= MinEvents && high * lowMs - lowCount >= MinEvents) return better ? ComparisonTrend.Better : ComparisonTrend.Worse;
         return high >= 2 * low ? ComparisonTrend.Unconfirmed : ComparisonTrend.Same;
     }
 
-    private static ComparisonTrend Latency(TestMeasures b, TestMeasures a, Func<TestMeasures, double?> value)
+    private static ComparisonTrend Latency(PointMeasures b, PointMeasures a, Func<PointMeasures, double?> value)
     {
         if (b.Statistics.Received < MinPings / 2 || a.Statistics.Received < MinPings / 2) return ComparisonTrend.None;
-        if (value(b) is not { } before || value(a) is not { } after) return ComparisonTrend.None;
-        if (Math.Abs(after - before) < MinLatencyMs || Math.Max(after, before) < Math.Min(after, before) * MinRatio) return ComparisonTrend.Same;
-        return after < before ? ComparisonTrend.Better : ComparisonTrend.Worse;
+        if (value(b) is not { } reference || value(a) is not { } compared) return ComparisonTrend.None;
+        return LatencyTrend(reference, compared);
     }
 
-    private static ComparisonVerdict Conclude(Trends trends) =>
+    internal static ComparisonTrend LatencyTrend(double reference, double compared)
+    {
+        if (Math.Abs(compared - reference) < MinLatencyMs || Math.Max(compared, reference) < Math.Min(compared, reference) * MinRatio) return ComparisonTrend.Same;
+        return compared < reference ? ComparisonTrend.Better : ComparisonTrend.Worse;
+    }
+
+    internal static ComparisonVerdict Conclude(Trends trends) =>
         (trends.All.Contains(ComparisonTrend.Better), trends.All.Contains(ComparisonTrend.Worse)) switch
         {
             (true, true) => ComparisonVerdict.Mixed,
@@ -211,12 +244,12 @@ public static class TestComparison
                 $"Jitter goes from {Ms(b.Statistics.JitterMs)} to {Ms(a.Statistics.JitterMs)}.");
     }
 
-    private static bool IsClear(ComparisonTrend trend) => trend is ComparisonTrend.Better or ComparisonTrend.Worse;
+    internal static bool IsClear(ComparisonTrend trend) => trend is ComparisonTrend.Better or ComparisonTrend.Worse;
 
-    /// <summary>« Avant : 2 coupures en 1 h 00 min. Après : aucune en 5 min. »</summary>
+    /// <summary>« Référence : 2 coupures en 1 h 00 min. Comparé : aucune en 5 min. »</summary>
     private static string Doubt(TestMeasures b, TestMeasures a) =>
-        Lang.T($"Avant : {Events(b)}. Après : {Events(a)}. Refaites les deux tests plus longtemps, si possible à la même heure.",
-            $"Before: {Events(b)}. After: {Events(a)}. Run both tests again for longer, if possible at the same time of day.");
+        Lang.T($"Référence : {Events(b)}. Comparé : {Events(a)}. Refaites les deux tests plus longtemps, si possible à la même heure.",
+            $"Reference: {Events(b)}. Compared: {Events(a)}. Run both tests again for longer, if possible at the same time of day.");
 
     private static string Events(TestMeasures m)
     {
@@ -231,10 +264,10 @@ public static class TestComparison
 
     private static string? Note(TestMeasures b, TestMeasures a, Trends t, ComparisonVerdict verdict)
     {
-        // Amélioration réelle, mais le test « après » montre encore un problème.
+        // Amélioration réelle, mais le test comparé montre encore un problème.
         if (verdict is ComparisonVerdict.Better or ComparisonVerdict.Same && a.Synthesis.Tone == RecapTone.Bad)
-            return Lang.T($"Le problème n'a pas disparu. Synthèse du test « après » : {a.Synthesis.Headline}",
-                $"The problem has not gone away. Summary of the “after” test: {a.Synthesis.Headline}");
+            return Lang.T($"Le problème n'a pas disparu. Synthèse du test comparé : {a.Synthesis.Headline}",
+                $"The problem has not gone away. Summary of the compared test: {a.Synthesis.Headline}");
         return verdict != ComparisonVerdict.Unconfirmed && t.All.Contains(ComparisonTrend.Unconfirmed)
             ? Lang.T("Les écarts « à confirmer » reposent sur trop peu d'événements : ils ne comptent pas dans la conclusion.",
                 "Differences marked “to confirm” rely on too few events: they do not count in the conclusion.")
@@ -251,8 +284,8 @@ public static class TestComparison
         }
 
         if (b.StartedAt > a.StartedAt)
-            warnings.Add(Lang.T("Le test « avant » est plus récent que le test « après ». Inversez-les si ce n'est pas voulu.",
-                "The “before” test is more recent than the “after” test. Swap them if this is not intended."));
+            warnings.Add(Lang.T("Le test de référence est plus récent que le test comparé. Inversez-les si ce n'est pas voulu.",
+                "The reference test is more recent than the compared test. Swap them if this is not intended."));
         if (!string.Equals(b.Destination.Trim(), a.Destination.Trim(), StringComparison.OrdinalIgnoreCase) && !b.Target.Equals(a.Target))
             warnings.Add(Lang.T($"Destinations différentes ({b.Destination} et {a.Destination}) : l'écart peut venir de la destination, pas de votre changement.",
                 $"Different destinations ({b.Destination} and {a.Destination}): the difference may come from the destination, not from your change."));
@@ -274,7 +307,7 @@ public static class TestComparison
         [
             new(Lang.T("Perte", "Loss"), Loss(b), Loss(a),
                 Change(b.Statistics.LossPercent, a.Statistics.LossPercent, "0.00", " pt", t.Loss), t.Loss),
-            new(Lang.T("Coupures (3 pertes d'affilée ou plus)", "Outages (3 losses in a row or more)"), OutagesOf(b), OutagesOf(a),
+            new(Lang.T("Coupures", "Outages"), OutagesOf(b), OutagesOf(a),
                 Change(b.OutagesPerHour, a.OutagesPerHour, "0.#", " / h", t.Outages), t.Outages),
             new(Lang.T("Plus longue coupure", "Longest outage"), LongestOf(b), LongestOf(a), "", ComparisonTrend.None),
             new(Lang.T("Réponses lentes", "Slow replies"), SlowOf(b), SlowOf(a),
@@ -294,9 +327,9 @@ public static class TestComparison
     private static string SlowOf(TestMeasures m) => m.Statistics.Received == 0 ? ReportFormat.None : ReportFormat.Percent(m.SlowPercent);
 
     /// <summary>« −4,10 pt · mieux ». L'évolution est écrite, pas seulement en couleur.</summary>
-    private static string Change(double? before, double? after, string format, string unit, ComparisonTrend trend)
+    private static string Change(double? reference, double? compared, string format, string unit, ComparisonTrend trend)
     {
-        if (before is not { } b || after is not { } a) return "";
+        if (reference is not { } b || compared is not { } a) return "";
         var change = (a - b).ToString($"+{format};−{format};0", ReportFormat.Culture);
         var word = trend switch
         {
@@ -310,9 +343,9 @@ public static class TestComparison
 
     private static string Loss(TestMeasures m) => ReportFormat.Percent(m.Statistics.LossPercent);
 
-    private static string Number(double value) => value.ToString("0.#", ReportFormat.Culture);
+    internal static string Number(double value) => value.ToString("0.#", ReportFormat.Culture);
 
-    private static string Ms(double? value) => ReportFormat.AvgRtt(value);
+    internal static string Ms(double? value) => ReportFormat.AvgRtt(value);
 
     /// <summary>Durée mesurée d'un test : « 10 min », « 1 h 02 min ».</summary>
     public static string Duration(long ms) => ReportFormat.Duration((int)Math.Min(ms, int.MaxValue));
@@ -320,15 +353,15 @@ public static class TestComparison
     // ── Texte à copier ───────────────────────────────────────────────────
 
     /// <summary>Comparaison en texte, à coller dans un ticket ou un message.</summary>
-    public static string ToText(TestMeasures before, TestMeasures after, ComparisonResult result)
+    public static string ToText(TestMeasures reference, TestMeasures compared, ComparisonResult result)
     {
-        ArgumentNullException.ThrowIfNull(before);
-        ArgumentNullException.ThrowIfNull(after);
+        ArgumentNullException.ThrowIfNull(reference);
+        ArgumentNullException.ThrowIfNull(compared);
         ArgumentNullException.ThrowIfNull(result);
         var sb = new StringBuilder();
-        sb.AppendLine(Lang.T("PacketWatch · comparaison avant / après", "PacketWatch · before / after comparison"));
-        sb.AppendLine(Lang.T("Avant : ", "Before: ") + Describe(before));
-        sb.AppendLine(Lang.T("Après : ", "After: ") + Describe(after));
+        sb.AppendLine(Lang.T("PacketWatch · comparaison de deux tests", "PacketWatch · comparison of two tests"));
+        sb.AppendLine(Lang.T("Référence : ", "Reference: ") + Describe(reference));
+        sb.AppendLine(Lang.T("Comparé : ", "Compared: ") + Describe(compared));
         sb.AppendLine();
         sb.AppendLine(result.Headline);
         sb.AppendLine(result.Text);
@@ -336,14 +369,35 @@ public static class TestComparison
         sb.AppendLine();
         foreach (var row in result.Rows)
         {
-            sb.Append(row.Label).Append(Lang.T(" : ", ": ")).Append(row.Before).Append(" → ").Append(row.After);
+            sb.Append(row.Label).Append(Lang.T(" : ", ": ")).Append(row.Reference).Append(" → ").Append(row.Compared);
             sb.AppendLine(row.Change.Length > 0 ? $" ({row.Change})" : "");
+        }
+
+        if (result.HasPoints) sb.AppendLine().AppendLine(Lang.T("Où ça change", "Where it changes"));
+        foreach (var point in result.Points)
+        {
+            sb.Append("- ").Append(point.Name).Append(" (").Append(point.Address).Append(')').Append(Lang.T(" : perte ", ": loss "))
+                .Append(point.ReferenceLoss).Append(" → ").Append(point.ComparedLoss).Append(Lang.T(", latence ", ", latency "))
+                .Append(point.ReferenceLatency).Append(" → ").Append(point.ComparedLatency).Append(" · ").AppendLine(point.Status);
+        }
+
+        if (result.Route is { } route)
+        {
+            sb.AppendLine().AppendLine(Lang.T("Chemins", "Paths")).AppendLine(route.Hint);
+            foreach (var row in route.Rows)
+            {
+                sb.Append("- ").Append(Describe(row.Reference)).Append(" | ").Append(Describe(row.Compared));
+                sb.AppendLine(row.Change.Length > 0 ? $" · {row.Change}" : "");
+            }
         }
 
         if (result.Warnings.Count > 0) sb.AppendLine();
         foreach (var warning in result.Warnings) sb.Append("! ").AppendLine(warning);
         return sb.ToString();
     }
+
+    private static string Describe(ComparisonHop? hop) =>
+        hop is null ? ReportFormat.None : string.Join(' ', new[] { $"{hop.Number}.", hop.Name, hop.Address }.Where(t => t.Length > 0));
 
     private static string Describe(TestMeasures m) => $"{m.Destination}, {Details(m)}. {m.Synthesis.Headline}";
 

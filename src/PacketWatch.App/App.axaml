@@ -11,6 +11,9 @@
     <SolidColorBrush x:Key="SignalSilentBrush" Color="#6E7681" />
     <SolidColorBrush x:Key="OutageBrush" Color="#94A0AB" />
     <SolidColorBrush x:Key="HostEventBrush" Color="#58A6FF" />
+    <!-- Comparaison de deux tests : hors des couleurs d'état ci-dessus -->
+    <SolidColorBrush x:Key="ReferenceBrush" Color="#3987E5" />
+    <SolidColorBrush x:Key="ComparedBrush" Color="#C9D4E0" />
     <SolidColorBrush x:Key="MutedTextBrush" Color="#94A0AB" />
     <SolidColorBrush x:Key="PanelBrush" Color="#1B2129" />
     <SolidColorBrush x:Key="PanelBorderBrush" Color="#39424D" />

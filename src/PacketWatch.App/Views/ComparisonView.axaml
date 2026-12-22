@@ -3,10 +3,11 @@
              xmlns:l="using:PacketWatch.App.Localization"
              xmlns:vm="using:PacketWatch.App.ViewModels"
              xmlns:v="using:PacketWatch.App.Views"
+             xmlns:c="using:PacketWatch.App.Controls"
              xmlns:a="using:PacketWatch.Core.Analysis"
              x:Class="PacketWatch.App.Views.ComparisonView"
              x:DataType="vm:ComparisonTabViewModel">
-  <!-- Comparaison avant / après : les deux tests, la conclusion, puis le tableau des mesures.
+  <!-- Comparaison : les deux tests, la conclusion et les mesures, les courbes, où ça change, puis les deux chemins.
        Styles communs (panel, action, value) : ceux de MainWindow. -->
   <UserControl.Styles>
     <Style Selector="TextBlock.muted">
@@ -22,13 +23,35 @@
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- Pastille d'un test : sa couleur est la même partout dans l'écran -->
+    <Style Selector="Border.chip">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.chip.reference">
+      <Setter Property="Background" Value="{StaticResource ReferenceBrush}" />
+    </Style>
+    <Style Selector="Border.chip.compared">
+      <Setter Property="Background" Value="{StaticResource ComparedBrush}" />
+    </Style>
+    <Style Selector="Border.hop">
+      <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
   </UserControl.Styles>
   <UserControl.Resources>
     <DataTemplate x:Key="SlotTemplate" x:DataType="vm:ComparisonSlotViewModel">
       <Border Classes="panel" Padding="16,12" MinHeight="116">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Classes="muted" Text="{Binding Label}" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Border Classes="chip" Classes.reference="{Binding IsReference}" Classes.compared="{Binding !IsReference}" />
+              <TextBlock Classes="muted" Text="{Binding Label}" />
+            </StackPanel>
             <StackPanel Spacing="4" IsVisible="{Binding IsLoaded}" Background="Transparent" ToolTip.Tip="{Binding FilePath}">
               <TextBlock Classes="heading" Text="{Binding Destination}" TextTrimming="CharacterEllipsis" />
               <TextBlock Text="{Binding Details}" TextWrapping="Wrap" />
@@ -43,6 +66,18 @@
         </Grid>
       </Border>
     </DataTemplate>
+    <DataTemplate x:Key="HopTemplate" x:DataType="a:ComparisonHop">
+      <Border Classes="hop">
+        <Grid ColumnDefinitions="26,*">
+          <TextBlock Classes="muted" Text="{Binding Number}" />
+          <WrapPanel Grid.Column="1">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,8,0" />
+            <TextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="13" TextWrapping="Wrap" Margin="0,0,14,0" />
+            <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+          </WrapPanel>
+        </Grid>
+      </Border>
+    </DataTemplate>
   </UserControl.Resources>
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -53,11 +88,11 @@
       </StackPanel>
 
       <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
-        <ContentControl x:Name="BeforeSlot" Content="{Binding Before}" ContentTemplate="{StaticResource SlotTemplate}"
+        <ContentControl x:Name="ReferenceSlot" Content="{Binding Reference}" ContentTemplate="{StaticResource SlotTemplate}"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
         <Button Grid.Column="1" Classes="action" MinWidth="0" Margin="0" VerticalAlignment="Center"
                 Content="{x:Static l:Ui.SwapTests}" Command="{Binding SwapCommand}" ToolTip.Tip="{x:Static l:Ui.SwapTestsTip}" />
-        <ContentControl x:Name="AfterSlot" Grid.Column="2" Content="{Binding After}" ContentTemplate="{StaticResource SlotTemplate}"
+        <ContentControl x:Name="ComparedSlot" Grid.Column="2" Content="{Binding Compared}" ContentTemplate="{StaticResource SlotTemplate}"
                         HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
       </Grid>
 
@@ -73,6 +108,32 @@
                   <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                   <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Classes="muted"
                              IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Margin="0,6,0,0" Padding="0,10,0,0">
+                    <ItemsControl x:Name="Measurements" ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <WrapPanel ItemWidth="184" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="a:ComparisonRow">
+                          <StackPanel Spacing="3" Margin="0,0,8,6">
+                            <TextBlock Classes="muted" Text="{Binding Label}" TextWrapping="Wrap" />
+                            <Grid ColumnDefinitions="18,*">
+                              <Border Classes="chip reference" HorizontalAlignment="Left" />
+                              <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Reference}" />
+                            </Grid>
+                            <Grid ColumnDefinitions="18,*">
+                              <Border Classes="chip compared" HorizontalAlignment="Left" />
+                              <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Compared}" />
+                            </Grid>
+                            <TextBlock Classes="cell" Text="{Binding Change}"
+                                       Foreground="{Binding Trend, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Border>
                 </StackPanel>
               </Border>
               <ItemsControl ItemsSource="{Binding Warnings}" IsVisible="{Binding HasWarnings}">
@@ -85,26 +146,97 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Border Classes="panel" Padding="16,6">
-                <StackPanel>
-                  <Grid ColumnDefinitions="3*,2*,2*,3*" ColumnSpacing="12" Margin="0,6">
-                    <TextBlock Classes="muted" Text="{x:Static l:Ui.Measurement}" />
-                    <TextBlock Grid.Column="1" Classes="muted" Text="{x:Static l:Ui.Before}" />
-                    <TextBlock Grid.Column="2" Classes="muted" Text="{x:Static l:Ui.After}" />
-                    <TextBlock Grid.Column="3" Classes="muted" Text="{x:Static l:Ui.Difference}" />
+              <Border Classes="panel" Padding="16,14">
+                <StackPanel Spacing="4">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <TextBlock Classes="heading" Text="{x:Static l:Ui.LatencyOfBothTests}" TextWrapping="Wrap" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Border Classes="chip reference" />
+                      <TextBlock Text="{x:Static l:Ui.Reference}" Margin="0,0,10,0" />
+                      <Border Classes="chip compared" />
+                      <TextBlock Text="{x:Static l:Ui.Compared}" />
+                    </StackPanel>
                   </Grid>
-                  <ItemsControl ItemsSource="{Binding Rows}">
+                  <TextBlock Classes="muted" Text="{x:Static l:Ui.LatencyOfBothTestsHint}" TextWrapping="Wrap" />
+                  <c:ComparisonChart Height="230" Margin="0,6,0,0" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                     Reference="{Binding ReferenceCurve}" Compared="{Binding ComparedCurve}" />
+                </StackPanel>
+              </Border>
+              <Border x:Name="PointsPanel" Classes="panel" Padding="16,14" IsVisible="{Binding HasPoints}">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="heading" Text="{x:Static l:Ui.WhereItChanges}" />
+                  <TextBlock Classes="muted" Text="{x:Static l:Ui.WhereItChangesHint}" TextWrapping="Wrap" />
+                  <ItemsControl ItemsSource="{Binding Points}" Margin="0,10,0,0">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <UniformGrid Rows="1" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="a:ComparisonRow">
-                        <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
-                          <Grid ColumnDefinitions="3*,2*,2*,3*" ColumnSpacing="12">
-                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Before}" />
-                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding After}" />
-                            <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Change}"
+                      <DataTemplate x:DataType="a:ComparisonPoint">
+                        <StackPanel Spacing="3">
+                          <Panel Height="28">
+                            <Border Height="3" Margin="26,0,0,0" VerticalAlignment="Center" Background="{StaticResource PanelBorderBrush}" IsVisible="{Binding !IsLast}" />
+                            <Ellipse Width="28" Height="28" HorizontalAlignment="Left" Opacity="0.25" IsVisible="{Binding IsSource}"
+                                     Fill="{Binding Trend, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                            <Ellipse Width="20" Height="20" Margin="4,0,0,0" HorizontalAlignment="Left" StrokeThickness="2" Fill="{StaticResource PanelBrush}"
+                                     Stroke="{Binding Trend, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                            <Ellipse Width="10" Height="10" Margin="9,0,0,0" HorizontalAlignment="Left"
+                                     Fill="{Binding Trend, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                          </Panel>
+                          <StackPanel Spacing="3" Margin="0,0,10,0">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Classes="cell" Text="{Binding Address}" />
+                            <Grid ColumnDefinitions="18,*,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="3" MaxWidth="190" HorizontalAlignment="Left">
+                              <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="{x:Static l:Ui.Loss}" Margin="0,0,10,0" />
+                              <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="{x:Static l:Ui.Latency}" />
+                              <Border Grid.Row="1" Classes="chip reference" HorizontalAlignment="Left" />
+                              <TextBlock Grid.Row="1" Grid.Column="1" Classes="cell" Text="{Binding ReferenceLoss}" Margin="0,0,10,0" />
+                              <TextBlock Grid.Row="1" Grid.Column="2" Classes="cell" Text="{Binding ReferenceLatency}" />
+                              <Border Grid.Row="2" Classes="chip compared" HorizontalAlignment="Left" />
+                              <TextBlock Grid.Row="2" Grid.Column="1" Classes="cell" Text="{Binding ComparedLoss}" Margin="0,0,10,0" />
+                              <TextBlock Grid.Row="2" Grid.Column="2" Classes="cell" Text="{Binding ComparedLatency}" />
+                            </Grid>
+                            <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
                                        Foreground="{Binding Trend, Converter={x:Static v:ToneBrushConverter.Instance}}" />
-                          </Grid>
-                        </Border>
+                          </StackPanel>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+              <Border x:Name="RoutePanel" Classes="panel" Padding="16,14" IsVisible="{Binding Route, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="heading" Text="{x:Static l:Ui.PathsSideBySide}" />
+                  <TextBlock Classes="muted" Text="{Binding Route.Hint}" TextWrapping="Wrap" />
+                  <Grid ColumnDefinitions="*,100,*" Margin="0,8,0,2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Border Classes="chip reference" />
+                      <TextBlock Classes="muted" Text="{Binding Route.ReferenceTitle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                      <Border Classes="chip compared" />
+                      <TextBlock Classes="muted" Text="{Binding Route.ComparedTitle}" />
+                    </StackPanel>
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Route.Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="a:ComparisonHopPair">
+                        <Grid ColumnDefinitions="*,100,*" Margin="0,3">
+                          <ContentControl Content="{Binding Reference}" ContentTemplate="{StaticResource HopTemplate}"
+                                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                          IsVisible="{Binding Reference, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          <TextBlock Classes="muted" Text="{x:Static l:Ui.AbsentFromTest}" TextWrapping="Wrap" Margin="12,6" VerticalAlignment="Center"
+                                     IsVisible="{Binding Reference, Converter={x:Static ObjectConverters.IsNull}}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Change}" TextAlignment="Center" VerticalAlignment="Center"
+                                     Foreground="{Binding Trend, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                          <ContentControl Grid.Column="2" Content="{Binding Compared}" ContentTemplate="{StaticResource HopTemplate}"
+                                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                          IsVisible="{Binding Compared, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          <TextBlock Grid.Column="2" Classes="muted" Text="{x:Static l:Ui.AbsentFromTest}" TextWrapping="Wrap" Margin="12,6" VerticalAlignment="Center"
+                                     IsVisible="{Binding Compared, Converter={x:Static ObjectConverters.IsNull}}" />
+                        </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>

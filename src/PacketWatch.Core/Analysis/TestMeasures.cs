@@ -1,5 +1,6 @@
 using System.Net;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
@@ -7,8 +8,8 @@ using PacketWatch.Core.Statistics;
 namespace PacketWatch.Core.Analysis;
 
 /// <summary>
-/// Ce que la comparaison avant / après retient d'un test : les mesures de la destination seule. Le test peut être oublié
-/// ensuite, même s'il dure des heures.
+/// Ce que la comparaison retient d'un test : les mesures de la destination, celles des autres points, une courbe réduite et la
+/// route. Le test peut être oublié ensuite, même s'il dure des heures.
 /// </summary>
 public sealed record TestMeasures
 {
@@ -50,6 +51,26 @@ public sealed record TestMeasures
     /// <summary>Synthèse du test, la même que dans son onglet.</summary>
     public required RecapSynthesis Synthesis { get; init; }
 
+    /// <summary>Box, opérateur et Internet, interrogés en même temps que la destination ; vide s'ils n'ont pas été mesurés.</summary>
+    public IReadOnlyList<PointMeasures> Points { get; init; } = [];
+
+    /// <summary>Latence et pertes au fil du test.</summary>
+    public TestCurve Curve { get; init; } = TestCurve.Empty;
+
+    /// <summary>Route relevée ; <c>null</c> sans relevé.</summary>
+    public PathSnapshot? Path { get; init; }
+
+    /// <summary>La destination, vue comme un des points de la route.</summary>
+    internal PointMeasures AsPoint() => new(null, Target, Profile, Statistics)
+    {
+        HasReplied = true,   // une destination qui ne répond plus est justement ce que l'on compare
+        MeasuredMs = MeasuredMs,
+        LossRuns = LossRuns,
+        Slow = Slow,
+        SlowRuns = SlowRuns,
+        Outages = Outages,
+    };
+
     public double SlowPercent => Statistics.Received == 0 ? 0 : Slow * 100.0 / Statistics.Received;
 
     public double OutagesPerHour => MeasuredMs <= 0 ? 0 : Outages * 3_600_000.0 / MeasuredMs;
@@ -59,27 +80,16 @@ public sealed record TestMeasures
     {
         ArgumentNullException.ThrowIfNull(session);
         var info = session.Info ?? throw new InvalidOperationException("Aucun test démarré.");
-        var scan = new Scan(info.Profile, session.Options.Probe.IntervalMs);
-        var results = session.Results;
-        var count = results.Count;
-        var buffer = new ProbeResult[Math.Min(ChunkSize, Math.Max(1, count))];
-        for (var start = 0; start < count;)
-        {
-            var n = results.CopyTo(start, buffer.AsSpan(0, Math.Min(buffer.Length, count - start)));
-            if (n <= 0) break;
-            for (var i = 0; i < n; i++) scan.Add(buffer[i]);
-            start += n;
-        }
-
-        scan.CloseLosses();
-        scan.AddNetworkLosses(session.GetMarkers());
+        var intervalMs = session.Options.Probe.IntervalMs;
+        var markers = session.GetMarkers();
+        var scan = Read(session.Results, 0, info.Profile, intervalMs, markers);
         return new TestMeasures
         {
             Destination = info.Destination,
             Target = info.TargetAddress,
             Profile = info.Profile,
             StartedAt = info.StartedAt,
-            IntervalMs = session.Options.Probe.IntervalMs,
+            IntervalMs = intervalMs,
             Card = info.Route?.InterfaceName is { Length: > 0 } card ? card : null,
             Statistics = session.Statistics,
             MeasuredMs = scan.MeasuredMs,
@@ -89,7 +99,42 @@ public sealed record TestMeasures
             Outages = scan.Outages.Count,
             LongestOutageMs = scan.Outages.Count == 0 ? 0 : scan.Outages.Max(o => o.End - o.Start),
             Synthesis = TestRecap.Synthesis(TestRecap.InputFor(session)),
+            Points = [.. session.Points.Select(p => ForPoint(p, intervalMs, markers))],
+            Curve = TestCurve.From(session.Results, intervalMs, scan.Outages),
+            Path = session.Path?.Snapshot() is { Hops.Count: > 0 } path ? path : null,
         };
+    }
+
+    private static PointMeasures ForPoint(TestPoint point, int intervalMs, IReadOnlyList<SessionMarker> markers)
+    {
+        var scan = Read(point.Results, point.FirstSequence, point.Profile, intervalMs, markers);
+        return new PointMeasures(point.Role, point.Address, point.Profile, point.Statistics)
+        {
+            HasReplied = point.HasReplied,
+            MeasuredMs = scan.MeasuredMs,
+            LossRuns = scan.LossRuns,
+            Slow = scan.Slow,
+            SlowRuns = scan.SlowRuns,
+            Outages = scan.Outages.Count,
+        };
+    }
+
+    private static Scan Read(IResultStore results, int first, ThresholdProfile profile, int intervalMs, IReadOnlyList<SessionMarker> markers)
+    {
+        var scan = new Scan(profile, intervalMs);
+        var count = results.Count;
+        var buffer = new ProbeResult[Math.Clamp(count - first, 1, ChunkSize)];
+        for (var start = first; start < count;)
+        {
+            var n = results.CopyTo(start, buffer.AsSpan(0, Math.Min(buffer.Length, count - start)));
+            if (n <= 0) break;
+            for (var i = 0; i < n; i++) scan.Add(buffer[i]);
+            start += n;
+        }
+
+        scan.CloseLosses();
+        scan.AddNetworkLosses(markers);
+        return scan;
     }
 
     /// <summary>Lecture des pings dans l'ordre, en une passe.</summary>
