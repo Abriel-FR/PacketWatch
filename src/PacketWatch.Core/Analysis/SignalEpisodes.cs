@@ -1,6 +1,7 @@
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
+using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
 namespace PacketWatch.Core.Analysis;
@@ -30,6 +31,9 @@ public enum EpisodePlace
     /// <summary>À partir d'un équipement plus loin sur la route.</summary>
     Path,
 
+    /// <summary>Après la box : le repère Internet ne répond plus non plus.</summary>
+    Internet,
+
     /// <summary>La destination seule : le reste de la route répond.</summary>
     Destination,
 }
@@ -46,6 +50,9 @@ public readonly record struct EpisodeLocation(EpisodePlace Place, int Hop = 0);
 /// <param name="NoNetwork">Pings touchés faute de réseau sur le poste.</param>
 public sealed record SignalEpisode(EpisodeKind Kind, int StartOffsetMs, int EndOffsetMs, int Count, int Span, int NoNetwork = 0)
 {
+    /// <summary>Numéro du premier ping touché ; <see cref="Span"/> pings plus loin, l'épisode est fini.</summary>
+    public int FirstSequence { get; init; }
+
     /// <summary>Tous les pings de l'épisode sont touchés, sans réponse entre eux.</summary>
     public bool IsContinuous => Count == Span;
 }
@@ -161,11 +168,14 @@ public sealed class SignalEpisodes
         }
 
         public readonly SignalEpisode ToEpisode(EpisodeKind kind) =>
-            new(kind, _start, End, Count, _lastSequence - _firstSequence + 1, _noNetwork);
+            new(kind, _start, End, Count, _lastSequence - _firstSequence + 1, _noNetwork) { FirstSequence = _firstSequence };
     }
 }
 
-/// <summary>Situe un épisode de pertes sur la route, d'après les relevés du chemin faits au même moment.</summary>
+/// <summary>
+/// Situe un épisode de pertes sur la route : d'après les relevés du chemin faits au même moment, sinon d'après les pings
+/// partis au même instant vers la box, l'opérateur et Internet. Ceux-ci situent même une perte isolée.
+/// </summary>
 public static class EpisodeLocator
 {
     /// <summary>Relevés du chemin nécessaires pour conclure (un relevé par seconde).</summary>
@@ -174,16 +184,32 @@ public static class EpisodeLocator
     /// <summary>Marge autour de l'épisode : un relevé part au plus tard une demi-seconde avant ou après.</summary>
     private const int MarginMs = 500;
 
+    /// <summary>Pings relus au plus : la fin d'une longue coupure suffit à la situer.</summary>
+    private const int MaxSequences = 600;
+
     /// <param name="episode">Épisode à situer.</param>
     /// <param name="path">Dernier instantané du chemin ; <c>null</c> sans relevé.</param>
     /// <param name="samples">Relevés d'un équipement, par numéro (<see cref="IPathTracker.GetSamples"/>).</param>
-    public static EpisodeLocation Locate(SignalEpisode episode, PathSnapshot? path, Func<int, IHopSampleStore?> samples)
+    /// <param name="results">Pings de la destination ; <c>null</c> : les points ne sont pas comparés.</param>
+    /// <param name="points">Points interrogés au même instant (<see cref="IMonitoringSession.Points"/>).</param>
+    public static EpisodeLocation Locate(SignalEpisode episode, PathSnapshot? path, Func<int, IHopSampleStore?> samples,
+                                         IResultStore? results = null, IReadOnlyList<TestPoint>? points = null)
     {
         ArgumentNullException.ThrowIfNull(episode);
         ArgumentNullException.ThrowIfNull(samples);
         if (episode.Kind != EpisodeKind.Loss) return default;
         if (episode.NoNetwork * 2 >= episode.Count) return new EpisodeLocation(EpisodePlace.Computer);
 
+        var byPath = FromPath(episode, path, samples);
+        if (results is null || points is null || byPath.Place is not (EpisodePlace.Unknown or EpisodePlace.Destination)) return byPath;
+
+        // Le chemin ne voit pas Internet : « la destination seule » devient faux si le repère tombe en même temps.
+        var byPoints = FromPoints(episode, results, points);
+        return byPath.Place == EpisodePlace.Unknown || byPoints.Place == EpisodePlace.Internet ? byPoints : byPath;
+    }
+
+    private static EpisodeLocation FromPath(SignalEpisode episode, PathSnapshot? path, Func<int, IHopSampleStore?> samples)
+    {
         // Pertes éparses : la route se relève une fois par seconde, elle ne peut pas les situer.
         if (path is null || episode.Count * 2 < episode.Span) return default;
 
@@ -206,6 +232,46 @@ public static class EpisodeLocator
             1 => new EpisodeLocation(EpisodePlace.Gateway, 1),
             _ => new EpisodeLocation(EpisodePlace.Path, culprit),
         };
+    }
+
+    /// <summary>Premier point touché dont tous les suivants le sont aussi. Un point qui ignore le ping ne compte pas.</summary>
+    private static EpisodeLocation FromPoints(SignalEpisode episode, IResultStore results, IReadOnlyList<TestPoint> points)
+    {
+        TestPoint? previous = null, beforeCulprit = null, culprit = null;
+        foreach (var point in points)
+        {
+            if (!point.HasReplied || Touched(episode, results, point) is not { } touched) continue;
+            if (!touched) culprit = null;   // il répond : ce qui précède n'est pas en cause
+            else if (culprit is null) (culprit, beforeCulprit) = (point, previous);
+            previous = point;
+        }
+
+        return (culprit?.Role, previous?.Role) switch
+        {
+            (null, null or TestPointRole.Gateway) => default,   // la box répond, mais rien n'est mesuré après elle
+            (null, _) => new EpisodeLocation(EpisodePlace.Destination),
+            (TestPointRole.Gateway, _) => new EpisodeLocation(EpisodePlace.Gateway, 1),
+            _ when beforeCulprit is null => default,            // la box est peut-être déjà touchée
+            (TestPointRole.Operator, _) => new EpisodeLocation(EpisodePlace.Path, culprit!.Hop),
+            _ => new EpisodeLocation(EpisodePlace.Internet),
+        };
+    }
+
+    /// <summary>Le point a perdu au moins la moitié des pings perdus par la destination ; <c>null</c> sans mesure commune.</summary>
+    private static bool? Touched(SignalEpisode episode, IResultStore results, TestPoint point)
+    {
+        var end = Math.Min(episode.FirstSequence + episode.Span, Math.Min(results.Count, point.Results.Count));
+        var start = Math.Max(Math.Max(episode.FirstSequence, point.FirstSequence), end - MaxSequences);
+        int ok = 0, lost = 0;
+        for (var sequence = start; sequence < end; sequence++)
+        {
+            if (!results[sequence].IsFailure) continue;
+            var r = point.Results[sequence];
+            if (r.IsSuccess) ok++;
+            else if (r.IsFailure) lost++;
+        }
+
+        return ok + lost == 0 ? null : lost >= ok;
     }
 
     private static (int Ok, int Lost) Count(IHopSampleStore store, int from, int to)

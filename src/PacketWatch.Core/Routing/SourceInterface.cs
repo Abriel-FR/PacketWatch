@@ -4,7 +4,7 @@ using System.Net.Sockets;
 namespace PacketWatch.Core.Routing;
 
 /// <summary>
-/// Carte imposée à un test ou à un multi-cibles (plan V3 §A1, liste « Interface : Automatique (route) ▾ »). Immuable.
+/// Carte imposée à un test (plan V3 §A1, liste « Interface : Automatique (route) ▾ »). Immuable.
 /// Ajouté au lot 24 ; l'envoi lié à la carte (<c>NativeIcmpSender</c>) arrive au lot 25.
 /// </summary>
 /// <param name="Id">Identifiant stable de la carte (<c>NetworkInterface.Id</c> : GUID sous Windows, nom sous Linux).</param>

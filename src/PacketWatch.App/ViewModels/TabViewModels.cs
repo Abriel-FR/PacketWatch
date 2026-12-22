@@ -32,25 +32,11 @@ public abstract partial class TabViewModel : ObservableObject
     /// <summary>Indicateur de stabilité (§6.5) : couleur de la pastille et du voyant de la barre d'état.</summary>
     [ObservableProperty] public partial StabilityState Stability { get; protected set; }
 
-    /// <summary>
-    /// Lot 30 : valeur de la pastille (<see cref="StabilityState"/> d'un test, <c>LocalizationZone</c> d'un multi-cibles),
-    /// convertie en couleur par <c>StabilityBrushConverter</c>. Suit <see cref="Stability"/> par défaut.
-    /// </summary>
-    [ObservableProperty] public partial object? Dot { get; protected set; } = StabilityState.Unknown;
-
-    partial void OnStabilityChanged(StabilityState value) => OnStabilityDot(value);
-
-    /// <summary>Pastille d'un test = indicateur ; un multi-cibles garde la couleur de son verdict.</summary>
-    protected virtual void OnStabilityDot(StabilityState value) => Dot = value;
-
     /// <summary>Croix de fermeture.</summary>
     public abstract bool IsClosable { get; }
 
     /// <summary>Icône Wi-Fi de l'onglet « Réseaux à proximité ».</summary>
     public virtual bool IsNearby => false;
-
-    /// <summary>Lot 30 : icône « couloirs » de l'onglet multi-cibles.</summary>
-    public virtual bool IsMulti => false;
 }
 
 /// <summary>Onglet « Réseaux à proximité » (§V2.4) : premier onglet, ouvert au lancement, jamais fermé.</summary>
@@ -162,29 +148,6 @@ internal sealed record TestTabServices(
     TestTabShared Shared,
     IReadOnlyList<IntervalOption> Intervals,
     IServiceTester ServiceTester);
-
-/// <summary>Lot 30 : services partagés par les onglets multi-cibles (fournis par <see cref="MainWindowViewModel"/>).</summary>
-/// <param name="Factory">Fabrique des multi-cibles du Core.</param>
-/// <param name="PostToUi">Planifie une action sur le thread UI.</param>
-/// <param name="Interfaces">Cartes de la liste « Interface ».</param>
-/// <param name="Shared">Réglages communs (ligne de commande).</param>
-/// <param name="Intervals">Valeurs de la liste « Intervalle ».</param>
-/// <param name="OpenTest">« Ouvrir la destination dans un onglet de test » : destination, carte (bascule si déjà ouvert).</param>
-/// <param name="ShowExport">Lot 32 : fenêtre d'export en modal (même fenêtre que le test) ; <c>null</c> : export indisponible.</param>
-/// <param name="Report">Lot 32 : rapport multi-cibles du Core ; <c>null</c> → <c>new XlsxMultiReportExporter()</c>.</param>
-internal sealed record MultiTabServices(
-    PacketWatch.Core.Multi.IMultiTargetSessionFactory Factory,
-    Action<Action> PostToUi,
-    IInterfaceCatalog Interfaces,
-    TestTabShared Shared,
-    IReadOnlyList<IntervalOption> Intervals,
-    Func<string, SourceInterface?, Task> OpenTest,
-    Func<ExportViewModel, Task<ExportResult?>>? ShowExport = null,
-    XlsxMultiReportExporter? Report = null)
-{
-    /// <summary>Rapport multi-cibles utilisé (fourni, sinon un rapport par défaut partagé).</summary>
-    public XlsxMultiReportExporter MultiReport { get; } = Report ?? new XlsxMultiReportExporter();
-}
 
 /// <summary>Entrée de la liste « Interface » : automatique (route) ou carte imposée.</summary>
 /// <param name="Card">Carte ; <c>null</c> = automatique.</param>

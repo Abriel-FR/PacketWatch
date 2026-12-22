@@ -34,9 +34,7 @@ public sealed partial class ExportWindow : Window
         var excel = format == ExportFileFormat.Excel;
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = _vm?.IsMulti == true
-                ? (excel ? Lang.T("Exporter le rapport Excel du multi-cibles", "Export the multi-target Excel report") : Lang.T("Exporter les données du multi-cibles (CSV)", "Export the multi-target data (CSV)"))
-                : (excel ? Lang.T("Exporter le rapport Excel", "Export the Excel report") : Lang.T("Exporter les données du test (CSV)", "Export the test data (CSV)")),
+            Title = excel ? Lang.T("Exporter le rapport Excel", "Export the Excel report") : Lang.T("Exporter les données du test (CSV)", "Export the test data (CSV)"),
             SuggestedFileName = suggestedName,
             DefaultExtension = excel ? "xlsx" : "csv",
             ShowOverwritePrompt = true,

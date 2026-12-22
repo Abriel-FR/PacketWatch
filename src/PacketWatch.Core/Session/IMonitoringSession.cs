@@ -43,6 +43,12 @@ public interface IMonitoringSession : IAsyncDisposable
     /// </summary>
     IHostMonitor? Host => null;
 
+    /// <summary>
+    /// Box, opérateur et repère Internet interrogés au même instant que la destination, du plus proche au plus lointain. Vide si
+    /// aucun n'est connu (destination sur le réseau local) ou si la session ne les mesure pas.
+    /// </summary>
+    IReadOnlyList<TestPoint> Points => [];
+
     /// <summary>Vrai si le test a été copié ou exporté depuis la dernière modification (confirmation d'effacement, §6.3).</summary>
     bool IsSaved { get; }
 

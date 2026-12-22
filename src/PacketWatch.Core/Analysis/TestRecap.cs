@@ -43,6 +43,9 @@ public sealed record RecapInput(SessionInfo Info, StatisticsSnapshot Statistics)
     public HostOptions HostOptions { get; init; } = new();
 
     public PathSnapshot? Path { get; init; }
+
+    /// <summary>Box, opérateur et Internet, interrogés en même temps que la destination.</summary>
+    public IReadOnlyList<TestPoint> Points { get; init; } = [];
 }
 
 /// <summary>
@@ -99,6 +102,7 @@ public static class TestRecap
         EpisodePlace.Computer => Lang.T("Ce poste n'avait plus de réseau.", "This computer had no network."),
         EpisodePlace.Gateway => Lang.T("Dès la box, premier équipement de la route.", "From the router, the first device on the route."),
         EpisodePlace.Path => Lang.T($"À partir de l'équipement {Hop(located.Location.Hop, path)}.", $"From device {Hop(located.Location.Hop, path)}."),
+        EpisodePlace.Internet => Lang.T("Après la box : Internet ne répondait pas non plus.", "After the router: the Internet was not replying either."),
         EpisodePlace.Destination => Lang.T("Destination seule, le reste de la route répond.", "Destination only, the rest of the route replies."),
         _ when path is null || path.Hops.Count < 2 => null,
         _ when located.Episode.Count == 1 => Lang.T("Trop brève pour être située sur la route.", "Too short to be located on the route."),
@@ -141,7 +145,7 @@ public static class TestRecap
 
         var synthesis = st.Lost == 0 ? WithoutLoss(input)
             : st.Received == 0 && st.Completed >= MinPingsForSilence ? NeverAnswered(input)
-            : FromComputer(input) ?? FromRoute(input) ?? FromLastMinute(input) ?? Unlocated(st);
+            : FromComputer(input) ?? Isolated(input) ?? FromRoute(input) ?? FromLastMinute(input) ?? Unlocated(st);
         return synthesis.Note is null ? synthesis with { Note = RateLimited(input.Path) } : synthesis;
     }
 
@@ -169,7 +173,8 @@ public static class TestRecap
     {
         if (input.Episodes.Any(e => e.Location.Place == EpisodePlace.Computer)) return NoNetwork(input);
 
-        var routeAnswers = input.Path?.Hops.Any(h => h.Role != HopRole.Destination && h.Statistics.Received > 0) == true;
+        var routeAnswers = input.Points.Any(p => p.HasReplied)
+            || input.Path?.Hops.Any(h => h.Role != HopRole.Destination && h.Statistics.Received > 0) == true;
         return routeAnswers
             ? new RecapSynthesis(RecapTone.Bad, Lang.T("La destination ne répond pas au ping.", "The destination does not reply to pings."),
                 Lang.T("La route répond, pas la destination. Elle est peut-être éteinte, ou elle ignore le ping : testez un port sur la ligne « Service » pour le savoir.",
@@ -197,6 +202,30 @@ public static class TestRecap
         HostEventCategory.Adapter => Lang.T("Vérifiez le câble, puis le pilote de la carte réseau.", "Check the cable, then the network card driver."),
         _ => Lang.T("Ce poste s'est mis en veille pendant le test.", "This computer went to sleep during the test."),
     };
+
+    /// <summary>Rares pertes d'un ou deux pings : situées, mais ce n'est pas une coupure.</summary>
+    private static RecapSynthesis? Isolated(RecapInput input)
+    {
+        var st = input.Statistics;
+        var losses = input.Episodes.Where(e => e.Episode.Kind == EpisodeKind.Loss).ToArray();
+        if (st.LossPercent >= 1 || st.WorstLossStreak >= 3 || losses.Any(e => e.Episode.Count >= 3)) return null;
+
+        var places = losses.Select(e => e.Location.Place).Distinct().ToArray();
+        var where = places switch
+        {
+            [] or [EpisodePlace.Unknown] => Lang.T("Trop brèves pour être situées sur la route ; sans gravité si elles restent rares.",
+                "Too short to be located on the route; not serious if they stay rare."),
+            [EpisodePlace.Gateway] => Lang.T("La box a perdu les siens au même instant : vérifiez le câble ou le Wi-Fi si cela se reproduit.",
+                "The router lost its own at the same moment: check the cable or the Wi-Fi if it happens again."),
+            [EpisodePlace.Destination] => Lang.T("Le reste de la route répondait au même instant ; sans gravité si cela reste rare.",
+                "The rest of the route was replying at the same moment; not serious if it stays rare."),
+            _ => Lang.T("La liste ci-dessus les situe ; sans gravité si elles restent rares.",
+                "The list above locates them; not serious if they stay rare."),
+        };
+        return new RecapSynthesis(RecapTone.Warning,
+            st.Lost == 1 ? Lang.T("Une perte isolée.", "One isolated loss.") : Lang.T("Quelques pertes isolées.", "A few isolated losses."),
+            $"{Share(st)} {where}");
+    }
 
     /// <summary>Lieu qui réunit au moins la moitié des pertes situées.</summary>
     private static RecapSynthesis? FromRoute(RecapInput input)
@@ -226,6 +255,9 @@ public static class TestRecap
             EpisodePlace.Path => (Lang.T("La coupure commence en cours de route.", "The outage starts along the route."),
                 Lang.T($"{when}, plus rien ne répondait à partir de l'équipement {hop}. Le problème est là ou juste avant, souvent chez l'opérateur.",
                     $"{when}, nothing replied from device {hop} onwards. The problem is there or just before, often at the provider.")),
+            EpisodePlace.Internet => (Lang.T("La coupure est après votre box.", "The outage is beyond your router."),
+                Lang.T($"{when}, la box répondait mais Internet ne répondait plus non plus. Le problème vient de l'opérateur ou de plus loin.",
+                    $"{when}, the router was replying but the Internet was not replying either. The problem is at the provider or further away.")),
             _ => (Lang.T("Le problème est du côté de la destination.", "The problem is on the destination side."),
                 Lang.T($"{when}, elle ne répondait plus alors que le reste de la route répondait.",
                     $"{when}, it stopped replying while the rest of the route was replying.")),
@@ -267,18 +299,15 @@ public static class TestRecap
                     $"Over the last minute, the destination loses {loss}, and the losses start at device {Hop(finding.Hop, input.Path)}."));
     }
 
-    private static RecapSynthesis Unlocated(StatisticsSnapshot st)
-    {
-        var share = Lang.T($"{ReportFormat.Count(st.Lost)} sur {ReportFormat.Count(st.Completed)} pings ({ReportFormat.ShortPercent(st.LossPercent)}).",
+    private static RecapSynthesis Unlocated(StatisticsSnapshot st) =>
+        new(RecapTone.Warning, Lang.T("Des pertes, sans origine visible.", "Losses, with no visible origin."),
+            Share(st) + " " + Lang.T("Laissez le test tourner : une coupure de quelques secondes suffit pour la situer sur la route.",
+                "Keep the test running: an outage of a few seconds is enough to locate it on the route."));
+
+    /// <summary>« 2 sur 1 000 pings (0,2 %). »</summary>
+    private static string Share(StatisticsSnapshot st) =>
+        Lang.T($"{ReportFormat.Count(st.Lost)} sur {ReportFormat.Count(st.Completed)} pings ({ReportFormat.ShortPercent(st.LossPercent)}).",
             $"{ReportFormat.Count(st.Lost)} of {ReportFormat.Count(st.Completed)} pings ({ReportFormat.ShortPercent(st.LossPercent)}).");
-        return st.LossPercent < 1 && st.WorstLossStreak < 3
-            ? new RecapSynthesis(RecapTone.Warning, Lang.T("Quelques pertes isolées.", "A few isolated losses."),
-                share + " " + Lang.T("Trop brèves pour être situées sur la route ; sans gravité si elles restent rares.",
-                    "Too short to be located on the route; not serious if they stay rare."))
-            : new RecapSynthesis(RecapTone.Warning, Lang.T("Des pertes, sans origine visible.", "Losses, with no visible origin."),
-                share + " " + Lang.T("Laissez le test tourner : une coupure de quelques secondes suffit pour la situer sur la route.",
-                    "Keep the test running: an outage of a few seconds is enough to locate it on the route."));
-    }
 
     private static string? RateLimited(PathSnapshot? path) =>
         path?.Findings.FirstOrDefault(f => f.Kind == PathFindingKind.NotPropagated) is { } f

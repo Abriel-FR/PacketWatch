@@ -95,9 +95,10 @@ public sealed partial class XlsxReportExporter : IReportExporter
                      + (ctx.Source.Nearby?.Wifi?.Networks.Count ?? 0)
                      + (ctx.Source.Nearby?.Wifi?.Channels.Count ?? 0);
         var host = HostSheetRows(ctx.Source.Host);
+        var points = PointsSheetRows(ctx);
 
         // En-têtes et blocs fixes (≈ 60 lignes), puis contenu variable (onglet « Poste » : lot 31).
-        long total = 60 + gridRows + listed + hops + changes + nearby + host + (dataRows > 0 ? dataRows + 1 : 0);
+        long total = 60 + gridRows + listed + hops + changes + nearby + host + points + (dataRows > 0 ? dataRows + 1 : 0);
 
         // Coefficients mesurés sur le rapport d'exemple (1 h à 200 ms, conteneur Linux, compression Optimal).
         double bytes = 9_000
@@ -106,6 +107,7 @@ public sealed partial class XlsxReportExporter : IReportExporter
                        + (hops + changes) * 120.0
                        + nearby * 90.0
                        + host * 60.0
+                       + points * 150.0
                        + dataRows * 43.5;
         return new ReportEstimate(gridRows, events, hops, dataRows, total, (long)Math.Round(bytes));
     }
@@ -145,6 +147,7 @@ public sealed partial class XlsxReportExporter : IReportExporter
             XlsxFile.Write(full, w =>
             {
                 WriteRecap(w, ctx, counter);
+                if (ctx.Source.Points.Count > 0) WritePoints(w, ctx, counter);
                 WritePath(w, ctx, counter);
                 WriteNearby(w, ctx, counter);
                 if (ctx.Source.Host is { } host)
@@ -185,6 +188,9 @@ public sealed partial class XlsxReportExporter : IReportExporter
 
     /// <summary>Événement listé dans le récap (marquage ou coupure détectée dans les pings) ; origine : colonne « Origine » (lot 31).</summary>
     internal readonly record struct ReportEvent(int OffsetMs, string Label, bool IsGap, ExportOrigin Origin = ExportOrigin.Test);
+
+    /// <summary>Ligne de la grille : pings [First, First + Count[, ou marquage si <paramref name="Marker"/> ≥ 0.</summary>
+    internal readonly record struct GridLine(int First, int Count, int Marker);
 
     /// <summary>
     /// Statistiques de la période exportée (mêmes règles que <see cref="StatisticsSnapshot"/>) ; gigue = moyenne des écarts absolus
@@ -430,22 +436,29 @@ public sealed partial class XlsxReportExporter : IReportExporter
         public long GridRowCount()
         {
             long rows = 0;
+            foreach (var _ in GridLines()) rows++;
+            return rows;
+        }
+
+        /// <summary>Marquages de la grille (une reprise est fusionnée avec sa pause) et lignes de <see cref="GridSymbols"/> pings, dans l'ordre.</summary>
+        public IEnumerable<GridLine> GridLines()
+        {
             var markers = Source.Markers;
             var seq = SeqStart;
             var mi = MarkerStart;
             while (true)
             {
                 var next = mi < MarkerEnd ? Math.Clamp(markers[mi].BeforeSequence, seq, SeqEnd) : SeqEnd;
-                var n = next - seq;
-                if (n > 0) rows += (n + GridSymbols - 1) / GridSymbols;
-                seq = next;
-                if (mi >= MarkerEnd) break;
-                rows++;
+                for (; seq < next; seq = Math.Min(seq + GridSymbols, next))
+                {
+                    yield return new GridLine(seq, Math.Min(GridSymbols, next - seq), -1);
+                }
+
+                if (mi >= MarkerEnd) yield break;
+                yield return new GridLine(seq, 0, mi);   // ligne coupée à chaque marquage (comme la grille de l'appli)
                 var partner = PausePartner(mi);
                 mi = partner > 0 && partner < MarkerEnd ? partner + 1 : mi + 1;
             }
-
-            return rows;
         }
 
         public int HostMarkersInPeriod()

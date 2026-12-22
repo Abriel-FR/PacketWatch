@@ -26,7 +26,8 @@ internal sealed record SessionComponents(
     SourceBinding? SourceBinding = null,
     IInterfaceRouteResolver? InterfaceRoutes = null,
     IHostMonitorRegistry? HostMonitors = null,
-    Func<RouteInfo, string?>? HostInterfaceOf = null);
+    Func<RouteInfo, string?>? HostInterfaceOf = null,
+    Func<IPingSender>? PointSenderFactory = null);
 
 /// <summary>
 /// Un test de bout en bout (dossier §4.1, §6.3) : orchestre résolution, route, envois,
@@ -72,6 +73,7 @@ internal sealed class MonitoringSession : IMonitoringSession
     private Task? _stopTask;
     private IPathTracker? _path;
     private HostMonitor? _host;
+    private PointProber? _points;
 
     public MonitoringSession(SessionOptions options, SessionComponents components)
     {
@@ -106,6 +108,8 @@ internal sealed class MonitoringSession : IMonitoringSession
     {
         get { lock (_gate) { return _host; } }
     }
+
+    public IReadOnlyList<TestPoint> Points => PointView?.Points ?? [];
 
     public bool IsSaved
     {
@@ -259,6 +263,7 @@ internal sealed class MonitoringSession : IMonitoringSession
                 Implementation = IsCardBound ? PingImplementation.Native : PingImplementation.DotNet,
             };
             _clockStart = _c.Time.GetTimestamp();
+            StartPoints(target);
         }
 
         _c.Scheduler.ProbeSent += OnProbeSent;
@@ -272,9 +277,17 @@ internal sealed class MonitoringSession : IMonitoringSession
             _c.Scheduler.ProbeSent -= OnProbeSent;
             _c.Scheduler.ProbeCompleted -= OnProbeCompleted;
             ReportError(ex);
+            PointProber? points;
             lock (_gate)
             {
                 _info = null;
+                points = _points;
+                _points = null;
+            }
+
+            if (points is not null)
+            {
+                await points.DisposeAsync().ConfigureAwait(false);
             }
 
             return AbortStart(StartError.InvalidState);
@@ -287,6 +300,7 @@ internal sealed class MonitoringSession : IMonitoringSession
 
         StartPath(target);
         StartHost(route);
+        FindGateway();
 
         lock (_gate)
         {
@@ -297,6 +311,58 @@ internal sealed class MonitoringSession : IMonitoringSession
         }
 
         return StartError.None;
+    }
+
+    /// <summary>
+    /// Points interrogés en même temps que la destination (vue « Tous les points »), prêts avant le premier ping : l'historique
+    /// est complet quand la vue s'ouvre. Un échec n'empêche pas le test. Appelé sous verrou.
+    /// </summary>
+    private void StartPoints(System.Net.IPAddress target)
+    {
+        if (_c.PointSenderFactory is not { } newSender)
+        {
+            return;
+        }
+
+        try
+        {
+            _points = new PointProber(newSender(), Options.Probe, _c.Classifier, target);
+        }
+        catch (Exception ex)
+        {
+            ReportError(ex);
+        }
+    }
+
+    /// <summary>Passerelle lue sur la carte : la box est interrogée sans attendre le chemin (ni en dépendre avec <c>--no-path</c>).</summary>
+    private void FindGateway()
+    {
+        if (PointView is not { } points)
+        {
+            return;
+        }
+
+        try
+        {
+            var gateways = HostView?.Current?.Gateways ?? [];
+            points.UseGateway(Info?.Gateway is { } own ? [own, .. gateways] : gateways);
+        }
+        catch (Exception ex)
+        {
+            ReportError(ex);
+        }
+    }
+
+    private void OnPathRound(object? sender, PathRoundEventArgs e)
+    {
+        try
+        {
+            PointView?.UsePath(e.Snapshot);
+        }
+        catch (Exception ex)
+        {
+            ReportError(ex);
+        }
     }
 
     /// <summary>Crée et lance le relevé du chemin (§V2.2.1) ; un échec n'empêche pas le test.</summary>
@@ -312,12 +378,14 @@ internal sealed class MonitoringSession : IMonitoringSession
         {
             path = _c.PathTrackerFactory(Options.Path);
             path.PathChanged += OnPathChanged;
+            path.RoundCompleted += OnPathRound;
             long clockStart;
             lock (_gate)
             {
                 if (_state != SessionState.Starting || _disposed)
                 {
                     path.PathChanged -= OnPathChanged;
+                    path.RoundCompleted -= OnPathRound;
                     _ = path.DisposeAsync().AsTask();
                     return;
                 }
@@ -334,6 +402,7 @@ internal sealed class MonitoringSession : IMonitoringSession
             if (path is not null)
             {
                 path.PathChanged -= OnPathChanged;
+                path.RoundCompleted -= OnPathRound;
                 lock (_gate)
                 {
                     _path = null;
@@ -550,6 +619,10 @@ internal sealed class MonitoringSession : IMonitoringSession
             var pathStop = path?.StopAsync() ?? Task.CompletedTask;
             await _c.Scheduler.StopAsync().ConfigureAwait(false);
             await pathStop.ConfigureAwait(false);
+            if (PointView is { } points)
+            {
+                await points.DrainAsync().ConfigureAwait(false);
+            }
         }
         catch (Exception ex)
         {
@@ -599,6 +672,7 @@ internal sealed class MonitoringSession : IMonitoringSession
         if (PathTracker is { } path)
         {
             path.PathChanged -= OnPathChanged;
+            path.RoundCompleted -= OnPathRound;
             try
             {
                 await path.DisposeAsync().ConfigureAwait(false);
@@ -606,6 +680,18 @@ internal sealed class MonitoringSession : IMonitoringSession
             catch (Exception ex)
             {
                 Trace.TraceError("PacketWatch : libération du relevé du chemin : {0}", ex);
+            }
+        }
+
+        if (PointView is { } points)
+        {
+            try
+            {
+                await points.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("PacketWatch : libération des points de la route : {0}", ex);
             }
         }
 
@@ -641,6 +727,7 @@ internal sealed class MonitoringSession : IMonitoringSession
 
                 _c.Store.Append(pending);
                 _c.Statistics.OnSent(pending);
+                _points?.OnSent(pending);
                 _lastSentOffset = pending.OffsetMs;
                 var stability = _c.Stability.Evaluate(pending.OffsetMs);
                 _saved = false;
@@ -845,6 +932,11 @@ internal sealed class MonitoringSession : IMonitoringSession
     private HostMonitor? HostView
     {
         get { lock (_gate) { return _host; } }
+    }
+
+    private PointProber? PointView
+    {
+        get { lock (_gate) { return _points; } }
     }
 
     /// <summary>Relevé courant, lu sous verrou ; ses méthodes sont appelées hors verrou.</summary>

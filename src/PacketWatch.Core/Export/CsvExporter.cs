@@ -103,6 +103,7 @@ public sealed class CsvExporter : ICsvExporter
             Stability = session.Stability,
             Options = session.Options,
             Host = host,
+            Points = session.Points,
         };
     }
 

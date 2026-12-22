@@ -121,6 +121,27 @@ public sealed class TestRecapTests
         Assert.Equal("Des pertes, sans origine visible.", TestRecap.Synthesis(Input(Stats(100, 20), Loss(5, 1, EpisodePlace.Unknown))).Headline);
     }
 
+    [Theory]
+    [InlineData(EpisodePlace.Gateway, "La box a perdu les siens")]
+    [InlineData(EpisodePlace.Destination, "Le reste de la route répondait")]
+    [InlineData(EpisodePlace.Internet, "La liste ci-dessus")]
+    public void Isolated_loss_says_where_it_happened_without_blaming(EpisodePlace place, string where)
+    {
+        var s = TestRecap.Synthesis(Input(Stats(1000, 1), Loss(5, 1, place)));
+
+        Assert.Equal((RecapTone.Warning, "Une perte isolée."), (s.Tone, s.Headline));
+        Assert.Contains(where, s.Text);
+    }
+
+    [Fact]
+    public void Outage_of_the_whole_internet_is_beyond_the_router()
+    {
+        var input = Input(Stats(500, 10, 10), Loss(10, 10, EpisodePlace.Internet));
+
+        Assert.Equal("Après la box : Internet ne répondait pas non plus.", TestRecap.Items(input)[0].Detail);
+        Assert.Equal("La coupure est après votre box.", TestRecap.Synthesis(input).Headline);
+    }
+
     [Fact]
     public void Steady_losses_use_the_last_minute_of_the_path()
     {

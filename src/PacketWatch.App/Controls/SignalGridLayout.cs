@@ -47,7 +47,7 @@ internal struct GridRow
 /// </remarks>
 internal sealed class SignalGridLayout
 {
-    /// <summary>Pings par ligne du résumé texte et du multi-cibles (au plus).</summary>
+    /// <summary>Pings par ligne du résumé texte.</summary>
     public const int SymbolsPerRow = 60;
     public const int GroupSize = 10;
     public const int GroupsPerRow = SymbolsPerRow / GroupSize;

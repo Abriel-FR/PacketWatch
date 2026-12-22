@@ -70,6 +70,24 @@ public sealed class TestScreenTests
         }
     }
 
+    /// <summary>Branche Internet : elle part du centre d'un point de la route, son rond est au-dessus et son texte dans la fenêtre.</summary>
+    private static void AssertBranch(Button[] points, TestTabViewModel tab, Window window)
+    {
+        Assert.True(tab.Route.HasBranch);
+        var start = window.GetVisualDescendants().OfType<Line>().Single(l => l.Name == "BranchStart");
+        var from = start.TranslatePoint(start.StartPoint, window)!.Value;
+        var centers = points.Select(p => InWindow(p.GetVisualDescendants().OfType<Ellipse>().First(e => e.IsEffectivelyVisible), window).Center);
+        Assert.Contains(centers, c => Math.Abs(c.X - from.X) < 1 && Math.Abs(c.Y - from.Y) < 0.5);
+
+        var ring = window.GetVisualDescendants().OfType<Panel>().Single(p => p.Name == "InternetPoint");
+        var circles = ring.GetVisualDescendants().OfType<Ellipse>().Select(e => InWindow(e, window).Center).ToArray();
+        Assert.Equal(circles[0].X, circles[1].X, 0.01);
+        Assert.Equal(circles[0].Y, circles[1].Y, 0.01);
+        Assert.Equal(from.Y - 24, circles[0].Y, 0.5);
+        var detail = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.Route.BranchDetail && t.IsEffectivelyVisible);
+        Assert.True(InWindow(detail, window).Right <= window.Width, "texte de la branche hors de la fenêtre");
+    }
+
     /// <summary>Les lignes de la grille vont jusqu'à la barre de défilement : il reste moins d'un groupe de 10 symboles.</summary>
     private static void AssertFilled(SignalGrid grid)
     {
@@ -93,6 +111,7 @@ public sealed class TestScreenTests
         Assert.True(InWindow(points[^1], window).Right <= width + 0.5, "route hors de la fenêtre");
 
         AssertAligned(points, window);
+        AssertBranch(points, tab, window);
 
         var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
         Assert.True(grid.Bounds.Height >= 80, $"grille de {grid.Bounds.Height} px");
@@ -123,6 +142,36 @@ public sealed class TestScreenTests
         Render(window);
         AssertFilled(grid);
         Assert.True(grid.Layout.RowSymbols > symbols);
+    });
+
+    [Fact]
+    public Task All_points_share_the_columns_of_the_destination() => Show(1380, 700, UiLanguage.French, (window, tab) =>
+    {
+        var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
+        Button View(string text) => window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("view") && b.Content as string == text);
+        Assert.True(View("Destination").Classes.Contains("on"));
+        var height = grid.ContentHeight;
+        var symbols = grid.Layout.RowSymbols;
+
+        View("Tous les points").Command!.Execute(null);
+        Render(window);
+        Assert.True(View("Tous les points").Classes.Contains("on"));
+        Assert.Equal(3, grid.Points.Count);
+        Assert.Equal(4, grid.Metrics.BlockLines);
+        Assert.True(grid.ContentHeight > 3 * height);
+        Assert.True(grid.IsLive);
+        AssertFilled(grid);
+        for (var row = 0; row < grid.Layout.RowCount; row++)
+        {
+            Assert.Equal(row, grid.RowAt(grid.TopOf(row)));
+            Assert.Equal(row, grid.RowAt(grid.TopOf(row + 1) - 0.1));
+        }
+
+        View("Destination").Command!.Execute(null);
+        Render(window);
+        Assert.Empty(grid.Points);
+        Assert.Equal(symbols, grid.Layout.RowSymbols);
+        Assert.Equal(height, grid.ContentHeight);
     });
 
     [Fact]

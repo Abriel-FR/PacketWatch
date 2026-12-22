@@ -5,7 +5,6 @@ using Microsoft.Extensions.Time.Testing;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
 using PacketWatch.Core.Session;
@@ -14,7 +13,7 @@ using PacketWatch.Core.Tests.Export.Xlsx;
 
 namespace PacketWatch.Core.Tests.Lot31;
 
-/// <summary>Lot 31 : jeux d'essai des exports (test avec relevé du poste, multi-cibles) et lecture des onglets.</summary>
+/// <summary>Lot 31 : jeux d'essai des exports (test avec relevé du poste) et lecture des onglets.</summary>
 internal static class Lot31Fixtures
 {
     public static readonly TimeZoneInfo Zone = TimeZoneInfo.CreateCustomTimeZone("T+1", TimeSpan.FromHours(1), "T+1", "T+1");
@@ -58,6 +57,7 @@ internal static class Lot31Fixtures
         public HostExportSnapshot? Host;
         public SourceInterface? CardUsed = Card;
         public string? MachineName;
+        public readonly List<TestPoint> Points = [];
 
         public int Next => Results.Count == 0 ? 0 : Results[Results.Count - 1].OffsetMs + Interval;
 
@@ -113,94 +113,8 @@ internal static class Lot31Fixtures
                     Path = new PacketWatch.Core.NetworkPath.PathOptions { Enabled = false },
                 },
                 Host = Host,
+                Points = Points,
                 MachineName = MachineName,
-            };
-        }
-    }
-
-    // ------------------------------------------------------------------ Multi-cibles
-
-    /// <summary>
-    /// Multi-cibles de 130 tours vers 8.8.8.8 : passerelle · DNS, opérateur, Internet, cible ajoutée au tour 70 (10.0.0.50),
-    /// destination ; pause au tour 60 (8 s), lien coupé (poste) au tour 100 ; l'opérateur et la destination perdent aux tours
-    /// 90 à 99 → « accès opérateur ».
-    /// </summary>
-    public sealed class MultiFixture
-    {
-        public const int Rounds = 130;
-        public const int AddedAt = 70;
-        public const int PauseRound = 60;
-        public const int PauseMs = 8_000;
-        public const int HostRound = 100;
-
-        public readonly Dictionary<string, ResultStore> Stores = [];
-        public readonly List<SessionMarker> Markers = [];
-        public readonly List<LaneSnapshot> Lanes = [];
-        public HostExportSnapshot? Host;
-        public HostEvent LinkDown = null!;
-        public LocalizationVerdict Verdict = new(LocalizationZone.OperatorAccess, "op", 7.5, false);
-        public SourceInterface? CardUsed { get; set; }
-
-        public static int OffsetOf(int round) => round * Interval + (round >= PauseRound ? PauseMs : 0);
-
-        public static MultiFixture Sample()
-        {
-            var f = new MultiFixture();
-            (string Id, LaneRole Role, string Label, string Ip, int First)[] lanes =
-            [
-                ("gw", LaneRole.Gateway, "Passerelle · DNS", "192.168.1.254", 0),
-                ("c1", LaneRole.Custom, "10.0.0.50", "10.0.0.50", AddedAt),
-                ("op", LaneRole.Operator, "Opérateur", "80.10.20.1", 0),
-                ("net", LaneRole.Internet, "Internet", "1.1.1.1", 0),
-                ("dst", LaneRole.Destination, "8.8.8.8", "8.8.8.8", 0),
-            ];
-            foreach (var (id, role, label, ip, first) in lanes)
-            {
-                var store = new ResultStore();
-                for (var r = 0; r < Rounds; r++)
-                {
-                    if (r < first)
-                    {
-                        store.Append(new ProbeResult(r, -1, 0, ProbeStatus.Pending));
-                        continue;
-                    }
-
-                    var t = OffsetOf(r);
-                    var lost = r is >= 90 and < 100 && (id == "op" || id == "net" || id == "dst");
-                    var rtt = (ushort)(id switch { "gw" => 2, "c1" => 3, "op" => 8, "net" => 11, _ => 12 } + (r == 20 && id == "dst" ? 140 : 0));
-                    store.Append(new ProbeResult(r, t, 0, ProbeStatus.Pending));
-                    store.Complete(new ProbeResult(r, t, lost ? (ushort)0 : rtt, lost ? ProbeStatus.Timeout : ProbeStatus.Success));
-                }
-
-                f.Stores[id] = store;
-                var sent = Rounds - first;
-                var lostCount = id is "op" or "net" or "dst" ? 10 : 0;
-                var stats = new StatisticsSnapshot(sent, sent - lostCount, lostCount, 2, 8.5, 152, lostCount, lostCount > 0 ? OffsetOf(90) : null, 1.2);
-                var def = new LaneDefinition(id, role, label, ip) { MergedWithDns = id == "gw" };
-                f.Lanes.Add(new LaneSnapshot(def, IPAddress.Parse(ip), first, stats, lostCount > 0 ? 7.5 : 0,
-                    role == LaneRole.Destination ? null : lostCount > 0 ? 100 : 0, role == LaneRole.Destination ? null : lostCount > 0 ? 100 : 0));
-            }
-
-            f.Markers.Add(new SessionMarker(PauseRound, OffsetOf(PauseRound) - PauseMs + 10, MarkerKind.Paused));
-            f.Markers.Add(new SessionMarker(PauseRound, OffsetOf(PauseRound) - 10, MarkerKind.Resumed));
-            var raised = new HostEvent(Start.AddMilliseconds(OffsetOf(HostRound) - 50), HostEventKind.LinkDown, "{ETH-1}", "1 Gb/s");
-            f.LinkDown = raised with { Duration = TimeSpan.FromSeconds(3) };
-            f.Markers.Add(new SessionMarker(HostRound, OffsetOf(HostRound) - 50, MarkerKind.HostEvent, HostEvent: raised));
-            f.Host = new HostExportSnapshot(Snapshot(0, new AdapterCounters(0, 0, 0, 0)), Snapshot(OffsetOf(Rounds), new AdapterCounters(0, 0, 0, 0)),
-                [f.LinkDown], new HostCorrelation([], [new HostEventImpact(f.LinkDown, 0)], null));
-            return f;
-        }
-
-        public MultiExportSource Build(SessionState state = SessionState.Stopped)
-        {
-            var info = new SessionInfo("8.8.8.8", Target, ThresholdProfile.Internet, Start, Route) { SourceInterface = CardUsed };
-            var snapshot = new MultiSnapshot(Rounds, Lanes.ToArray(), Verdict);
-            return new MultiExportSource(info, snapshot, Stores.ToDictionary(p => p.Key, p => (IResultStore)p.Value), Rounds,
-                Markers.ToArray(), OffsetOf(Rounds))
-            {
-                State = state,
-                Options = new MultiTargetOptions("8.8.8.8") { Probe = new ProbeOptions { IntervalMs = Interval, TimeoutMs = 1000 } },
-                Host = Host,
             };
         }
     }
@@ -213,11 +127,6 @@ internal static class Lot31Fixtures
 
     public static CsvExporter Csv(int maxRowsPerFile = CsvExporter.MaxDataRowsPerFile) =>
         new(Zone, SignalClassifier.Instance, TimeProvider.System, maxRowsPerFile);
-
-    public static XlsxMultiReportExporter MultiExporter(int maxDataRows = XlsxMultiReportExporter.MaxDataRows,
-                                                        int maxRowsPerFile = XlsxMultiReportExporter.MaxDataRows, TimeProvider? time = null) =>
-        new(Zone, SignalClassifier.Instance, StabilityThresholds.Default, time ?? new FakeTimeProvider(Start.AddHours(1)), "9.9.9", "TEST-PC",
-            maxDataRows, maxRowsPerFile);
 }
 
 /// <summary>Lecture d'un onglet par cellule (même lecteur que les tests du lot 20).</summary>

@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.ViewModels;
@@ -18,7 +17,7 @@ namespace PacketWatch.App.ViewModels;
 public sealed record ExportAllSummary(int Saved, int Failed, int Skipped, bool Cancelled, IReadOnlyList<string> Files);
 
 /// <summary>
-/// Lot 32 (plan V3 §A4) : « Tout exporter… » — un dossier choisi, un fichier par onglet de test ou multi-cibles ouvert ayant
+/// Lot 32 (plan V3 §A4) : « Tout exporter… » — un dossier choisi, un fichier par onglet de test ouvert ayant
 /// des données, noms proposés habituels (suffixe <c>_2</c>, <c>_3</c>… si le nom existe déjà), même format pour tous (dernier
 /// format choisi), réglages par défaut (Excel sans « Données », CSV en un fichier), relevé « Réseaux à proximité »
 /// pris une seule fois et partagé par tous les fichiers de test ; progression globale, annulation propre, bilan, une ligne de
@@ -26,11 +25,11 @@ public sealed record ExportAllSummary(int Saved, int Failed, int Skipped, bool C
 /// </summary>
 public sealed partial class MainWindowViewModel
 {
-    internal static string ExportAllDisabledTooltip => Lang.T("Tout exporter… : aucun onglet de test ou multi-cibles démarré.",
-        "Export all…: no test or multi-target tab started.");
+    internal static string ExportAllDisabledTooltip => Lang.T("Tout exporter… : aucun onglet de test démarré.",
+        "Export all…: no test tab started.");
     internal static string ExportAllTooltipText =>
-        Lang.T("Un fichier par onglet de test ou multi-cibles ouvert, dans un dossier choisi (format du dernier export, réglages par défaut)",
-               "One file per open test or multi-target tab, in a folder you choose (format of the last export, default settings)");
+        Lang.T("Un fichier par onglet de test ouvert, dans un dossier choisi (format du dernier export, réglages par défaut)",
+               "One file per open test tab, in a folder you choose (format of the last export, default settings)");
 
     private readonly Func<Task<string?>>? _pickFolder;
     private CancellationTokenSource? _exportAllCts;
@@ -59,12 +58,7 @@ public sealed partial class MainWindowViewModel
     /// <summary>Tests : appelé avant chaque fichier (index de 0), sur le thread de l'export.</summary>
     internal Action<int>? ExportAllFileStarting { get; set; }
 
-    private static bool HasExportData(TabViewModel tab) => tab switch
-    {
-        TestTabViewModel t => t.HasExportData,
-        MultiTargetTabViewModel m => m.HasExportData,
-        _ => false,
-    };
+    private static bool HasExportData(TabViewModel tab) => tab is TestTabViewModel { HasExportData: true };
 
     private void OnExportableTabChanged(object? sender, PropertyChangedEventArgs e) => UpdateExportAllState();
 
@@ -84,7 +78,7 @@ public sealed partial class MainWindowViewModel
 
     partial void OnIsExportingAllChanged(bool value) => UpdateExportAllState();
 
-    /// <summary>« Tout exporter… » (menu « + » et barre des onglets) : dossier choisi puis un fichier par onglet.</summary>
+    /// <summary>« Tout exporter… » (barre des onglets) : dossier choisi puis un fichier par onglet.</summary>
     [RelayCommand(CanExecute = nameof(CanExportAll))]
     private async Task ExportAllAsync()
     {
@@ -170,10 +164,10 @@ public sealed partial class MainWindowViewModel
 
             // 1. Instantanés (à l'instant de l'export, les tests continuent)
             var jobs = new List<ExportAllJob>();
-            foreach (var tab in Tabs.ToArray())
+            foreach (var tab in TestTabs)
             {
                 if (!HasExportData(tab)) continue;
-                var job = ExportAllJob.Create(tab, _services, _multiServices.MultiReport, options);
+                var job = ExportAllJob.Create(tab, _services, options);
                 if (job is null)
                 {
                     failed++;
@@ -198,13 +192,13 @@ public sealed partial class MainWindowViewModel
 
             // 2. « Réseaux à proximité » : un seul relevé, partagé par tous les fichiers de test (Excel)
             NearbySnapshot? nearby = null;
-            var firstTest = jobs.FirstOrDefault(j => j.TestSource is not null);
+            var firstTest = jobs.FirstOrDefault();
             if (format == ExportFileFormat.Excel && firstTest is not null)
             {
                 ExportAllProgressText = Lang.T("Relevé des réseaux à proximité…", "Reading nearby networks…");
-                var capture = await _services.NearbyCapture.CaptureAsync(firstTest.TestSource!, token);
+                var capture = await _services.NearbyCapture.CaptureAsync(firstTest.Source, token);
                 nearby = capture.Snapshot;
-                Log($"PacketWatch : tout exporter · relevé « Réseaux à proximité » partagé par {jobs.Count(j => j.TestSource is not null)} "
+                Log($"PacketWatch : tout exporter · relevé « Réseaux à proximité » partagé par {jobs.Count} "
                     + $"fichier(s) de test ({capture.Describe()})");
             }
 
@@ -346,62 +340,20 @@ public sealed partial class MainWindowViewModel
     }
 
     /// <summary>Un fichier de « Tout exporter… » : instantané d'un onglet, écrivain du Core, marquage « exporté ».</summary>
-    private abstract class ExportAllJob
-    {
-        protected ExportAllJob(string title, ExportOptions options)
-        {
-            Title = title;
-            Options = options;
-        }
-
-        public string Title { get; }
-        protected ExportOptions Options { get; }
-        public abstract bool HasData { get; }
-        public abstract long EstimatedRows { get; }
-        public abstract string SuggestedName { get; }
-        public virtual ExportSource? TestSource => null;
-        public abstract Task<ExportResult> ExportAsync(string path, NearbySnapshot? nearby, IProgress<ExportProgress> progress, CancellationToken ct);
-        public abstract void MarkExported(ExportResult result);
-
-        /// <summary>Instantané de l'onglet ; <c>null</c> si impossible.</summary>
-        public static ExportAllJob? Create(TabViewModel tab, TestTabServices services, XlsxMultiReportExporter multiReport, ExportOptions options)
-        {
-            try
-            {
-                switch (tab)
-                {
-                    case TestTabViewModel t when t.ExportSession is { Info: not null } s:
-                        var source = services.Exporter.Capture(s);
-                        return source is null ? null : new TestJob(t, s, source, services, options);
-                    case MultiTargetTabViewModel m when m.ExportSession is { Info: not null } ms:
-                        var multi = multiReport.Capture(ms);
-                        return multi is null ? null : new MultiJob(m, ms, multi, multiReport, options);
-                    default:
-                        return null;
-                }
-            }
-            catch (Exception ex)
-            {
-                Trace.TraceError("PacketWatch UI : tout exporter, instantané de « {0} » : {1}", tab.Title, ex);
-                return null;
-            }
-        }
-    }
-
-    private sealed class TestJob : ExportAllJob
+    private sealed class ExportAllJob
     {
         private readonly TestTabViewModel _tab;
         private readonly IMonitoringSession _session;
-        private readonly ExportSource _source;
         private readonly TestTabServices _services;
+        private readonly ExportOptions _options;
 
-        public TestJob(TestTabViewModel tab, IMonitoringSession session, ExportSource source, TestTabServices services, ExportOptions options)
-            : base(tab.Title, options)
+        private ExportAllJob(TestTabViewModel tab, IMonitoringSession session, ExportSource source, TestTabServices services, ExportOptions options)
         {
             _tab = tab;
             _session = session;
-            _source = source;
             _services = services;
+            _options = options;
+            Source = source;
             if (options.FileFormat == ExportFileFormat.Excel)
             {
                 var e = services.Report.Estimate(source, options);
@@ -416,49 +368,36 @@ public sealed partial class MainWindowViewModel
             }
         }
 
-        public override bool HasData { get; }
-        public override long EstimatedRows { get; }
-        public override ExportSource TestSource => _source;
+        public string Title => _tab.Title;
+        public ExportSource Source { get; }
+        public bool HasData { get; }
+        public long EstimatedRows { get; }
 
-        public override string SuggestedName => Options.FileFormat == ExportFileFormat.Excel
-            ? _services.Report.SuggestFileName(_source.Info)
-            : _services.Exporter.SuggestFileName(_source.Info);
+        public string SuggestedName => _options.FileFormat == ExportFileFormat.Excel
+            ? _services.Report.SuggestFileName(Source.Info)
+            : _services.Exporter.SuggestFileName(Source.Info);
 
-        public override Task<ExportResult> ExportAsync(string path, NearbySnapshot? nearby, IProgress<ExportProgress> progress, CancellationToken ct) =>
-            Options.FileFormat == ExportFileFormat.Excel
-                ? _services.Report.ExportAsync(_source with { Nearby = nearby }, Options, path, progress, ct)
-                : _services.Exporter.ExportAsync(_source, Options, path, null, progress, ct);
+        public Task<ExportResult> ExportAsync(string path, NearbySnapshot? nearby, IProgress<ExportProgress> progress, CancellationToken ct) =>
+            _options.FileFormat == ExportFileFormat.Excel
+                ? _services.Report.ExportAsync(Source with { Nearby = nearby }, _options, path, progress, ct)
+                : _services.Exporter.ExportAsync(Source, _options, path, null, progress, ct);
 
-        public override void MarkExported(ExportResult result) => _tab.MarkExported(_session, result);
-    }
+        public void MarkExported(ExportResult result) => _tab.MarkExported(_session, result);
 
-    private sealed class MultiJob : ExportAllJob
-    {
-        private readonly MultiTargetTabViewModel _tab;
-        private readonly IMultiTargetSession _session;
-        private readonly MultiExportSource _source;
-        private readonly XlsxMultiReportExporter _report;
-
-        public MultiJob(MultiTargetTabViewModel tab, IMultiTargetSession session, MultiExportSource source, XlsxMultiReportExporter report,
-                        ExportOptions options)
-            : base(tab.Title, options)
+        /// <summary>Instantané de l'onglet ; <c>null</c> si impossible.</summary>
+        public static ExportAllJob? Create(TestTabViewModel tab, TestTabServices services, ExportOptions options)
         {
-            _tab = tab;
-            _session = session;
-            _source = source;
-            _report = report;
-            var e = report.Estimate(source, options);
-            HasData = options.FileFormat == ExportFileFormat.Excel ? e.GridRows > 0 || e.EventRows > 0 : e.DataRows > 0;
-            EstimatedRows = e.TotalRows;
+            try
+            {
+                return tab.ExportSession is { Info: not null } s && services.Exporter.Capture(s) is { } source
+                    ? new ExportAllJob(tab, s, source, services, options)
+                    : null;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError("PacketWatch UI : tout exporter, instantané de « {0} » : {1}", tab.Title, ex);
+                return null;
+            }
         }
-
-        public override bool HasData { get; }
-        public override long EstimatedRows { get; }
-        public override string SuggestedName => _report.SuggestFileName(_source.Info, Options.FileFormat);
-
-        public override Task<ExportResult> ExportAsync(string path, NearbySnapshot? nearby, IProgress<ExportProgress> progress, CancellationToken ct) =>
-            _report.ExportAsync(_source, Options, path, progress, ct);
-
-        public override void MarkExported(ExportResult result) => _tab.MarkExported(_session, result);
     }
 }

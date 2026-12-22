@@ -117,7 +117,8 @@ public class TestTabsTests
         public SessionState State => _state;
         public SessionInfo? Info { get; private set; }
         public IResultStore Results => _store;
-        public IReadOnlyList<SessionMarker> GetMarkers() => [];
+        public bool IsBroken { get; set; }
+        public IReadOnlyList<SessionMarker> GetMarkers() => IsBroken ? throw new InvalidOperationException("marquages") : [];
         public StatisticsSnapshot Statistics => StatisticsSnapshot.Empty;
         public StabilityState Stability => StabilityState.Stable;
         public IPathTracker? Path => null;
@@ -281,16 +282,6 @@ public class TestTabsTests
         Assert.True(h.Vm.CanAddTest);
         Assert.True(h.Vm.NewTestCommand.CanExecute(null));
         Assert.Null(h.Vm.Notice);
-        await h.Vm.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task Multi_target_entry_is_enabled_since_lot_30()
-    {
-        // Lot 30 : l'entrée du menu « + », grisée au lot 26, ouvre désormais un onglet multi-cibles (Lot30/MultiTabTests).
-        var h = new Harness();
-        Assert.True(h.Vm.NewMultiTargetCommand.CanExecute(null));
-        Assert.Equal("Nouveau diagnostic multi-cibles", h.Vm.MultiTargetText);
         await h.Vm.DisposeAsync();
     }
 

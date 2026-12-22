@@ -7,7 +7,7 @@ using PacketWatch.Core.Routing;
 
 namespace PacketWatch.Core.Export;
 
-/// <summary>Relevé du poste à écrire dans l'onglet « Poste » (test et multi-cibles), avec le fuseau et le démarrage de la session.</summary>
+/// <summary>Relevé du poste à écrire dans l'onglet « Poste » avec le fuseau et le démarrage de la session.</summary>
 internal sealed record HostSheetContext(HostExportSnapshot Host, TimeZoneInfo Zone, DateTimeOffset StartedAt, HostOptions? Options);
 
 public sealed partial class XlsxReportExporter

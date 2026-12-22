@@ -2,15 +2,13 @@ using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Threading;
 using PacketWatch.App.ViewModels;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.Diagnostics;
 
 /// <summary>
 /// Lot 18 : bilan périodique au journal pendant les tests (fluidité et mémoire sur la durée, recette « test d'une heure »).
-/// Lot 26 : une ligne « Bilan » par onglet de test actif (« destination · carte ») ; lot 30 : aussi par onglet multi-cibles
-/// (tours, couloirs, verdict, pertes de la destination).
+/// Lot 26 : une ligne « Bilan » par onglet de test actif (« destination · carte »).
 /// </summary>
 /// <remarks>
 /// <para>Retard du thread UI : une minuterie de 500 ms mesure l'écart entre l'échéance et son exécution effective
@@ -31,7 +29,7 @@ public sealed class RunMonitor : IDisposable
     private readonly MainWindowViewModel _vm;
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private readonly Dictionary<object, string> _watched = new(ReferenceEqualityComparer.Instance);   // IMonitoringSession ou IMultiTargetSession
+    private readonly Dictionary<IMonitoringSession, string> _watched = new(ReferenceEqualityComparer.Instance);
     private TimeSpan _lastTick;
     private TimeSpan _lastReport;
     private double _maxLagMs;
@@ -88,14 +86,10 @@ public sealed class RunMonitor : IDisposable
     /// <summary>Suit les sessions affichées par les onglets de test (ouverture, fermeture, nouveau démarrage).</summary>
     private void Sync()
     {
-        var current = new Dictionary<object, string>(ReferenceEqualityComparer.Instance);
+        var current = new Dictionary<IMonitoringSession, string>(ReferenceEqualityComparer.Instance);
         foreach (var tab in _vm.TestTabs)
         {
             if (tab.DisplayedSession is { } s) current[s] = tab.Title;
-        }
-        foreach (var tab in _vm.MultiTabs)
-        {
-            if (tab.DisplayedSession is { } m) current[m] = tab.Title;
         }
 
         foreach (var old in _watched.Keys.Where(s => !current.ContainsKey(s)).ToArray())
@@ -112,22 +106,13 @@ public sealed class RunMonitor : IDisposable
         }
     }
 
-    private void Subscribe(object s)
-    {
-        if (s is IMonitoringSession t) t.StateChanged += OnStateChanged;
-        else if (s is IMultiTargetSession m) m.StateChanged += OnStateChanged;
-    }
+    private void Subscribe(IMonitoringSession s) => s.StateChanged += OnStateChanged;
 
-    private void Unsubscribe(object s)
-    {
-        if (s is IMonitoringSession t) t.StateChanged -= OnStateChanged;
-        else if (s is IMultiTargetSession m) m.StateChanged -= OnStateChanged;
-    }
+    private void Unsubscribe(IMonitoringSession s) => s.StateChanged -= OnStateChanged;
 
     private void OnStateChanged(object? sender, SessionStateChangedEventArgs e)
     {
-        if (e.Current != SessionState.Stopped || sender is null) return;
-        var session = sender;
+        if (e.Current != SessionState.Stopped || sender is not IMonitoringSession session) return;
 
         // Événement du Core (thread quelconque) : le bilan lit l'état sur le thread UI.
         Dispatcher.UIThread.Post(() =>
@@ -138,12 +123,7 @@ public sealed class RunMonitor : IDisposable
         });
     }
 
-    private static bool IsActive(object s) => s switch
-    {
-        IMonitoringSession t => t.State is SessionState.Running or SessionState.Paused,
-        IMultiTargetSession m => m.State is SessionState.Running or SessionState.Paused,
-        _ => false,
-    };
+    private static bool IsActive(IMonitoringSession s) => s.State is SessionState.Running or SessionState.Paused;
 
     private void ResetCounters()
     {
@@ -173,7 +153,7 @@ public sealed class RunMonitor : IDisposable
     }
 
     /// <summary>Lignes du bilan : une par onglet (périodique : tests en cours ou en pause ; sinon tous les tests démarrés).</summary>
-    internal IReadOnlyList<string> Describe(string reason, object? only = null)
+    internal IReadOnlyList<string> Describe(string reason, IMonitoringSession? only = null)
     {
         var lines = new List<string>();
         foreach (var (s, title) in _watched)
@@ -182,13 +162,7 @@ public sealed class RunMonitor : IDisposable
             if (only is null && reason == "bilan" && !IsActive(s)) continue;
             try
             {
-                var line = s switch
-                {
-                    IMonitoringSession t => Describe(reason, t, title),
-                    IMultiTargetSession m => DescribeMulti(reason, m, title, _watched.Count) + Machine(),
-                    _ => null,
-                };
-                if (line is not null) lines.Add(line);
+                if (Describe(reason, s, title) is { } line) lines.Add(line);
             }
             catch (Exception ex)
             {
@@ -216,30 +190,5 @@ public sealed class RunMonitor : IDisposable
 
         return string.Create(Fr,
             $"Bilan ({reason}) : {title} depuis {(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}, {s.State} · pings {st.Sent:N0}, perte {st.LossPercent:0.00} % · {pathText} · onglets de test {_watched.Count} · mémoire privée {privateMo:0} Mo, tas GC {gcMo:0} Mo, GC gen2 {GC.CollectionCount(2)} · thread UI : retard max {_maxLagMs:0} ms, à-coups ≥ {StallThreshold.TotalMilliseconds:0} ms : {_stalls} sur {_ticks} tics");
-    }
-
-    /// <summary>Mémoire et fluidité du thread UI (fin des lignes de bilan multi-cibles).</summary>
-    private string Machine()
-    {
-        using var process = Process.GetCurrentProcess();
-        var privateMo = process.PrivateMemorySize64 / (1024.0 * 1024.0);
-        var gcMo = GC.GetTotalMemory(forceFullCollection: false) / (1024.0 * 1024.0);
-        return string.Create(Fr,
-            $" · mémoire privée {privateMo:0} Mo, tas GC {gcMo:0} Mo, GC gen2 {GC.CollectionCount(2)} · thread UI : retard max {_maxLagMs:0} ms, à-coups ≥ {StallThreshold.TotalMilliseconds:0} ms : {_stalls} sur {_ticks} tics");
-    }
-
-    /// <summary>
-    /// Lot 30 : début de la ligne « Bilan » d'un onglet multi-cibles : « Bilan (bilan) : 8.8.8.8 · Ethernet (multi-cibles)
-    /// depuis 00:10:00, Running · tours 3 000, couloirs 4 · verdict : Pertes à partir de : accès opérateur · pertes
-    /// destination (1 min) 3,40 % · onglets 2 ». <c>null</c> avant un démarrage réussi.
-    /// </summary>
-    internal static string? DescribeMulti(string reason, IMultiTargetSession s, string title, int tabs)
-    {
-        if (s.Info is not { } info) return null;
-        var elapsed = DateTimeOffset.Now - info.StartedAt;
-        var snapshot = s.Snapshot;
-        var verdict = snapshot.Verdict;
-        return string.Create(Fr,
-            $"Bilan ({reason}) : {title} (multi-cibles) depuis {(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}, {s.State} · tours {snapshot.Rounds:N0}, couloirs {snapshot.Lanes.Count} · verdict : {MultiText.VerdictTitle(verdict.Zone)} · pertes destination ({MultiText.WindowLabel(s.Options.VerdictWindow)}) {verdict.DestinationLossPercent:0.00} % · onglets {tabs}");
     }
 }

@@ -26,6 +26,14 @@ internal sealed class ShownTest(SessionOptions options) : IMonitoringSession
     public IHostMonitor? Host => null;
     public bool IsSaved { get; private set; }
 
+    /// <summary>La box répond toujours ; l'opérateur et Internet tombent avec la destination.</summary>
+    public IReadOnlyList<TestPoint> Points { get; } =
+    [
+        new(TestPointRole.Gateway, IPAddress.Parse("192.168.1.254"), ThresholdProfile.Lan, 1, 0),
+        new(TestPointRole.Operator, IPAddress.Parse("198.51.100.2"), ThresholdProfile.Internet, 2, 0),
+        new(TestPointRole.Internet, IPAddress.Parse("1.1.1.1"), ThresholdProfile.Internet, 0, 0),
+    ];
+
     public event EventHandler<ProbeResultEventArgs>? ResultAvailable { add { } remove { } }
     public event EventHandler<SessionStateChangedEventArgs>? StateChanged { add { } remove { } }
     public event EventHandler<SessionMarkerEventArgs>? MarkerAdded { add { } remove { } }
@@ -43,6 +51,12 @@ internal sealed class ShownTest(SessionOptions options) : IMonitoringSession
         {
             _store.Append(new ProbeResult(i, i * 200, 0, ProbeStatus.Pending));
             _store.Complete(new ProbeResult(i, i * 200, 12, i is >= 100 and < 110 ? ProbeStatus.Timeout : ProbeStatus.Success));
+            foreach (var point in Points)
+            {
+                var isLost = point.Role != TestPointRole.Gateway && i is >= 100 and < 110;
+                point.OnSent(new ProbeResult(i, i * 200, 0, ProbeStatus.Pending));
+                point.OnCompleted(new ProbeResult(i, i * 200, (ushort)(isLost ? 0 : 5), isLost ? ProbeStatus.Timeout : ProbeStatus.Success));
+            }
         }
 
         State = SessionState.Running;
