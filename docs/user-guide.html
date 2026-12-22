@@ -313,7 +313,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <h1>PacketWatch <span>User guide</span></h1>
       <p class="motto">I open it → I enter a destination →<br><em>I see right away whether the network is stable.</em></p>
       <div class="meta">
-        <span class="chip">version <b>1.1</b></span>
+        <span class="chip">version <b>1.2</b></span>
         <span class="chip">Windows 10 · 11 · Server 2016+</span>
         <span class="chip">Linux (reduced mode)</span>
         <span class="chip">no installation · no admin rights</span>
@@ -350,6 +350,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><a href="#onglets">Tabs and network card</a></li>
     <li><a href="#proximite">Nearby networks</a></li>
     <li><a href="#wifi">Choosing the right Wi-Fi frequency</a></li>
+    <li><a href="#service">Testing a service</a></li>
     <li><a href="#export">Exporting</a></li>
     <li><a href="#cli">Command line</a></li>
     <li><a href="#faq">Messages and FAQ</a></li>
@@ -368,6 +369,10 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="note-box tip"><b>What it does</b>It measures, timestamps and explains. Several tests can run in parallel, each in its own tab. Everything exports to Excel or CSV for a ticket.</div>
     <div class="note-box"><b>What it does not do</b>It changes nothing on the computer or the network, never switches Wi-Fi, does not need the Internet to work and never closes by itself.</div>
   </div>
+  <h3>New in version 1.2</h3>
+  <ul>
+    <li><strong>Test a service</strong>: a website or a server does not reply? DNS, ping, port then HTTPS are checked in order, and the step that blocks is named, with a lead to follow. See <a href="#service">Testing a service</a>.</li>
+  </ul>
   <h3>New in version 1.1</h3>
   <ul>
     <li><strong>English or French</strong>: the application, its reports and this guide exist in both languages, with the <span class="ui">ENG / FR</span> button.</li>
@@ -420,6 +425,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <a class="use" href="#u-where"><span class="glyph"><span class="k-good">●─●─</span><span class="k-bad">●</span><span class="k-muted">─●</span></span><span class="q">Where do the losses begin?</span><span class="a">On your side, at the provider, or further away.</span><span class="go">→ multi-target</span></a>
     <a class="use" href="#u-host"><span class="glyph"><span class="k-good">||||</span><span class="k-host">◆</span><span class="k-lost">|||</span><span class="k-good">||</span></span><span class="q">Is it my computer?</span><span class="a">Cable, card, sleep, DHCP or Wi-Fi dropping out.</span><span class="go">→ Computer segment</span></a>
     <a class="use" href="#u-compare"><span class="glyph"><span class="k-good">||||||</span> <span class="k-muted">vs</span> <span class="k-good">||</span><span class="k-medium">|</span><span class="k-good">|</span><span class="k-medium">|</span></span><span class="q">Which card or which Wi-Fi is better?</span><span class="a">Two tabs, two cards, same destination.</span><span class="go">→ tabs + Interface</span></a>
+    <a class="use" href="#service"><span class="glyph"><span class="k-good">DNS ✓</span> <span class="k-lost">Port ✗</span></span><span class="q">A website or a server does not reply</span><span class="a">Name, machine, port or website: which step blocks?</span><span class="go">→ test a service</span></a>
     <a class="use" href="#u-report"><span class="glyph k-muted">Summary · Computer · …</span><span class="q">I need to provide evidence</span><span class="a">A timestamped Excel report, ready for a ticket.</span><span class="go">→ export</span></a>
   </div>
 
@@ -787,7 +793,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="eyebrow">Tools · 1</div>
   <h2>Tabs and network card</h2>
   <ul>
-    <li><span class="ui">+</span> offers <strong>New test</strong>, <strong>New multi-target diagnostic</strong> and <strong>Export all…</strong>. Six active tabs at most (tests and multi-target diagnostics together): beyond that, <span class="ui">+</span> is grayed out, close a tab to open another one.</li>
+    <li><span class="ui">+</span> offers <strong>New test</strong>, <strong>New multi-target diagnostic</strong>, <strong>Test a service</strong> and <strong>Export all…</strong>. Six tabs at most, all types together, in addition to Nearby networks: beyond that, <span class="ui">+</span> is grayed out, close a tab to open another one.</li>
     <li>The title of a tab is <code>destination · card</code>. Its dot follows the indicator (or the verdict for a multi-target diagnostic), and its tooltip gives the state: running, paused, finished, not exported.</li>
     <li>All tests continue whichever tab is displayed.</li>
     <li><strong>Closing a tab</strong> (cross) whose test is still running or has not been exported shows a banner: <span class="ui">Export</span>, <span class="ui">Close without exporting</span> or <span class="ui">Cancel</span>. “Export” closes the tab only once the file has been saved.</li>
@@ -885,8 +891,49 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 </section>
 
 <!-- ================================================================ -->
-<section id="export">
+<section id="service">
   <div class="eyebrow">Tools · 4</div>
+  <h2>Testing a service</h2>
+  <p>A website, a remote desktop or a file share does not reply although the network looks fine? This tab goes through a connection step by step and shows the one that blocks.</p>
+  <ol>
+    <li><span class="ui">+</span> → <strong>Test a service</strong>.</li>
+    <li>Type a name, an IP or paste the address of the website (<code>https://…</code>), then the port. A port written in the address (<code>srv-01:3389</code>) replaces the one in the field.</li>
+    <li><kbd>Enter</kbd> or <span class="ui">▶ Test</span>. The result arrives within seconds; run it again as many times as needed.</li>
+  </ol>
+  <figure>
+    <div class="scroll"><div class="win" style="min-width:560px;font-size:13px" id="serviceMock">
+      <div class="win-title"><span>intranet.example.com:443</span></div>
+      <div style="display:flex;gap:8px;align-items:center;padding:10px 12px 0"><span class="btn" style="flex:1;font-family:var(--f-mono)">intranet.example.com</span><span class="k-muted">Port:</span><span class="btn" style="font-family:var(--f-mono)">443</span><span class="btn acc">▶ Test</span><span class="btn dis">■ Stop</span></div>
+      <div class="verdict" style="border-color:var(--lost);background:var(--panel-2)"><div class="vt">Blocked at the Port step · port 443: no reply</div><div class="vd">The machine replies to ping but not on this port: a firewall is probably blocking the connection.</div></div>
+      <div style="display:grid;grid-template-columns:14px 64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;border-left:3px solid transparent"><i class="dot" style="width:12px;height:12px;border-radius:50%;background:var(--good)"></i><strong>DNS</strong><span><span class="k-muted" style="font-size:11.5px;display:block">Is the name known?</span>address found: 192.0.2.10</span><span style="font-family:var(--f-mono)">8 ms</span></div>
+      <div style="display:grid;grid-template-columns:14px 64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;border-left:3px solid transparent"><i class="dot" style="width:12px;height:12px;border-radius:50%;background:var(--good)"></i><strong>Ping</strong><span><span class="k-muted" style="font-size:11.5px;display:block">Does the machine reply?</span>the machine replies</span><span style="font-family:var(--f-mono)">14 ms</span></div>
+      <div style="display:grid;grid-template-columns:14px 64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;border-left:3px solid var(--lost)"><i class="dot" style="width:12px;height:12px;border-radius:50%;background:var(--lost)"></i><strong>Port</strong><span><span class="k-muted" style="font-size:11.5px;display:block">Does the service accept the connection?</span>port 443: no reply</span><span style="font-family:var(--f-mono)">5,002 ms</span></div>
+      <div style="display:grid;grid-template-columns:14px 64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 12px;border-left:3px solid transparent"><i class="dot" style="width:12px;height:12px;border-radius:50%;background:var(--line)"></i><strong>HTTPS</strong><span><span class="k-muted" style="font-size:11.5px;display:block">Does the website reply securely?</span>not tested</span><span style="font-family:var(--f-mono)"></span></div>
+    </div></div>
+    <figcaption><b>Fig. 10</b> · the name is known, the machine replies, but port 443 stays silent: the test stops there</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Step</th><th>What it checks</th><th>If it fails</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><strong>DNS</strong></td><td>the name matches an address; step skipped if you type an IP</td><td>spelling, VPN off for an internal name, DNS server down</td></tr>
+      <tr><td class="nw"><strong>Ping</strong></td><td>the machine replies (three attempts at most)</td><td>the test goes on: many servers ignore pings, so the step only turns <span class="k-medium">yellow</span></td></tr>
+      <tr><td class="nw"><strong>Port</strong></td><td>the service accepts the connection</td><td><em>refused</em>: service stopped or wrong port; <em>no reply</em>: firewall, or machine turned off</td></tr>
+      <tr><td class="nw"><strong>HTTPS</strong></td><td>the certificate is valid and the website replies</td><td>certificate expired, issued for another name or unknown to the computer; server error (code 500 and above)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Which port?</h3>
+  <p><code>443</code> website · <code>3389</code> remote desktop · <code>445</code> Windows file sharing · <code>22</code> SSH · <code>9100</code> printer. The HTTPS step is done for ports 443 and 8443. For a secure website on another port, type the full address: <code>https://srv-01:9443</code>.</p>
+  <ul>
+    <li>A code such as 401, 403 or 404 counts as a reply: the network and the server work, so look at the page or the account.</li>
+    <li>The test only requests the home page of the website, even if you paste a longer address.</li>
+    <li>The tab counts among the six, and closes without confirmation: there is nothing to export.</li>
+  </ul>
+  <div class="note-box"><b>Company network with a proxy</b>PacketWatch connects directly to the service. If your browser goes through a proxy, a website may open in the browser and still be blocked here at the Port step.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="export">
+  <div class="eyebrow">Tools · 5</div>
   <h2>Exporting</h2>
   <p><span class="ui">Export data</span> (status bar of a test) or <span class="ui">Export</span> (multi-target diagnostic) opens the export window of the displayed tab, titled with its destination and card. Exporting also works while the test is running: the file describes the moment of the click, and the test continues.</p>
   <div class="two">
@@ -930,7 +977,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
 <!-- ================================================================ -->
 <section id="cli">
-  <div class="eyebrow">Tools · 5</div>
+  <div class="eyebrow">Tools · 6</div>
   <h2>Command line and shortcuts</h2>
   <p>A Windows shortcut with the destination already filled in starts the test with a double-click.</p>
 <pre class="cli"><span class="pr">&gt;</span> PacketWatch.exe <span class="a">192.168.1.254</span>
@@ -972,7 +1019,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     </tbody>
   </table></div>
 
-  <details class="faq"><summary>I only get red | symbols although the site works in my browser.</summary><p>Some servers and firewalls ignore pings on purpose. 100% red from the start usually means that the destination refuses pings, not that it is down. Test another destination, or use the multi-target diagnostic to see how far replies come from.</p></details>
+  <details class="faq"><summary>I only get red | symbols although the site works in my browser.</summary><p>Some servers and firewalls ignore pings on purpose. 100% red from the start usually means that the destination refuses pings, not that it is down. <a href="#service">Testing a service</a> confirms it: the port and the website reply even if the ping gets no answer.</p></details>
   <details class="faq"><summary>The indicator is green although I had an outage.</summary><p>The indicator only covers the last minute. The outage stays visible in the grid, the overview strip and the Worst streak statistic.</p></details>
   <details class="faq"><summary>Why does no loss appear during “Network lost”?</summary><p>When the computer itself has no network, the destination is not the one losing packets: these pings are not counted, so as not to distort the statistics. The red “Network lost” row and, often, a blue “Link down” give the explanation.</p></details>
   <details class="faq"><summary>A hop on the path loses pings, but the destination does not.</summary><p>This router limits its replies to pings addressed to it but forwards traffic normally. Only losses that continue all the way to the destination matter.</p></details>
@@ -985,7 +1032,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p></details>
   <details class="faq"><summary>What should I send to support?</summary><p>The Excel report exported during or just after the problem (or all tabs with <span class="ui">Export all…</span>). If you are asked for the technical log: <code>%TEMP%\PacketWatch</code> folder, to type in the address bar of File Explorer. The log is written in French.</p></details>
 
-  <footer>PacketWatch 1.1 · Network Signal Monitor · user guide</footer>
+  <footer>PacketWatch 1.2 · Network Signal Monitor · user guide</footer>
 </section>
 
 </main>

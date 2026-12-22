@@ -38,6 +38,12 @@ public static class Ui
     public static string NoEventYet => Lang.T("Aucun événement depuis le début du test.", "No event since the start of the test.");
     public static string CloseTabTip => Lang.T("Fermer l'onglet (arrête le test ou le diagnostic)", "Close the tab (stops the test or the diagnostic)");
     public static string NewTest => Lang.T("Nouveau test", "New test");
+    public static string NewService => Lang.T("Tester un service", "Test a service");
+    public static string ServiceAddressHint => Lang.T("Service : nom, IP ou adresse https:// (ex. intranet.exemple.fr)", "Service: name, IP or https:// address (e.g. intranet.example.com)");
+    public static string PortColon => Lang.T("Port :", "Port:");
+    public static string ServicePortTip => Lang.T("Port du service : 443 site web (HTTPS), 3389 bureau à distance, 445 partage de fichiers, 22 SSH. Un port écrit dans l'adresse est prioritaire.", "Port of the service: 443 website (HTTPS), 3389 remote desktop, 445 file sharing, 22 SSH. A port written in the address takes priority.");
+    public static string TestService => Lang.T("Tester", "Test");
+    public static string ServiceFootnote => Lang.T("Le test se connecte directement au service, sans passer par le proxy éventuel du poste. En HTTPS, il demande seulement la page d'accueil. L'étape HTTPS concerne les ports 443 et 8443 et les adresses https://.", "The test connects directly to the service, without going through any proxy set on this computer. In HTTPS, it only requests the home page. The HTTPS step applies to ports 443 and 8443 and to https:// addresses.");
     public static string ExportAll => Lang.T("Tout exporter…", "Export all…");
     public static string Help => Lang.T("Aide", "Help");
     public static string HelpTip => Lang.T("Aide : ouvre le guide utilisateur dans le navigateur, même sans Internet", "Help: opens the user guide in your browser, even offline");

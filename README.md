@@ -33,6 +33,7 @@ PacketWatch pings a destination several times per second and draws each reply as
 | Is my connection stable? | the signal grid and the indicator |
 | Where do these occasional outages come from? | a long test, which timestamps every outage |
 | Where do the losses begin? | the multi-target diagnostic |
+| A website or a server does not reply: what is blocking? | the “Test a service” tab |
 | Is it my computer? | network card monitoring |
 | Which card or which Wi-Fi is better? | two tabs, two cards, the same destination |
 | How do I prove it to support? | a timestamped Excel report |
@@ -88,6 +89,12 @@ Each event appears in blue in the grid. When events explain most of the losses, 
 </td>
 </tr>
 </table>
+
+### Finding what blocks a service
+
+The **Test a service** tab checks, in order, the name (DNS), the machine (ping), the port, then the website (HTTPS and certificate). It stops at the step that blocks and suggests a lead.
+
+<img src="docs/images/en/service.png" alt="Test a service: DNS and ping reply, port 443 does not, a firewall is probably blocking the connection" width="100%">
 
 ### Choosing the right Wi-Fi
 

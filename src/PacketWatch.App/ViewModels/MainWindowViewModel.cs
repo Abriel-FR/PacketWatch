@@ -11,6 +11,7 @@ using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
+using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 using PacketWatch.Core.Wifi;
@@ -27,7 +28,7 @@ public sealed record IntervalOption(int Milliseconds)
 /// Fenêtre principale (dossier §6.1, §6.3 ; lot 26, plan V3 §A1) : liste d'onglets. « Réseaux à proximité » toujours en
 /// premier (affiché au lancement), puis un onglet par test (<see cref="TestTabViewModel"/>, <see cref="MaxTestTabs"/> au plus),
 /// puis « + » (Nouveau test · Nouveau diagnostic multi-cibles, lot 30 : <see cref="MultiTargetTabViewModel"/>). Chaque onglet
-/// porte sa session ; tests et multi-cibles partagent la limite de <see cref="MaxTestTabs"/> onglets actifs ; les options de la ligne de commande, le format d'export, la largeur et l'état « masqué » du panneau chemin
+/// porte sa session (sauf « Tester un service », sprint 4 : <see cref="ServiceTabViewModel"/>) ; tous partagent la limite de <see cref="MaxTestTabs"/> onglets actifs ; les options de la ligne de commande, le format d'export, la largeur et l'état « masqué » du panneau chemin
 /// sont communs (<see cref="Shared"/>).
 /// </summary>
 /// <remarks>
@@ -37,7 +38,7 @@ public sealed record IntervalOption(int Milliseconds)
 /// </remarks>
 public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 {
-    /// <summary>Onglets actifs au plus (tests + multi-cibles, lot 30).</summary>
+    /// <summary>Onglets actifs au plus (tests, multi-cibles et services).</summary>
     public const int MaxTestTabs = 6;
 
     internal static string TabLimitMessage => Lang.T("6 onglets de test au plus : fermez un onglet pour en ouvrir un autre.",
@@ -50,9 +51,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     private readonly Action<string>? _openUri;
     private readonly Action<UiLanguage>? _switchLanguage;
     private readonly Func<string?>? _writeGuide;
+    private readonly Action<Action> _postToUi;
     private readonly TestTabServices _services;
     private readonly MultiTabServices _multiServices;
     private readonly IInterfaceCatalog _interfaces;
+    private readonly IServiceTester _serviceTester;
     private bool _disposed;
     private string _draftDestination = "";
     private SourceInterface? _commandLineInterface;   // --interface (lot 25) ; null = automatique
@@ -72,16 +75,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="multiReport">Lot 32 : rapport multi-cibles ; <c>null</c> → <c>new XlsxMultiReportExporter()</c>.</param>
     /// <param name="switchLanguage">Sprint 2 : rouvre la fenêtre dans la langue demandée (fourni par l'App).</param>
     /// <param name="writeGuide">Écrit le guide inclus et rend son chemin, <c>null</c> en cas d'échec (fourni par l'App).</param>
+    /// <param name="serviceTester">Sprint 4 : test d'un service ; <c>null</c> → <c>new ServiceTester()</c>.</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
                                Action<string>? openUri = null, IInterfaceCatalog? interfaces = null,
                                IMultiTargetSessionFactory? multiFactory = null,
                                Func<Task<string?>>? pickFolder = null, XlsxMultiReportExporter? multiReport = null,
-                               Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null)
+                               Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null,
+                               IServiceTester? serviceTester = null)
     {
         _switchLanguage = switchLanguage;
         _writeGuide = writeGuide;
+        _postToUi = postToUi;
+        _serviceTester = serviceTester ?? new ServiceTester();
         _pickFolder = pickFolder;
         _openUri = openUri;
         _interfaces = interfaces ?? MonitoringSessionFactoryDefaults.Interfaces;
@@ -157,8 +164,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <summary>Lot 30 : onglets multi-cibles, dans l'ordre.</summary>
     public IReadOnlyList<MultiTargetTabViewModel> MultiTabs => [.. Tabs.OfType<MultiTargetTabViewModel>()];
 
-    /// <summary>Onglets comptés dans la limite de <see cref="MaxTestTabs"/> (tests + multi-cibles).</summary>
-    private int ActiveTabCount => Tabs.Count(t => t is TestTabViewModel or MultiTargetTabViewModel);
+    /// <summary>Onglets comptés dans la limite de <see cref="MaxTestTabs"/> : tous sauf « Réseaux à proximité ».</summary>
+    private int ActiveTabCount => Tabs.Count(t => t is not NearbyTabViewModel);
 
     /// <summary>Réglages communs à tous les onglets de test.</summary>
     public TestTabShared Shared { get; } = new();
@@ -170,7 +177,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         SelectedTab as TestTabViewModel
         ?? (_lastTest is not null && Tabs.Contains(_lastTest) ? _lastTest : Tabs.OfType<TestTabViewModel>().LastOrDefault());
 
-    /// <summary>« + » actif : moins de <see cref="MaxTestTabs"/> onglets (tests + multi-cibles).</summary>
+    /// <summary>« + » actif : moins de <see cref="MaxTestTabs"/> onglets.</summary>
     [ObservableProperty] public partial bool CanAddTest { get; private set; }
 
     /// <summary>Infobulle de « + » (explication de la limite quand il est grisé).</summary>
@@ -231,6 +238,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     {
         var tab = OpenMultiTab("", null);
         if (tab is not null) tab.WantsFocus = true;
+    }
+
+    /// <summary>« + » → « Tester un service » (sprint 4) : onglet vide, focus sur l'adresse.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddTest))]
+    private void NewService()
+    {
+        if (_disposed) return;
+        var tab = new ServiceTabViewModel(_serviceTester, _postToUi, Shared) { WantsFocus = true };
+        Tabs.Add(tab);
+        UpdateAddState();
+        SelectedTab = tab;
     }
 
     /// <summary>
@@ -319,10 +337,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     {
         var count = ActiveTabCount;
         CanAddTest = !_disposed && count < MaxTestTabs;
-        AddTestTooltip = CanAddTest ? Lang.T("Nouveau test ou diagnostic multi-cibles (nouvel onglet)",
-            "New test or multi-target diagnostic (new tab)") : TabLimitMessage;
+        AddTestTooltip = CanAddTest ? Lang.T("Nouveau test, diagnostic multi-cibles ou test d'un service (nouvel onglet)",
+            "New test, multi-target diagnostic or service test (new tab)") : TabLimitMessage;
         NewTestCommand.NotifyCanExecuteChanged();
         NewMultiTargetCommand.NotifyCanExecuteChanged();
+        NewServiceCommand.NotifyCanExecuteChanged();
         if (CanAddTest && Notice == TabLimitMessage) Notice = NoticeTooltip = null;
         UpdateExportAllState();
     }
@@ -355,6 +374,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     private async Task CloseTabAsync(TabViewModel? tab)
     {
         if (tab is null || !tab.IsClosable || !Tabs.Contains(tab) || _disposed) return;
+        if (tab is ServiceTabViewModel)
+        {
+            await RemoveTabAsync(tab);   // test ponctuel, rien à exporter
+            return;
+        }
+
         if (tab is MultiTargetTabViewModel multi)
         {
             if (!multi.NeedsCloseConfirmation)
@@ -706,7 +731,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         Nearby.Dispose();
         try
         {
-            await Task.WhenAll(tabs.Select(t => t.DisposeAsync().AsTask()).Concat(multis.Select(m => m.DisposeAsync().AsTask())));
+            await Task.WhenAll(tabs.Select(t => t.DisposeAsync().AsTask()).Concat(multis.Select(m => m.DisposeAsync().AsTask()))
+                                              .Concat(Tabs.OfType<ServiceTabViewModel>().Select(s => s.DisposeAsync().AsTask())));
         }
         catch (Exception ex)
         {
