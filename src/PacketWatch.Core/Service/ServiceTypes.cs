@@ -1,4 +1,5 @@
 using System.Net;
+using PacketWatch.Core.Probing;
 
 namespace PacketWatch.Core.Service;
 
@@ -62,6 +63,24 @@ public enum ServiceIssue
     NoHttpReply,
     /// <summary>HTTPS : le serveur répond par une erreur 5xx.</summary>
     ServerError,
+}
+
+/// <summary>Conditions d'un test de service.</summary>
+public sealed record ServiceTestOptions
+{
+    /// <summary><c>-4</c> / <c>-6</c>.</summary>
+    public AddressFamilyPreference Family { get; init; } = AddressFamilyPreference.Any;
+
+    public int PingTimeoutMs { get; init; } = ProbeOptions.DefaultTimeoutMs;
+
+    /// <summary>
+    /// Adresse déjà retenue par le test en cours : utilisée pour le ping, le port et HTTPS, même si le DNS en donne une autre
+    /// (noms à plusieurs adresses). <c>null</c> = celle du DNS.
+    /// </summary>
+    public IPAddress? Address { get; init; }
+
+    /// <summary>Adresse de la carte imposée ; <c>null</c> = choix du système.</summary>
+    public IPAddress? Source { get; init; }
 }
 
 /// <summary>Résultat d'une étape.</summary>

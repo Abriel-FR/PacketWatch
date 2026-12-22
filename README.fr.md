@@ -33,7 +33,6 @@ PacketWatch interroge une destination plusieurs fois par seconde et dessine chaq
 | Ma connexion est-elle stable ? | la grille de signal et le voyant |
 | D'où viennent ces coupures de temps en temps ? | un test long, qui date chaque coupure |
 | Où les pertes commencent-elles ? | le diagnostic multi-cibles |
-| Un site ou un serveur ne répond pas : qu'est-ce qui bloque ? | l'onglet « Tester un service » |
 | Est-ce mon poste ? | le suivi de la carte réseau |
 | Quelle carte ou quel Wi-Fi est le meilleur ? | deux onglets, deux cartes, la même destination |
 | Comment le prouver au support ? | un rapport Excel horodaté |
@@ -89,12 +88,6 @@ Chaque événement apparaît en bleu dans la grille. Quand ils expliquent la plu
 </td>
 </tr>
 </table>
-
-### Trouver ce qui bloque un service
-
-L'onglet **Tester un service** vérifie dans l'ordre le nom (DNS), la machine (ping), le port, puis le site (HTTPS et certificat). Il s'arrête à l'étape qui bloque et propose une piste.
-
-<img src="docs/images/service.png" alt="Tester un service : le DNS et le ping répondent, le port 443 ne répond pas, un pare-feu bloque probablement la connexion" width="100%">
 
 ### Choisir le bon Wi-Fi
 

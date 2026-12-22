@@ -193,7 +193,7 @@
         </ItemsControl>
       </ScrollViewer>
 
-      <!-- « + » : Nouveau test · Nouveau diagnostic multi-cibles (lot 30) · Tester un service (sprint 4) ; grisé à 6 onglets -->
+      <!-- « + » : Nouveau test · Nouveau diagnostic multi-cibles (lot 30) ; grisé à 6 onglets (tests + multi-cibles) -->
       <Button Grid.Column="1" Classes="tabadd" IsEnabled="{Binding CanAddTest}"
               ToolTip.Tip="{Binding AddTestTooltip}" ToolTip.ShowOnDisabled="True">
         <PathIcon Data="M5,0 H7 V5 H12 V7 H7 V12 H5 V7 H0 V5 H5 Z" />
@@ -201,7 +201,6 @@
           <MenuFlyout Placement="BottomEdgeAlignedLeft">
             <MenuItem Header="{x:Static l:Ui.NewTest}" Command="{Binding NewTestCommand}" />
             <MenuItem Header="{Binding MultiTargetText}" Command="{Binding NewMultiTargetCommand}" />
-            <MenuItem Header="{x:Static l:Ui.NewService}" Command="{Binding NewServiceCommand}" />
             <Separator />
             <!-- Lot 32 : un fichier par onglet ouvert, dans un dossier choisi -->
             <MenuItem Header="{x:Static l:Ui.ExportAll}" Command="{Binding ExportAllCommand}" />
@@ -289,9 +288,6 @@
         </DataTemplate>
         <DataTemplate DataType="vm:MultiTargetTabViewModel">
           <v:MultiTargetTabView />
-        </DataTemplate>
-        <DataTemplate DataType="vm:ServiceTabViewModel">
-          <v:ServiceTabView />
         </DataTemplate>
       </ContentControl.DataTemplates>
     </ContentControl>

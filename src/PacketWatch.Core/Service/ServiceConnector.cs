@@ -10,9 +10,9 @@ namespace PacketWatch.Core.Service;
 /// <summary>Étapes « Port » et « HTTPS ». Une annulation peut lever <see cref="OperationCanceledException"/> ; tout autre échec est un résultat.</summary>
 internal interface IServiceConnector
 {
-    Task<ServiceStepResult> ConnectAsync(IPAddress address, int port, CancellationToken cancellationToken);
+    Task<ServiceStepResult> ConnectAsync(IPEndPoint target, IPAddress? source, CancellationToken cancellationToken);
 
-    Task<ServiceStepResult> RequestAsync(ServiceTarget target, IPAddress address, CancellationToken cancellationToken);
+    Task<ServiceStepResult> RequestAsync(ServiceTarget target, IPAddress address, IPAddress? source, CancellationToken cancellationToken);
 }
 
 /// <summary>Connexion TCP, puis requête <c>GET /</c> en HTTPS, directement vers l'adresse testée (sans proxy ni redirection).</summary>
@@ -24,7 +24,7 @@ internal sealed class ServiceConnector : IServiceConnector
     /// <summary>Avis sur le certificat ; remplacé par les tests, dont le serveur a un certificat auto-signé.</summary>
     internal Func<X509Certificate?, SslPolicyErrors, ServiceIssue> Judge { get; init; } = JudgeCertificate;
 
-    public async Task<ServiceStepResult> ConnectAsync(IPAddress address, int port, CancellationToken cancellationToken)
+    public async Task<ServiceStepResult> ConnectAsync(IPEndPoint target, IPAddress? source, CancellationToken cancellationToken)
     {
         var start = Stopwatch.GetTimestamp();
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -32,7 +32,7 @@ internal sealed class ServiceConnector : IServiceConnector
         var issue = ServiceIssue.None;
         try
         {
-            using var stream = await OpenAsync(address, port, limit.Token).ConfigureAwait(false);
+            using var stream = await OpenAsync(target, source, limit.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -50,7 +50,7 @@ internal sealed class ServiceConnector : IServiceConnector
         };
     }
 
-    public async Task<ServiceStepResult> RequestAsync(ServiceTarget target, IPAddress address, CancellationToken cancellationToken)
+    public async Task<ServiceStepResult> RequestAsync(ServiceTarget target, IPAddress address, IPAddress? source, CancellationToken cancellationToken)
     {
         var start = Stopwatch.GetTimestamp();
         var certificateIssue = ServiceIssue.None;
@@ -67,7 +67,7 @@ internal sealed class ServiceConnector : IServiceConnector
                 UseProxy = false,
                 AllowAutoRedirect = false,
                 UseCookies = false,
-                ConnectCallback = async (_, token) => await OpenAsync(address, target.Port, token).ConfigureAwait(false),
+                ConnectCallback = async (_, token) => await OpenAsync(new IPEndPoint(address, target.Port), source, token).ConfigureAwait(false),
                 SslOptions = new SslClientAuthenticationOptions
                 {
                     RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
@@ -106,12 +106,13 @@ internal sealed class ServiceConnector : IServiceConnector
         };
     }
 
-    private static async Task<NetworkStream> OpenAsync(IPAddress address, int port, CancellationToken cancellationToken)
+    private static async Task<NetworkStream> OpenAsync(IPEndPoint target, IPAddress? source, CancellationToken cancellationToken)
     {
-        var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+        var socket = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
         try
         {
-            await socket.ConnectAsync(new IPEndPoint(address, port), cancellationToken).ConfigureAwait(false);
+            if (source is not null) socket.Bind(new IPEndPoint(source, 0));   // carte imposée : Windows sort par la carte de cette adresse
+            await socket.ConnectAsync(target, cancellationToken).ConfigureAwait(false);
             return new NetworkStream(socket, ownsSocket: true);
         }
         catch

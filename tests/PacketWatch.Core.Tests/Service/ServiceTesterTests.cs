@@ -66,10 +66,15 @@ public class ServiceTesterTests
 
     private sealed class FakeConnector(ServiceIssue port = ServiceIssue.None, ServiceIssue https = ServiceIssue.None) : IServiceConnector
     {
-        public Task<ServiceStepResult> ConnectAsync(IPAddress address, int number, CancellationToken cancellationToken) =>
-            Task.FromResult(Result(ServiceStep.Port, port));
+        public List<(IPEndPoint Target, IPAddress? Source)> Connections { get; } = [];
 
-        public Task<ServiceStepResult> RequestAsync(ServiceTarget target, IPAddress address, CancellationToken cancellationToken) =>
+        public Task<ServiceStepResult> ConnectAsync(IPEndPoint target, IPAddress? source, CancellationToken cancellationToken)
+        {
+            Connections.Add((target, source));
+            return Task.FromResult(Result(ServiceStep.Port, port));
+        }
+
+        public Task<ServiceStepResult> RequestAsync(ServiceTarget target, IPAddress address, IPAddress? source, CancellationToken cancellationToken) =>
             Task.FromResult(Result(ServiceStep.Https, https));
 
         private static ServiceStepResult Result(ServiceStep step, ServiceIssue issue) =>
@@ -87,8 +92,8 @@ public class ServiceTesterTests
 
     private static Task<ServiceReport> Run(IDestinationResolver resolver, IPingSender ping, IServiceConnector connector,
                                            string address = "exemple.fr", string port = "443", IProgress<ServiceStepResult>? progress = null) =>
-        new ServiceTester(resolver, () => ping, connector)
-            .RunAsync(ServiceTarget.Parse(address, port, out _)!, AddressFamilyPreference.Any, 1000, progress, CancellationToken.None);
+        new ServiceTester(resolver, _ => ping, connector)
+            .RunAsync(ServiceTarget.Parse(address, port, out _)!, new ServiceTestOptions(), progress, CancellationToken.None);
 
     private static IDestinationResolver Found => new FakeResolver(ResolutionResult.Ok(Address));
 
@@ -120,11 +125,11 @@ public class ServiceTesterTests
     [Fact]
     public async Task Dns_server_without_reply_is_reported()
     {
-        var tester = new ServiceTester(new StuckResolver(), () => Ping(ProbeStatus.Success), new FakeConnector())
+        var tester = new ServiceTester(new StuckResolver(), _ => Ping(ProbeStatus.Success), new FakeConnector())
         {
             DnsTimeout = TimeSpan.FromMilliseconds(50),
         };
-        var report = await tester.RunAsync(new ServiceTarget("exemple.fr", 443, true), AddressFamilyPreference.Any, 1000, null, CancellationToken.None);
+        var report = await tester.RunAsync(new ServiceTarget("exemple.fr", 443, true), new ServiceTestOptions(), null, CancellationToken.None);
 
         Assert.Equal(ServiceIssue.DnsTimeout, report.Blocking?.Issue);
     }
@@ -156,13 +161,27 @@ public class ServiceTesterTests
     }
 
     [Fact]
+    public async Task Address_and_card_of_the_running_test_are_used()
+    {
+        var (address, source) = (IPAddress.Parse("192.0.2.99"), IPAddress.Parse("192.168.1.50"));
+        var connector = new FakeConnector();
+        var sources = new List<IPAddress?>();
+        var tester = new ServiceTester(Found, s => { sources.Add(s); return Ping(ProbeStatus.Success); }, connector);
+
+        await tester.RunAsync(new ServiceTarget("exemple.fr", 443, true), new ServiceTestOptions { Address = address, Source = source }, null, CancellationToken.None);
+
+        Assert.Equal((new IPEndPoint(address, 443), source), Assert.Single(connector.Connections));
+        Assert.Equal(source, Assert.Single(sources));
+    }
+
+    [Fact]
     public async Task Stopping_cancels_a_stuck_step()
     {
         using var stop = new CancellationTokenSource(50);
-        var tester = new ServiceTester(new StuckResolver(), () => Ping(ProbeStatus.Success), new FakeConnector());
+        var tester = new ServiceTester(new StuckResolver(), _ => Ping(ProbeStatus.Success), new FakeConnector());
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            tester.RunAsync(new ServiceTarget("exemple.fr", 443, true), AddressFamilyPreference.Any, 1000, null, stop.Token));
+            tester.RunAsync(new ServiceTarget("exemple.fr", 443, true), new ServiceTestOptions(), null, stop.Token));
     }
 
     // ── Connexion et HTTPS réels, sur la boucle locale ───────────────────
@@ -175,9 +194,9 @@ public class ServiceTesterTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var connector = new ServiceConnector { PortTimeout = TimeSpan.FromSeconds(30) };
 
-        Assert.Equal(ServiceStepStatus.Ok, (await connector.ConnectAsync(IPAddress.Loopback, port, CancellationToken.None)).Status);
+        Assert.Equal(ServiceStepStatus.Ok, (await connector.ConnectAsync(new IPEndPoint(IPAddress.Loopback, port), IPAddress.Loopback, CancellationToken.None)).Status);
         listener.Stop();
-        Assert.Equal(ServiceIssue.PortRefused, (await connector.ConnectAsync(IPAddress.Loopback, port, CancellationToken.None)).Issue);
+        Assert.Equal(ServiceIssue.PortRefused, (await connector.ConnectAsync(new IPEndPoint(IPAddress.Loopback, port), IPAddress.Loopback, CancellationToken.None)).Issue);
     }
 
     [Fact]
@@ -211,7 +230,7 @@ public class ServiceTesterTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var connector = new ServiceConnector { HttpsTimeout = TimeSpan.FromMilliseconds(200) };
 
-        var result = await connector.RequestAsync(new ServiceTarget("localhost", port, true), IPAddress.Loopback, CancellationToken.None);
+        var result = await connector.RequestAsync(new ServiceTarget("localhost", port, true), IPAddress.Loopback, null, CancellationToken.None);
 
         Assert.Equal(ServiceIssue.HttpsTimeout, result.Issue);
     }
@@ -237,7 +256,7 @@ public class ServiceTesterTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var server = ServeOnce(listener, certificate, code);
 
-        var result = await connector.RequestAsync(new ServiceTarget("localhost", port, true), IPAddress.Loopback, CancellationToken.None);
+        var result = await connector.RequestAsync(new ServiceTarget("localhost", port, true), IPAddress.Loopback, null, CancellationToken.None);
         await server;
         return result;
     }

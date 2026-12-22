@@ -5,6 +5,7 @@ using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
+using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
@@ -169,7 +170,8 @@ internal sealed record TestTabServices(
     NearbyExportCapture NearbyCapture,
     IInterfaceCatalog Interfaces,
     TestTabShared Shared,
-    IReadOnlyList<IntervalOption> Intervals);
+    IReadOnlyList<IntervalOption> Intervals,
+    IServiceTester ServiceTester);
 
 /// <summary>Lot 30 : services partagés par les onglets multi-cibles (fournis par <see cref="MainWindowViewModel"/>).</summary>
 /// <param name="Factory">Fabrique des multi-cibles du Core.</param>

@@ -12,8 +12,8 @@ public interface IServiceTester
     /// serveurs les ignorent. <paramref name="progress"/> reçoit chaque étape à son début puis à sa fin.
     /// </summary>
     /// <exception cref="OperationCanceledException">Test arrêté par <paramref name="cancellationToken"/> ; aucune autre exception.</exception>
-    Task<ServiceReport> RunAsync(ServiceTarget target, AddressFamilyPreference family, int pingTimeoutMs,
-                                 IProgress<ServiceStepResult>? progress, CancellationToken cancellationToken);
+    Task<ServiceReport> RunAsync(ServiceTarget target, ServiceTestOptions options, IProgress<ServiceStepResult>? progress,
+                                 CancellationToken cancellationToken);
 }
 
 /// <inheritdoc />
@@ -25,15 +25,15 @@ public sealed class ServiceTester : IServiceTester
     private const int PingSize = 32;
 
     private readonly IDestinationResolver _resolver;
-    private readonly Func<IPingSender> _createPing;
+    private readonly Func<IPAddress?, IPingSender> _createPing;
     private readonly IServiceConnector _connector;
 
     public ServiceTester()
-        : this(new DestinationResolver(), static () => new PingSender(), new ServiceConnector())
+        : this(new DestinationResolver(), static source => source is null ? new PingSender() : new NativeIcmpSender(source), new ServiceConnector())
     {
     }
 
-    internal ServiceTester(IDestinationResolver resolver, Func<IPingSender> createPing, IServiceConnector connector)
+    internal ServiceTester(IDestinationResolver resolver, Func<IPAddress?, IPingSender> createPing, IServiceConnector connector)
     {
         _resolver = resolver;
         _createPing = createPing;
@@ -43,22 +43,24 @@ public sealed class ServiceTester : IServiceTester
     /// <summary>Attente maximale de la réponse DNS.</summary>
     internal TimeSpan DnsTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
-    public async Task<ServiceReport> RunAsync(ServiceTarget target, AddressFamilyPreference family, int pingTimeoutMs,
-                                              IProgress<ServiceStepResult>? progress, CancellationToken cancellationToken)
+    public async Task<ServiceReport> RunAsync(ServiceTarget target, ServiceTestOptions options, IProgress<ServiceStepResult>? progress,
+                                              CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(options);
         var steps = Enum.GetValues<ServiceStep>().Select(s => new ServiceStepResult(s, ServiceStepStatus.NotRun)).ToArray();
 
-        var dns = await Do(ServiceStep.Dns, () => ResolveAsync(target, family, cancellationToken)).ConfigureAwait(false);
-        if (dns.Address is not { } address) return Report();
+        var dns = await Do(ServiceStep.Dns, () => ResolveAsync(target, options.Family, cancellationToken)).ConfigureAwait(false);
+        if (dns.Address is not { } found) return Report();
+        var address = options.Address ?? found;
 
-        await Do(ServiceStep.Ping, () => PingAsync(address, pingTimeoutMs, cancellationToken)).ConfigureAwait(false);
+        await Do(ServiceStep.Ping, () => PingAsync(address, options, cancellationToken)).ConfigureAwait(false);
 
-        var port = await Do(ServiceStep.Port, () => _connector.ConnectAsync(address, target.Port, cancellationToken)).ConfigureAwait(false);
+        var port = await Do(ServiceStep.Port, () => _connector.ConnectAsync(new IPEndPoint(address, target.Port), options.Source, cancellationToken)).ConfigureAwait(false);
         if (port.Status == ServiceStepStatus.Failed) return Report();
 
         await Do(ServiceStep.Https, () => target.UsesHttps
-            ? _connector.RequestAsync(target, address, cancellationToken)
+            ? _connector.RequestAsync(target, address, options.Source, cancellationToken)
             : Task.FromResult(new ServiceStepResult(ServiceStep.Https, ServiceStepStatus.Skipped, ServiceIssue.NotHttps))).ConfigureAwait(false);
         return Report();
 
@@ -110,12 +112,12 @@ public sealed class ServiceTester : IServiceTester
         return new ServiceStepResult(ServiceStep.Dns, ServiceStepStatus.Failed, issue) { ElapsedMs = elapsed };
     }
 
-    private async Task<ServiceStepResult> PingAsync(IPAddress address, int timeoutMs, CancellationToken cancellationToken)
+    private async Task<ServiceStepResult> PingAsync(IPAddress address, ServiceTestOptions options, CancellationToken cancellationToken)
     {
-        using var sender = _createPing();
+        using var sender = _createPing(options.Source);
         for (var i = 0; i < PingAttempts && !cancellationToken.IsCancellationRequested; i++)
         {
-            var outcome = await sender.SendAsync(address, timeoutMs, PingSize, cancellationToken).ConfigureAwait(false);
+            var outcome = await sender.SendAsync(address, options.PingTimeoutMs, PingSize, cancellationToken).ConfigureAwait(false);
             if (outcome.Status == ProbeStatus.Success)
                 return new ServiceStepResult(ServiceStep.Ping, ServiceStepStatus.Ok) { ElapsedMs = outcome.RttMs };
         }

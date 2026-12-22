@@ -4,7 +4,7 @@ using PacketWatch.Core.Service;
 
 namespace PacketWatch.App.ViewModels;
 
-/// <summary>Textes de l'onglet « Tester un service » : état de chaque étape, conclusion et piste.</summary>
+/// <summary>Textes de la ligne « Service » : état de chaque étape, conclusion et piste.</summary>
 internal static class ServiceText
 {
     public static string StepName(ServiceStep step) => step switch
@@ -24,86 +24,93 @@ internal static class ServiceText
         _ => Lang.T("Le site répond-il de façon sécurisée ?", "Does the website reply securely?"),
     };
 
-    public static string InputError(ServiceInputError error) => error switch
-    {
-        ServiceInputError.Empty => Lang.T("Saisissez l'adresse du service : nom, IP ou adresse https://.",
-            "Enter the address of the service: name, IP or https:// address."),
-        ServiceInputError.InvalidPort => Lang.T("Port invalide : un nombre de 1 à 65535.", "Invalid port: a number from 1 to 65535."),
-        _ => Lang.T("Adresse invalide : un nom, une IP ou une adresse https://.", "Invalid address: a name, an IP or an https:// address."),
-    };
-
-    /// <summary>Durée d'une étape : « 24 ms », « &lt; 1 ms », vide si elle n'a pas été mesurée.</summary>
-    public static string Elapsed(ServiceStepResult result) => result.ElapsedMs switch
+    private static string Elapsed(ServiceStepResult result) => result.ElapsedMs switch
     {
         null => "",
         < 1 => "< 1 ms",
         { } ms => DisplayFormat.Count((long)Math.Round(ms)) + " ms",
     };
 
-    /// <summary>Ce que l'étape a constaté.</summary>
-    public static string Detail(ServiceStepResult result, int port) => result.Status switch
+    /// <summary>Ce que l'étape a constaté, en quelques mots ; durée quand tout va bien.</summary>
+    public static string Detail(ServiceStepResult result) => result.Status switch
     {
         ServiceStepStatus.NotRun => Lang.T("non testé", "not tested"),
-        ServiceStepStatus.Running => Lang.T("en cours…", "in progress…"),
-        ServiceStepStatus.Ok => result.Step switch
-        {
-            ServiceStep.Dns => Lang.T($"adresse trouvée : {result.Address}", $"address found: {result.Address}"),
-            ServiceStep.Ping => Lang.T("la machine répond", "the machine replies"),
-            ServiceStep.Port => Lang.T($"port {port} ouvert", $"port {port} open"),
-            _ => HttpReply(result),
-        },
-        _ => Issue(result, port),
+        ServiceStepStatus.Running => "…",
+        ServiceStepStatus.Ok => result.Step == ServiceStep.Https ? HttpReply(result) : Elapsed(result),
+        _ => Issue(result),
     };
 
-    private static string HttpReply(ServiceStepResult result)
-    {
-        var reply = Lang.T($"le site répond (code {result.HttpStatus})", $"the website replies (code {result.HttpStatus})");
-        return result.CertificateExpires is { } end
-            ? reply + Lang.T($" · certificat valide jusqu'au {Date(end)}", $" · certificate valid until {Date(end)}")
-            : reply;
-    }
+    private static string HttpReply(ServiceStepResult result) =>
+        $"code {result.HttpStatus}" + (result.CertificateExpires is { } end
+            ? Lang.T($" · certificat jusqu'au {Date(end)}", $" · certificate until {Date(end)}")
+            : "");
 
     private static string Date(DateTimeOffset date) => date.ToString(ReportFormat.DatePattern, Lang.Culture);
 
-    private static string Issue(ServiceStepResult result, int port) => result.Issue switch
+    private static string Issue(ServiceStepResult result) => result.Issue switch
     {
-        ServiceIssue.AddressEntered => Lang.T("adresse IP saisie, aucun nom à chercher", "IP address entered, no name to look up"),
+        ServiceIssue.AddressEntered => Lang.T("adresse IP", "IP address"),
         ServiceIssue.NameNotFound => Lang.T("nom inconnu", "unknown name"),
-        ServiceIssue.NoAddressForFamily => Lang.T("aucune adresse de la famille demandée (option -4 ou -6)",
-            "no address of the requested family (option -4 or -6)"),
+        ServiceIssue.NoAddressForFamily => Lang.T("aucune adresse avec l'option -4 ou -6", "no address with option -4 or -6"),
         ServiceIssue.DnsTimeout => Lang.T("le serveur DNS ne répond pas", "the DNS server does not reply"),
         ServiceIssue.DnsFailed => Lang.T("la recherche du nom a échoué", "the name lookup failed"),
-        ServiceIssue.NoPingReply => Lang.T("pas de réponse au ping", "no reply to ping"),
-        ServiceIssue.PortRefused => Lang.T($"port {port} fermé : connexion refusée", $"port {port} closed: connection refused"),
-        ServiceIssue.PortTimeout => Lang.T($"port {port} : aucune réponse", $"port {port}: no reply"),
+        ServiceIssue.NoPingReply => Lang.T("aucune réponse", "no reply"),
+        ServiceIssue.PortRefused => Lang.T("connexion refusée", "connection refused"),
+        ServiceIssue.PortTimeout => Lang.T("aucune réponse", "no reply"),
         ServiceIssue.Unreachable => Lang.T("machine injoignable", "machine unreachable"),
         ServiceIssue.BlockedLocally => Lang.T("connexion interdite par ce poste", "connection blocked by this computer"),
         ServiceIssue.ConnectionFailed => Lang.T("la connexion a échoué", "the connection failed"),
-        ServiceIssue.NotHttps => Lang.T($"sans objet pour le port {port}", $"not applicable to port {port}"),
+        ServiceIssue.NotHttps => Lang.T("sans objet", "not applicable"),
         ServiceIssue.CertificateExpired => result.CertificateExpires is { } end
             ? Lang.T($"certificat expiré depuis le {Date(end)}", $"certificate expired on {Date(end)}")
             : Lang.T("certificat expiré", "certificate expired"),
         ServiceIssue.CertificateNotYetValid => Lang.T("certificat pas encore valide", "certificate not valid yet"),
         ServiceIssue.CertificateNameMismatch => Lang.T("certificat établi pour un autre nom", "certificate issued for another name"),
         ServiceIssue.CertificateUntrusted => Lang.T("certificat non reconnu par ce poste", "certificate not trusted by this computer"),
-        ServiceIssue.TlsFailed => Lang.T("la connexion sécurisée n'a pas pu s'établir", "the secure connection could not be established"),
+        ServiceIssue.TlsFailed => Lang.T("pas de connexion sécurisée", "no secure connection"),
         ServiceIssue.HttpsTimeout => Lang.T("le site ne répond pas à temps", "the website does not reply in time"),
-        ServiceIssue.NoHttpReply => Lang.T("connexion coupée avant la réponse du site", "connection closed before the website replied"),
-        ServiceIssue.ServerError => Lang.T($"le serveur répond par une erreur (code {result.HttpStatus})",
-            $"the server replies with an error (code {result.HttpStatus})"),
+        ServiceIssue.NoHttpReply => Lang.T("connexion coupée", "connection cut"),
+        ServiceIssue.ServerError => Lang.T($"erreur du serveur (code {result.HttpStatus})", $"server error (code {result.HttpStatus})"),
         _ => "",
     };
 
-    /// <summary>« Bloqué à l'étape Port · … » ou « Le service répond ».</summary>
-    public static string Verdict(ServiceReport report) => report.Blocking is { } blocking
-        ? Lang.T($"Bloqué à l'étape {StepName(blocking.Step)} · {Detail(blocking, report.Target.Port)}",
-            $"Blocked at the {StepName(blocking.Step)} step · {Detail(blocking, report.Target.Port)}")
-        : Lang.T($"Le service {report.Target.Label} répond", $"The service {report.Target.Label} replies");
+    /// <summary>Conclusion en quelques mots, affichée au bout de la ligne.</summary>
+    public static string Verdict(ServiceReport report) => report.Blocking?.Issue switch
+    {
+        null => Lang.T("Le service répond", "The service replies"),
+        ServiceIssue.NameNotFound => Lang.T("Nom inconnu", "Unknown name"),
+        ServiceIssue.NoAddressForFamily => Lang.T("Aucune adresse utilisable", "No usable address"),
+        ServiceIssue.DnsTimeout or ServiceIssue.DnsFailed => Lang.T("Problème de DNS", "DNS problem"),
+        ServiceIssue.PortRefused => Lang.T("Service arrêté ou mauvais port", "Service stopped or wrong port"),
+        ServiceIssue.PortTimeout => Pinged(report)
+            ? Lang.T("Pare-feu probable", "Probably a firewall")
+            : Lang.T("Machine éteinte ou pare-feu", "Machine off or firewall"),
+        ServiceIssue.Unreachable => Lang.T("Machine injoignable", "Machine unreachable"),
+        ServiceIssue.BlockedLocally => Lang.T("Bloqué par ce poste", "Blocked by this computer"),
+        ServiceIssue.CertificateExpired or ServiceIssue.CertificateNotYetValid or ServiceIssue.CertificateNameMismatch
+            or ServiceIssue.CertificateUntrusted => Lang.T("Certificat à vérifier", "Certificate to check"),
+        ServiceIssue.TlsFailed => Lang.T("Pas de HTTPS sur ce port", "No HTTPS on this port"),
+        ServiceIssue.HttpsTimeout or ServiceIssue.NoHttpReply => Lang.T("Le site ne répond pas", "The website does not reply"),
+        ServiceIssue.ServerError => Lang.T("Erreur du site", "Website error"),
+        _ => Lang.T("Connexion impossible", "Connection failed"),
+    };
+
+    /// <summary>Infobulle de la conclusion : service, étape qui bloque et piste.</summary>
+    public static string Explanation(ServiceReport report)
+    {
+        var headline = report.Blocking is { } blocking
+            ? Lang.T($"{report.Target.Label} · bloqué à l'étape {StepName(blocking.Step)} : {Detail(blocking)}",
+                $"{report.Target.Label} · blocked at the {StepName(blocking.Step)} step: {Detail(blocking)}")
+            : Lang.T($"{report.Target.Label} · le service répond", $"{report.Target.Label} · the service replies");
+        return headline + Environment.NewLine + Advice(report);
+    }
+
+    private static bool Pinged(ServiceReport report) => report[ServiceStep.Ping].Status == ServiceStepStatus.Ok;
 
     /// <summary>Piste à suivre après la conclusion.</summary>
-    public static string Advice(ServiceReport report)
+    internal static string Advice(ServiceReport report)
     {
-        var pinged = report[ServiceStep.Ping].Status == ServiceStepStatus.Ok;
+        var pinged = Pinged(report);
         if (report.Blocking is not { } blocking)
         {
             return pinged
@@ -143,8 +150,8 @@ internal static class ServiceText
                 "The port is open, but the website behind it does not reply: server overloaded or down, or connection cut along the way."),
             ServiceIssue.ServerError => Lang.T("Le réseau n'est pas en cause : c'est à l'équipe qui gère le site de regarder.",
                 "The network is not the cause: the team in charge of the website should look into it."),
-            _ => Lang.T("Relancez le test. Si l'échec se répète, testez la destination dans un onglet « Nouveau test ».",
-                "Run the test again. If it keeps failing, test the destination in a “New test” tab."),
+            _ => Lang.T("Retestez. Si l'échec se répète, regardez la grille et le chemin réseau.",
+                "Test again. If it keeps failing, look at the grid and the network path."),
         };
     }
 }
