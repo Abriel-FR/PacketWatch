@@ -539,9 +539,9 @@ internal static class NearbyBrushes
     public static readonly IBrush Medium = new ImmutableSolidColorBrush(Color.Parse("#F2E03D"));
     public static readonly IBrush Bad = new ImmutableSolidColorBrush(Color.Parse("#F0883E"));
     public static readonly IBrush Lost = new ImmutableSolidColorBrush(Color.Parse("#F85149"));
-    public static readonly IBrush Off = new ImmutableSolidColorBrush(Color.Parse("#30363D"));
-    public static readonly IBrush Text = new ImmutableSolidColorBrush(Color.Parse("#E6EDF3"));
-    public static readonly IBrush Muted = new ImmutableSolidColorBrush(Color.Parse("#8B949E"));
+    public static readonly IBrush Off = new ImmutableSolidColorBrush(Color.Parse("#39424D"));
+    public static readonly IBrush Text = new ImmutableSolidColorBrush(Color.Parse("#E4E9EE"));
+    public static readonly IBrush Muted = new ImmutableSolidColorBrush(Color.Parse("#94A0AB"));
     public static readonly IBrush Silent = new ImmutableSolidColorBrush(Color.Parse("#6E7681"));
     public static readonly IBrush Connected = new ImmutableSolidColorBrush(Color.Parse("#58A6FF"));
     public static readonly IBrush BarIdle = new ImmutableSolidColorBrush(Color.Parse("#3D4450"));

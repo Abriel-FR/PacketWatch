@@ -34,7 +34,7 @@
       <Setter Property="BorderBrush" Value="#9E6A03" />
     </Style>
     <Style Selector="Border.event">
-      <Setter Property="BorderBrush" Value="#21262D" />
+      <Setter Property="BorderBrush" Value="#2A323B" />
       <Setter Property="BorderThickness" Value="0,1,0,0" />
       <Setter Property="Padding" Value="0,6,0,0" />
       <Setter Property="Background" Value="Transparent" />

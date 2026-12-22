@@ -41,42 +41,23 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
     private int _stalePending;
     private bool _disposed;
 
-    private readonly PathVisibility? _visibility;
-
     /// <param name="postToUi">Planifie une action sur le thread UI.</param>
-    /// <param name="visibility">Lot 26 : état « masqué » commun à tous les onglets de test ; <c>null</c> → propre au panneau.</param>
-    public PathPanelViewModel(Action<Action> postToUi, PathVisibility? visibility = null)
+    public PathPanelViewModel(Action<Action> postToUi)
     {
         _postToUi = postToUi;
         _timer = new Timer(OnTimer, null, Timeout.Infinite, Timeout.Infinite);
-        _visibility = visibility;
-        if (visibility is not null)
-        {
-            IsHidden = visibility.IsHidden;
-            visibility.PropertyChanged += OnVisibilityChanged;
-        }
     }
 
-    private void OnVisibilityChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        if (_disposed || _visibility is null || IsHidden == _visibility.IsHidden) return;
-        IsHidden = _visibility.IsHidden;
-        UpdateVisibility();
-    }
+    /// <summary>Dernier instantané affiché ; <c>null</c> sans relevé (route et récapitulatif de l'onglet).</summary>
+    internal PathSnapshot? Snapshot => _last;
+
+    /// <summary>Un nouvel instantané est affiché (thread UI).</summary>
+    internal event EventHandler? SnapshotChanged;
 
     public ObservableCollection<HopRowViewModel> Hops { get; } = [];
 
     /// <summary>Relevé actif pour le test affiché (faux avec <c>--no-path</c> ou avant le premier test).</summary>
     [ObservableProperty] public partial bool IsAvailable { get; private set; }
-
-    /// <summary>Panneau masqué par l'utilisateur (conservé d'un test à l'autre).</summary>
-    [ObservableProperty] public partial bool IsHidden { get; private set; }
-
-    /// <summary>Panneau affiché : relevé actif et non masqué.</summary>
-    [ObservableProperty] public partial bool IsShown { get; private set; }
-
-    /// <summary>Bouton « Chemin réseau » de réaffichage.</summary>
-    [ObservableProperty] public partial bool CanShow { get; private set; }
 
     [ObservableProperty] public partial string HeaderText { get; private set; } = "";
     [ObservableProperty] public partial string? HeaderTooltip { get; private set; }
@@ -119,7 +100,6 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
         Hops.Clear();
         UpdateDisplayedRounds();
         IsAvailable = _tracker is not null;
-        UpdateVisibility();
         RefreshFromTracker();
     }
 
@@ -177,22 +157,6 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
 
     // ── Commandes ────────────────────────────────────────────────────────
 
-    [RelayCommand]
-    private void Hide()
-    {
-        IsHidden = true;
-        if (_visibility is not null) _visibility.IsHidden = true;
-        UpdateVisibility();
-    }
-
-    [RelayCommand]
-    private void Show()
-    {
-        IsHidden = false;
-        if (_visibility is not null) _visibility.IsHidden = false;
-        UpdateVisibility();
-    }
-
     [RelayCommand(CanExecute = nameof(CanRediscover))]
     private void Rediscover()
     {
@@ -210,12 +174,6 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
 
     private bool CanRediscover() =>
         _tracker is not null && _session?.State is SessionState.Running or SessionState.Paused;
-
-    private void UpdateVisibility()
-    {
-        IsShown = IsAvailable && !IsHidden;
-        CanShow = IsAvailable && IsHidden;
-    }
 
     // ── Événements du Core (hors thread UI) ──────────────────────────────
 
@@ -254,7 +212,7 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
         if (_tracker is not { } t)
         {
             HeaderText = "";
-            EmptyText = null;
+            EmptyText = _session is null ? null : Lang.T("Chemin réseau désactivé (--no-path)", "Network path disabled (--no-path)");
             HasFinding = false;
             return;
         }
@@ -310,6 +268,7 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
         }
 
         RediscoverCommand.NotifyCanExecuteChanged();
+        SnapshotChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void ApplyHeader(PathSnapshot s, SessionInfo? info)
@@ -376,16 +335,9 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        if (_visibility is not null) _visibility.PropertyChanged -= OnVisibilityChanged;
         Detach();
         _timer.Dispose();
     }
-}
-
-/// <summary>Lot 26 : état « masqué » du panneau « Chemin réseau », commun à tous les onglets de test (lancement en cours seulement).</summary>
-public sealed partial class PathVisibility : ObservableObject
-{
-    [ObservableProperty] public partial bool IsHidden { get; set; }
 }
 
 /// <summary>Une ligne du panneau « Chemin réseau » (§V2.2.2).</summary>

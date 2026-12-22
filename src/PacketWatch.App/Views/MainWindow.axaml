@@ -42,6 +42,21 @@
     <Style Selector="Button.action">
       <Setter Property="MinWidth" Value="104" />
       <Setter Property="Margin" Value="6,0,0,0" />
+      <Setter Property="Background" Value="{StaticResource ButtonBrush}" />
+    </Style>
+    <Style Selector="Button.action.accent">
+      <Setter Property="Background" Value="{StaticResource PrimaryBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.action.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource PrimaryHoverBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="{StaticResource FieldBrush}" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{StaticResource FieldBrush}" />
     </Style>
     <Style Selector="Button.action PathIcon">
       <Setter Property="Width" Value="11" />
@@ -69,19 +84,18 @@
       <Setter Property="Background" Value="#58A6FF" />
       <Setter Property="Height" Value="80" />
     </Style>
-    <!-- Onglets (lot 26, maquette : 40 px, soulignement bleu de l'onglet actif, croix de fermeture) -->
+    <!-- Onglets (lot 26) : l'onglet actif a le fond de la fenêtre, comme son contenu -->
     <Style Selector="Border.tab">
       <Setter Property="Height" Value="40" />
       <Setter Property="Margin" Value="0,0,2,0" />
-      <Setter Property="BorderThickness" Value="0,0,0,2" />
-      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="6,6,0,0" />
       <Setter Property="Background" Value="Transparent" />
     </Style>
-    <Style Selector="Border.tab.selected">
-      <Setter Property="BorderBrush" Value="#58A6FF" />
-    </Style>
     <Style Selector="Border.tab:pointerover">
-      <Setter Property="Background" Value="#161B22" />
+      <Setter Property="Background" Value="#1B2129" />
+    </Style>
+    <Style Selector="Border.tab.selected">
+      <Setter Property="Background" Value="{StaticResource WindowBackgroundBrush}" />
     </Style>
     <Style Selector="Button.tabhead">
       <Setter Property="Background" Value="Transparent" />
@@ -89,12 +103,12 @@
       <Setter Property="Padding" Value="12,0,8,0" />
       <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="#8B949E" />
+      <Setter Property="Foreground" Value="#94A0AB" />
       <Setter Property="FontSize" Value="13" />
       <Setter Property="FontWeight" Value="Medium" />
     </Style>
     <Style Selector="Border.tab.selected Button.tabhead">
-      <Setter Property="Foreground" Value="#E6EDF3" />
+      <Setter Property="Foreground" Value="#E4E9EE" />
     </Style>
     <Style Selector="Button.tabhead:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
@@ -114,14 +128,14 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="#8B949E" />
+      <Setter Property="Foreground" Value="#94A0AB" />
     </Style>
     <Style Selector="Button.tabclose PathIcon">
       <Setter Property="Width" Value="8" />
       <Setter Property="Height" Value="8" />
     </Style>
     <Style Selector="Button.tabclose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="#30363D" />
+      <Setter Property="Background" Value="#39424D" />
     </Style>
     <Style Selector="Button.tabadd">
       <Setter Property="Background" Value="Transparent" />
@@ -138,19 +152,37 @@
       <Setter Property="Width" Value="12" />
       <Setter Property="Height" Value="12" />
     </Style>
-    <Style Selector="TextBlock.lang">
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    <!-- Langue : un seul bouton, deux drapeaux et un interrupteur -->
+    <Style Selector="Button.lang">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="Margin" Value="8,0,0,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="TextBlock.lang.on">
-      <Setter Property="Foreground" Value="{StaticResource HostEventBrush}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+    <Style Selector="Panel.flag">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector="Panel.flag.on">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="Ellipse.thumb">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Fill" Value="White" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Ellipse.thumb.right">
+      <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
   </Window.Styles>
 
-  <Grid Margin="12,6,12,12" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="0">
-    <!-- Barre des onglets : « Réseaux à proximité », un onglet par test, « + » ; filet dessous -->
-    <Border Grid.Row="0" Height="1" VerticalAlignment="Bottom" Background="{StaticResource PanelBorderBrush}" />
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <!-- Barre des onglets : « Réseaux à proximité », un onglet par test, « + » -->
+    <Border Grid.Row="0" Background="{StaticResource ChromeBrush}" />
+    <Grid Grid.Row="0" Margin="12,6,12,0" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
       <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
         <ItemsControl ItemsSource="{Binding Tabs}">
           <ItemsControl.ItemsPanel>
@@ -224,14 +256,32 @@
         </StackPanel>
       </Button>
 
-      <!-- « ENG / FR » : langue affichée en évidence ; un clic passe à l'autre -->
-      <Button Grid.Column="4" Classes="action" MinWidth="34" Margin="6,0,0,4" VerticalAlignment="Center"
-              AutomationProperties.Name="{Binding LanguageTooltip}" Command="{Binding ToggleLanguageCommand}"
-              ToolTip.Tip="{Binding LanguageTooltip}">
-        <StackPanel Orientation="Horizontal" Spacing="4">
-          <TextBlock Classes="lang" Classes.on="{Binding IsEnglish}" Text="ENG" />
-          <TextBlock Classes="lang" Text="/" />
-          <TextBlock Classes="lang" Classes.on="{Binding !IsEnglish}" Text="FR" />
+      <!-- Langue affichée en évidence ; un clic passe à l'autre. Drapeaux dessinés : Windows n'affiche pas les emoji drapeaux. -->
+      <Button Grid.Column="4" Classes="lang" AutomationProperties.Name="{Binding LanguageTooltip}"
+              Command="{Binding ToggleLanguageCommand}" ToolTip.Tip="{Binding LanguageTooltip}">
+        <StackPanel Orientation="Horizontal" Spacing="7">
+          <Panel Classes="flag" Classes.on="{Binding IsEnglish}">
+            <Panel.Clip>
+              <EllipseGeometry Rect="0,0,20,20" />
+            </Panel.Clip>
+            <Rectangle Fill="#012169" />
+            <Path Data="M0,0 L20,20 M20,0 L0,20" Stroke="White" StrokeThickness="4" />
+            <Path Data="M0,0 L20,20 M20,0 L0,20" Stroke="#C8102E" StrokeThickness="1.6" />
+            <Path Data="M10,0 V20 M0,10 H20" Stroke="White" StrokeThickness="7" />
+            <Path Data="M10,0 V20 M0,10 H20" Stroke="#C8102E" StrokeThickness="4" />
+          </Panel>
+          <Border Width="38" Height="20" CornerRadius="10" Padding="3,0" Background="{StaticResource PrimaryBrush}"
+                  VerticalAlignment="Center">
+            <Ellipse Classes="thumb" Classes.right="{Binding !IsEnglish}" />
+          </Border>
+          <Panel Classes="flag" Classes.on="{Binding !IsEnglish}">
+            <Panel.Clip>
+              <EllipseGeometry Rect="0,0,20,20" />
+            </Panel.Clip>
+            <Rectangle Fill="White" />
+            <Rectangle Fill="#0055A4" Width="7" HorizontalAlignment="Left" />
+            <Rectangle Fill="#EF4135" Width="7" HorizontalAlignment="Right" />
+          </Panel>
         </StackPanel>
       </Button>
 
@@ -243,7 +293,7 @@
     </Grid>
 
     <!-- Confirmation de fermeture d'un onglet : test en cours ou non exporté -->
-    <Border Grid.Row="1" Classes="panel" Margin="0,10,0,0" BorderBrush="{StaticResource SignalMediumBrush}"
+    <Border Grid.Row="1" Classes="panel" Margin="12,10,12,0" BorderBrush="{StaticResource SignalMediumBrush}"
             IsVisible="{Binding PendingClose, Converter={x:Static ObjectConverters.IsNotNull}}">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto">
         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding PendingCloseText}" />
@@ -255,7 +305,7 @@
     </Border>
 
     <!-- Lot 32 : « Tout exporter… » — progression globale (Annuler), puis bilan -->
-    <Border Grid.Row="2" Classes="panel" Margin="0,10,0,0" BorderBrush="#58A6FF" IsVisible="{Binding IsExportingAll}">
+    <Border Grid.Row="2" Classes="panel" Margin="12,10,12,0" BorderBrush="#58A6FF" IsVisible="{Binding IsExportingAll}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
         <ProgressBar Width="200" Height="6" MinHeight="6" VerticalAlignment="Center" Minimum="0" Maximum="100"
                      Value="{Binding ExportAllProgressValue}" IsIndeterminate="{Binding IsExportAllIndeterminate}" />
@@ -263,7 +313,7 @@
         <Button Grid.Column="2" Classes="action" Content="{x:Static l:Ui.Cancel}" Command="{Binding CancelExportAllCommand}" />
       </Grid>
     </Border>
-    <Border Grid.Row="2" Classes="panel" Margin="0,10,0,0" Classes.failed="{Binding ExportAllHasFailures}">
+    <Border Grid.Row="2" Classes="panel" Margin="12,10,12,0" Classes.failed="{Binding ExportAllHasFailures}">
       <Border.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="ExportAllMessage" Converter="{x:Static ObjectConverters.IsNotNull}" />
@@ -277,17 +327,17 @@
       </Grid>
     </Border>
 
-    <!-- Contenu de l'onglet affiché -->
-    <ContentControl Grid.Row="3" Margin="0,12,0,0" Content="{Binding SelectedTab}">
+    <!-- Contenu de l'onglet affiché ; un test occupe toute la largeur -->
+    <ContentControl Grid.Row="3" Content="{Binding SelectedTab}">
       <ContentControl.DataTemplates>
         <DataTemplate DataType="vm:NearbyTabViewModel">
-          <v:NearbyView DataContext="{Binding Nearby}" />
+          <v:NearbyView Margin="12" DataContext="{Binding Nearby}" />
         </DataTemplate>
         <DataTemplate DataType="vm:TestTabViewModel">
           <v:TestTabView />
         </DataTemplate>
         <DataTemplate DataType="vm:MultiTargetTabViewModel">
-          <v:MultiTargetTabView />
+          <v:MultiTargetTabView Margin="12" />
         </DataTemplate>
       </ContentControl.DataTemplates>
     </ContentControl>

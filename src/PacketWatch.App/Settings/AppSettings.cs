@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PacketWatch.App.Controls;
-using PacketWatch.App.ViewModels;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
@@ -23,7 +22,7 @@ public sealed record AppSettings
     /// <summary>Taille (fenêtre ou panneau) la plus grande admise à la lecture.</summary>
     private const double MaxSize = 10000;
 
-    /// <summary>Langue de l'interface (bouton « ENG / FR ») : anglais au premier lancement.</summary>
+    /// <summary>Langue de l'interface (interrupteur à drapeaux) : anglais au premier lancement.</summary>
     public UiLanguage Language { get; set; } = UiLanguage.English;
 
     /// <summary>Dernier intervalle choisi dans un onglet.</summary>
@@ -32,14 +31,8 @@ public sealed record AppSettings
     /// <summary>Dernier format choisi dans la fenêtre d'export.</summary>
     public ExportFileFormat ExportFormat { get; set; } = ExportFileFormat.Excel;
 
-    /// <summary>Largeur du panneau de droite.</summary>
-    public double PanelWidth { get; set; } = PathPanelLayout.DefaultPanelWidth;
-
-    /// <summary>Panneau de droite masqué.</summary>
-    public bool PanelHidden { get; set; }
-
-    /// <summary>Segment affiché dans le panneau de droite.</summary>
-    public SidePanelSegment PanelSegment { get; set; } = SidePanelSegment.Path;
+    /// <summary>Largeur du panneau de droite (« panelWidth » dans les anciens réglages, quand il montrait le chemin réseau : plus lue).</summary>
+    public double SidePanelWidth { get; set; } = PathPanelLayout.DefaultPanelWidth;
 
     /// <summary>Taille de la fenêtre hors agrandissement.</summary>
     public double WindowWidth { get; set; } = DefaultWindowWidth;
@@ -57,8 +50,7 @@ public sealed record AppSettings
             Language = Enum.IsDefined(Language) ? Language : d.Language,
             IntervalMs = ProbeOptions.AllowedIntervalsMs.Contains(IntervalMs) ? IntervalMs : d.IntervalMs,
             ExportFormat = Enum.IsDefined(ExportFormat) ? ExportFormat : d.ExportFormat,
-            PanelWidth = PanelWidth is > 0 and <= MaxSize ? PanelWidth : d.PanelWidth,
-            PanelSegment = Enum.IsDefined(PanelSegment) ? PanelSegment : d.PanelSegment,
+            SidePanelWidth = SidePanelWidth is > 0 and <= MaxSize ? SidePanelWidth : d.SidePanelWidth,
             WindowWidth = WindowWidth is >= MinWindowWidth and <= MaxSize ? WindowWidth : d.WindowWidth,
             WindowHeight = WindowHeight is >= MinWindowHeight and <= MaxSize ? WindowHeight : d.WindowHeight,
         };

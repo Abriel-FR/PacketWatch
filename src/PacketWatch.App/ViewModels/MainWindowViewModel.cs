@@ -28,7 +28,7 @@ public sealed record IntervalOption(int Milliseconds)
 /// Fenêtre principale (dossier §6.1, §6.3 ; lot 26, plan V3 §A1) : liste d'onglets. « Réseaux à proximité » toujours en
 /// premier (affiché au lancement), puis un onglet par test (<see cref="TestTabViewModel"/>, <see cref="MaxTestTabs"/> au plus),
 /// puis « + » (Nouveau test · Nouveau diagnostic multi-cibles, lot 30 : <see cref="MultiTargetTabViewModel"/>). Chaque onglet
-/// porte sa session ; tests et multi-cibles partagent la limite de <see cref="MaxTestTabs"/> onglets actifs ; les options de la ligne de commande, le format d'export, la largeur et l'état « masqué » du panneau chemin
+/// porte sa session ; tests et multi-cibles partagent la limite de <see cref="MaxTestTabs"/> onglets actifs ; les options de la ligne de commande, le format d'export, la largeur du panneau de droite
 /// sont communs (<see cref="Shared"/>).
 /// </summary>
 /// <remarks>

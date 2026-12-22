@@ -75,7 +75,7 @@ public sealed class NearbyTabViewModel : TabViewModel
 
 /// <summary>
 /// Réglages communs à tous les onglets de test (lot 26) : options de la ligne de commande (§6.4) appliquées à chaque onglet,
-/// format de la fenêtre d'export, état « masqué » et largeur du panneau « Chemin réseau ». Sprint 2 : les choix de
+/// format de la fenêtre d'export et largeur du panneau de droite. Sprint 2 : les choix de
 /// l'utilisateur sont repris au lancement suivant (<see cref="Restore"/>, <see cref="Snapshot"/>) ; les options de la ligne de
 /// commande ne valent que pour le lancement.
 /// </summary>
@@ -103,9 +103,7 @@ public sealed partial class TestTabShared : ObservableObject
         IntervalMs = _chosenIntervalMs = settings.IntervalMs;
         Language = settings.Language;
         ExportFormat = settings.ExportFormat;
-        PathPanelWidth = settings.PanelWidth;
-        PathVisibility.IsHidden = settings.PanelHidden;
-        PanelSegment = settings.PanelSegment;
+        SidePanelWidth = settings.SidePanelWidth;
     }
 
     /// <summary>Réglages à enregistrer ; ce qui ne dépend pas des onglets (fenêtre) est repris de <paramref name="settings"/>.</summary>
@@ -117,9 +115,7 @@ public sealed partial class TestTabShared : ObservableObject
             IntervalMs = _chosenIntervalMs,
             Language = Language,
             ExportFormat = ExportFormat,
-            PanelWidth = PathPanelWidth,
-            PanelHidden = PathVisibility.IsHidden,
-            PanelSegment = PanelSegment,
+            SidePanelWidth = SidePanelWidth,
         };
     }
 
@@ -141,14 +137,8 @@ public sealed partial class TestTabShared : ObservableObject
     /// <summary>Format proposé à la prochaine ouverture de la fenêtre d'export (dernier choix, tous onglets confondus).</summary>
     public ExportFileFormat ExportFormat { get; set; } = ExportFileFormat.Excel;
 
-    /// <summary>« Masquer / Afficher » du panneau « Chemin réseau », commun à tous les onglets.</summary>
-    public PathVisibility PathVisibility { get; } = new();
-
-    /// <summary>Largeur choisie au séparateur grille / chemin (lot 19), commune à tous les onglets ; 600 px au lancement.</summary>
-    [ObservableProperty] public partial double PathPanelWidth { get; set; } = PathPanelLayout.DefaultPanelWidth;
-
-    /// <summary>Lot 28 : segment affiché dans le panneau de droite (« Chemin réseau » ou « Poste »), commun à tous les onglets.</summary>
-    [ObservableProperty] public partial SidePanelSegment PanelSegment { get; set; } = SidePanelSegment.Path;
+    /// <summary>Largeur du panneau de droite choisie au séparateur (lot 19), commune à tous les onglets.</summary>
+    [ObservableProperty] public partial double SidePanelWidth { get; set; } = PathPanelLayout.DefaultPanelWidth;
 
     /// <summary>
     /// Lot 28 : période de rafraîchissement du segment « Poste » (état, compteurs, corrélation) ; 1 s.
