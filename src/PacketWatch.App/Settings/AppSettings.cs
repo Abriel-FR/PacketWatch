@@ -17,7 +17,7 @@ public sealed record AppSettings
     public const double DefaultWindowWidth = 1380;
     public const double DefaultWindowHeight = 700;
     public const double MinWindowWidth = 720;
-    public const double MinWindowHeight = 480;
+    public const double MinWindowHeight = 560;
 
     /// <summary>Taille (fenêtre ou panneau) la plus grande admise à la lecture.</summary>
     private const double MaxSize = 10000;

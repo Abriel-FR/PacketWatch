@@ -45,8 +45,11 @@ internal static class SignalGridText
         _ => Lang.T("en attente", "pending"),
     };
 
+    /// <summary>Box ou opérateur qui n'a jamais répondu : ses échecs ne sont pas des pertes.</summary>
+    public static string SilentPoint => Lang.T("Ne répond pas au ping", "Does not reply to pings");
+
     /// <summary>Détail d'un ping pour l'infobulle.</summary>
-    public static string ProbeDetail(in ProbeResult r, SignalLevel level, int timeoutMs) => r.Status switch
+    public static string ProbeDetail(in ProbeResult r, SignalLevel level, int timeoutMs) => level == SignalLevel.Silent ? SilentPoint : r.Status switch
     {
         ProbeStatus.Pending => Lang.T("En attente de réponse…", "Waiting for a reply…"),
         ProbeStatus.Success => (r.RttMs == 0 ? "< 1 ms" : $"{r.RttMs} ms") + " · " + LevelName(level),

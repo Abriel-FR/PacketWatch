@@ -4,9 +4,7 @@ using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.ViewModels;
 
-/// <summary>
-/// Lot 30 : messages des erreurs de démarrage, communs aux onglets de test et multi-cibles (textes des lots 8 à 26, inchangés).
-/// </summary>
+/// <summary>Messages des erreurs de démarrage d'un test.</summary>
 internal static class StartErrorText
 {
     /// <summary>Message affiché sous la destination ; <c>null</c> pour un démarrage annulé.</summary>

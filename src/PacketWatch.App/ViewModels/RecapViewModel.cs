@@ -57,6 +57,7 @@ public sealed partial class RecapViewModel : ObservableObject
             Correlation = correlation,
             HostOptions = session.Options.Host,
             Path = path,
+            Points = session.Points,
         };
 
         RecapRow[] rows = [.. TestRecap.Items(input).Select(i =>
@@ -69,7 +70,7 @@ public sealed partial class RecapViewModel : ObservableObject
     }
 
     private static LocatedEpisode Locate(SignalEpisode episode, IMonitoringSession session, PathSnapshot? path) =>
-        new(episode, EpisodeLocator.Locate(episode, path, hop => session.Path?.GetSamples(hop)));
+        new(episode, EpisodeLocator.Locate(episode, path, hop => session.Path?.GetSamples(hop), session.Results, session.Points));
 
     private void ShowEmpty()
     {

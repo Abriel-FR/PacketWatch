@@ -37,6 +37,28 @@ internal static class RecapFixtures
         return store;
     }
 
+    /// <summary>Box, opérateur et Internet, avec les mêmes symboles que <see cref="Pings"/>.</summary>
+    public static TestPoint[] Points(string box, string provider, string internet) =>
+    [
+        Point(TestPointRole.Gateway, "192.168.1.254", box, hop: 1),
+        Point(TestPointRole.Operator, "203.0.113.1", provider, hop: 2),
+        Point(TestPointRole.Internet, "1.1.1.1", internet),
+    ];
+
+    public static TestPoint Point(TestPointRole role, string address, string pattern, int hop = 0, int firstSequence = 0)
+    {
+        var point = new TestPoint(role, IPAddress.Parse(address), role == TestPointRole.Gateway ? ThresholdProfile.Lan : ThresholdProfile.Internet,
+            hop, firstSequence);
+        var pings = Pings(pattern);
+        for (var i = firstSequence; i < pings.Count; i++)
+        {
+            point.OnSent(pings[i] with { RttMs = 0, Status = ProbeStatus.Pending });
+            if (pings[i].Status != ProbeStatus.Pending) point.OnCompleted(pings[i]);
+        }
+
+        return point;
+    }
+
     public static IReadOnlyList<SignalEpisodeResult> Episodes(string pattern)
     {
         var episodes = new Core.Analysis.SignalEpisodes();

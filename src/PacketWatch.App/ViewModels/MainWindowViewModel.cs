@@ -7,7 +7,6 @@ using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
@@ -27,8 +26,7 @@ public sealed record IntervalOption(int Milliseconds)
 /// <summary>
 /// Fenêtre principale (dossier §6.1, §6.3 ; lot 26, plan V3 §A1) : liste d'onglets. « Réseaux à proximité » toujours en
 /// premier (affiché au lancement), puis un onglet par test (<see cref="TestTabViewModel"/>, <see cref="MaxTestTabs"/> au plus),
-/// puis « + » (Nouveau test · Nouveau diagnostic multi-cibles, lot 30 : <see cref="MultiTargetTabViewModel"/>). Chaque onglet
-/// porte sa session ; tests et multi-cibles partagent la limite de <see cref="MaxTestTabs"/> onglets actifs ; les options de la ligne de commande, le format d'export, la largeur du panneau de droite
+/// puis « + » (nouveau test). Chaque onglet porte sa session ; les options de la ligne de commande, le format d'export, la largeur du panneau de droite
 /// sont communs (<see cref="Shared"/>).
 /// </summary>
 /// <remarks>
@@ -38,12 +36,11 @@ public sealed record IntervalOption(int Milliseconds)
 /// </remarks>
 public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDisposable
 {
-    /// <summary>Onglets actifs au plus (tests + multi-cibles, lot 30).</summary>
+    /// <summary>Onglets de test au plus.</summary>
     public const int MaxTestTabs = 6;
 
     internal static string TabLimitMessage => Lang.T("6 onglets de test au plus : fermez un onglet pour en ouvrir un autre.",
         "6 test tabs at most: close a tab to open another one.");
-    internal static string MultiTargetMenuText => Lang.T("Nouveau diagnostic multi-cibles", "New multi-target diagnostic");
 
     /// <summary>Page GitHub du guide utilisateur, dans la langue affichée : secours du bouton « ? » si le guide inclus ne peut pas être écrit.</summary>
     internal static string GuideUrl => "https://github.com/Abriel-FR/PacketWatch/blob/main/docs/" + UserGuide.FileName;
@@ -52,7 +49,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     private readonly Action<UiLanguage>? _switchLanguage;
     private readonly Func<string?>? _writeGuide;
     private readonly TestTabServices _services;
-    private readonly MultiTabServices _multiServices;
     private readonly IInterfaceCatalog _interfaces;
     private bool _disposed;
     private string _draftDestination = "";
@@ -67,10 +63,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="wifiScanner">Lot 17 : analyse Wi-Fi ; <c>null</c> → <see cref="NearbyDefaults.CreateWifiScanner"/>.</param>
     /// <param name="openUri">Ouvre un lien <c>ms-settings:</c> ou <c>https:</c> (fourni par l'App).</param>
     /// <param name="interfaces">Lot 25 / 26 : cartes de la liste « Interface » et de <c>--interface</c> ; <c>null</c> → <see cref="MonitoringSessionFactoryDefaults.Interfaces"/>.</param>
-    /// <param name="multiFactory">Lot 30 : fabrique des multi-cibles ; <c>null</c> → <see cref="MonitoringSessionFactoryDefaults.CreateMulti"/>.</param>
     /// <param name="pickFolder">Lot 32 : boîte native de choix d'un dossier (« Tout exporter… »), <c>null</c> si annulé ;
     /// <c>null</c> désactive « Tout exporter… ».</param>
-    /// <param name="multiReport">Lot 32 : rapport multi-cibles ; <c>null</c> → <c>new XlsxMultiReportExporter()</c>.</param>
     /// <param name="switchLanguage">Sprint 2 : rouvre la fenêtre dans la langue demandée (fourni par l'App).</param>
     /// <param name="writeGuide">Écrit le guide inclus et rend son chemin, <c>null</c> en cas d'échec (fourni par l'App).</param>
     /// <param name="serviceTester">Sprint 4 : ligne « Service » des onglets de test ; <c>null</c> → <c>new ServiceTester()</c>.</param>
@@ -78,8 +72,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
                                Action<string>? openUri = null, IInterfaceCatalog? interfaces = null,
-                               IMultiTargetSessionFactory? multiFactory = null,
-                               Func<Task<string?>>? pickFolder = null, XlsxMultiReportExporter? multiReport = null,
+                               Func<Task<string?>>? pickFolder = null,
                                Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null,
                                IServiceTester? serviceTester = null)
     {
@@ -97,9 +90,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var capture = new NearbyExportCapture(targets, wifi, () => Nearby.LastTargets, () => Nearby.LastWifi);
         _services = new TestTabServices(factory, postToUi, showExport, exporter, report, capture, _interfaces, Shared, intervals,
                                         serviceTester ?? new ServiceTester());
-        _multiServices = new MultiTabServices(multiFactory ?? MonitoringSessionFactoryDefaults.CreateMulti(), postToUi, _interfaces,
-                                              Shared, intervals, OpenTestFromMultiAsync, showExport,
-                                              multiReport ?? new XlsxMultiReportExporter(thresholds: StabilityThresholds.Default));
 
         NearbyTab = new NearbyTabViewModel(Nearby);
         Tabs.Add(NearbyTab);
@@ -129,7 +119,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (_disposed) return;
         var displayed = IsEnglish ? UiLanguage.English : UiLanguage.French;
         var other = IsEnglish ? UiLanguage.French : UiLanguage.English;
-        if (ActiveTabCount == 0)
+        if (TestTabs.Count == 0)
         {
             Shared.Language = other;
             _switchLanguage?.Invoke(other);
@@ -158,12 +148,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <summary>Onglets de test, dans l'ordre.</summary>
     public IReadOnlyList<TestTabViewModel> TestTabs => [.. Tabs.OfType<TestTabViewModel>()];
 
-    /// <summary>Lot 30 : onglets multi-cibles, dans l'ordre.</summary>
-    public IReadOnlyList<MultiTargetTabViewModel> MultiTabs => [.. Tabs.OfType<MultiTargetTabViewModel>()];
-
-    /// <summary>Onglets comptés dans la limite de <see cref="MaxTestTabs"/> (tests + multi-cibles).</summary>
-    private int ActiveTabCount => Tabs.Count(t => t is TestTabViewModel or MultiTargetTabViewModel);
-
     /// <summary>Réglages communs à tous les onglets de test.</summary>
     public TestTabShared Shared { get; } = new();
 
@@ -174,14 +158,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         SelectedTab as TestTabViewModel
         ?? (_lastTest is not null && Tabs.Contains(_lastTest) ? _lastTest : Tabs.OfType<TestTabViewModel>().LastOrDefault());
 
-    /// <summary>« + » actif : moins de <see cref="MaxTestTabs"/> onglets (tests + multi-cibles).</summary>
+    /// <summary>« + » actif : moins de <see cref="MaxTestTabs"/> onglets de test.</summary>
     [ObservableProperty] public partial bool CanAddTest { get; private set; }
 
     /// <summary>Infobulle de « + » (explication de la limite quand il est grisé).</summary>
     [ObservableProperty] public partial string AddTestTooltip { get; private set; } = "";
-
-    /// <summary>Libellé du choix multi-cibles du menu « + » (actif depuis le lot 30).</summary>
-    public string MultiTargetText => MultiTargetMenuText;
 
     partial void OnSelectedTabChanged(TabViewModel? oldValue, TabViewModel? newValue)
     {
@@ -221,60 +202,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (tab is not null && Tabs.Contains(tab)) SelectedTab = tab;
     }
 
-    /// <summary>« + » → « Nouveau test » : onglet vide (automatique), focus sur la destination.</summary>
+    /// <summary>« + » : onglet vide (automatique), focus sur la destination.</summary>
     [RelayCommand(CanExecute = nameof(CanAddTest))]
     private void NewTest()
     {
         var tab = OpenTestTab("", null);
         if (tab is not null) tab.WantsFocus = true;
-    }
-
-    /// <summary>« + » → « Nouveau diagnostic multi-cibles » (lot 30) : onglet vide (automatique), focus sur la destination.</summary>
-    [RelayCommand(CanExecute = nameof(CanAddTest))]
-    private void NewMultiTarget()
-    {
-        var tab = OpenMultiTab("", null);
-        if (tab is not null) tab.WantsFocus = true;
-    }
-
-    /// <summary>
-    /// Lot 30 : ouvre un onglet multi-cibles (sélectionné) après les onglets existants ; <c>null</c> si la limite commune
-    /// est atteinte (même avertissement que pour un test).
-    /// </summary>
-    public MultiTargetTabViewModel? OpenMultiTab(string? destination, SourceInterface? card)
-    {
-        if (_disposed) return null;
-        if (ActiveTabCount >= MaxTestTabs)
-        {
-            Notice = TabLimitMessage;
-            NoticeTooltip = null;
-            return null;
-        }
-
-        var tab = new MultiTargetTabViewModel(_multiServices, destination, card, Shared.IntervalMs);
-        tab.StartRequested += OnTestStartRequested;
-        tab.PropertyChanged += OnExportableTabChanged;
-        Tabs.Add(tab);
-        UpdateAddState();
-        SelectedTab = tab;
-        return tab;
-    }
-
-    /// <summary>
-    /// Lot 30 : « Ouvrir la destination dans un onglet de test » d'un multi-cibles — même carte ; un onglet de test
-    /// identique (destination + carte) est affiché, sinon un nouvel onglet s'ouvre et démarre (limite : avertissement).
-    /// </summary>
-    internal async Task OpenTestFromMultiAsync(string destination, SourceInterface? card)
-    {
-        if (_disposed || string.IsNullOrWhiteSpace(destination)) return;
-        if (FindTestTab(destination, card) is { } existing)
-        {
-            SelectedTab = existing;
-            return;
-        }
-
-        var tab = OpenTestTab(destination, card);
-        if (tab is not null) await tab.StartNowAsync();
     }
 
     /// <summary>
@@ -284,7 +217,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     public TestTabViewModel? OpenTestTab(string? destination, SourceInterface? card, string? notice = null)
     {
         if (_disposed) return null;
-        if (ActiveTabCount >= MaxTestTabs)
+        if (TestTabs.Count >= MaxTestTabs)
         {
             Notice = TabLimitMessage;
             NoticeTooltip = null;
@@ -321,12 +254,10 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
 
     private void UpdateAddState()
     {
-        var count = ActiveTabCount;
+        var count = TestTabs.Count;
         CanAddTest = !_disposed && count < MaxTestTabs;
-        AddTestTooltip = CanAddTest ? Lang.T("Nouveau test ou diagnostic multi-cibles (nouvel onglet)",
-            "New test or multi-target diagnostic (new tab)") : TabLimitMessage;
+        AddTestTooltip = CanAddTest ? Lang.T("Nouveau test (nouvel onglet)", "New test (new tab)") : TabLimitMessage;
         NewTestCommand.NotifyCanExecuteChanged();
-        NewMultiTargetCommand.NotifyCanExecuteChanged();
         if (CanAddTest && Notice == TabLimitMessage) Notice = NoticeTooltip = null;
         UpdateExportAllState();
     }
@@ -346,40 +277,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     // ── Fermeture d'un onglet ────────────────────────────────────────────
 
     /// <summary>Onglet dont la fermeture attend une réponse (« Exporter », « Fermer sans exporter », « Annuler »).</summary>
-    /// <remarks>Lot 30 : onglet de test ou multi-cibles (type de base).</remarks>
-    [ObservableProperty] public partial TabViewModel? PendingClose { get; private set; }
+    [ObservableProperty] public partial TestTabViewModel? PendingClose { get; private set; }
 
     [ObservableProperty] public partial string PendingCloseText { get; private set; } = "";
 
-    /// <summary>Bouton « Exporter » du bandeau (lot 32 : test et multi-cibles, si la fenêtre d'export est fournie).</summary>
+    /// <summary>Bouton « Exporter » du bandeau.</summary>
     [ObservableProperty] public partial bool PendingCloseCanExport { get; private set; }
 
-    /// <summary>Croix : test (ou multi-cibles) en cours ou non exporté → confirmation ; sinon fermeture immédiate.</summary>
+    /// <summary>Croix : test en cours ou non exporté → confirmation ; sinon fermeture immédiate.</summary>
     [RelayCommand]
     private async Task CloseTabAsync(TabViewModel? tab)
     {
-        if (tab is null || !tab.IsClosable || !Tabs.Contains(tab) || _disposed) return;
-        if (tab is MultiTargetTabViewModel multi)
-        {
-            if (!multi.NeedsCloseConfirmation)
-            {
-                await RemoveTabAsync(multi);
-                return;
-            }
-
-            SelectedTab = multi;
-            PendingCloseCanExport = multi.CanExportNow;   // lot 32 : « Exporter » proposé comme pour un test
-            PendingCloseText = multi.IsActive
-                ? Lang.T($"Le diagnostic multi-cibles « {multi.Title} » est en cours et ses mesures n'ont pas été exportées. Fermer l'onglet arrête le diagnostic.",
-                    $"The multi-target diagnostic “{multi.Title}” is running and its measurements have not been exported. Closing the tab stops the diagnostic.")
-                : Lang.T($"Les mesures du diagnostic multi-cibles « {multi.Title} » n'ont pas été exportées.",
-                    $"The measurements of the multi-target diagnostic “{multi.Title}” have not been exported.");
-            PendingClose = multi;
-            UpdateCloseCommands();
-            return;
-        }
-
-        if (tab is not TestTabViewModel test) return;
+        if (tab is not TestTabViewModel test || !Tabs.Contains(test) || _disposed) return;
         if (!test.NeedsCloseConfirmation)
         {
             await RemoveTabAsync(test);
@@ -397,21 +306,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         UpdateCloseCommands();
     }
 
-    private bool CanConfirmCloseExport() =>
-        PendingClose is TestTabViewModel { CanExportNow: true } or MultiTargetTabViewModel { CanExportNow: true };
+    private bool CanConfirmCloseExport() => PendingClose is { CanExportNow: true };
 
-    /// <summary>« Exporter » : fenêtre d'export de l'onglet (test ou multi-cibles), fermeture si un fichier a été enregistré.</summary>
+    /// <summary>« Exporter » : fenêtre d'export de l'onglet du test, fermeture si un fichier a été enregistré.</summary>
     [RelayCommand(CanExecute = nameof(CanConfirmCloseExport))]
     private async Task ConfirmCloseExportAsync()
     {
-        var tab = PendingClose;
-        var saved = tab switch
-        {
-            TestTabViewModel test => await test.ExportAndReportAsync(),
-            MultiTargetTabViewModel multi => await multi.ExportAndReportAsync(),
-            _ => false,
-        };
-        if (tab is null) return;
+        if (PendingClose is not { } tab) return;
+        var saved = await tab.ExportAndReportAsync();
         if (!saved || !ReferenceEquals(PendingClose, tab)) return;   // annulé ou échec : l'onglet reste, la confirmation aussi
         ClearPendingClose();
         await RemoveTabAsync(tab);
@@ -442,21 +344,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         ConfirmCloseExportCommand.NotifyCanExecuteChanged();
     }
 
-    private async Task RemoveTabAsync(TabViewModel tab)
+    private async Task RemoveTabAsync(TestTabViewModel tab)
     {
         var index = Tabs.IndexOf(tab);
         if (index < 0) return;
         if (ReferenceEquals(PendingClose, tab)) ClearPendingClose();
 
-        if (tab is TestTabViewModel test)
-        {
-            test.PropertyChanged -= OnTestTabChanged;
-            test.StartRequested -= OnTestStartRequested;
-        }
-        else if (tab is MultiTargetTabViewModel multi)
-        {
-            multi.StartRequested -= OnTestStartRequested;
-        }
+        tab.PropertyChanged -= OnTestTabChanged;
+        tab.StartRequested -= OnTestStartRequested;
         tab.PropertyChanged -= OnExportableTabChanged;
         var wasSelected = ReferenceEquals(SelectedTab, tab);
         Tabs.RemoveAt(index);
@@ -465,7 +360,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         UpdateAddState();
         OnPropertyChanged(nameof(CurrentTest));
 
-        try { await ((IAsyncDisposable)tab).DisposeAsync(); }   // arrêt propre des sondes de l'onglet
+        try { await tab.DisposeAsync(); }   // arrêt propre des sondes de l'onglet
         catch (Exception ex) { Trace.TraceError("PacketWatch UI : fermeture d'onglet : {0}", ex); }
         UpdateNearbyTargets();
     }
@@ -681,8 +576,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     public void ReportUnhandledError()
     {
         if (_disposed) return;
-        if (SelectedTab is MultiTargetTabViewModel multi) multi.ReportUnhandledError();
-        else if (CurrentTest is { } tab) tab.ReportUnhandledError();
+        if (CurrentTest is { } tab) tab.ReportUnhandledError();
         else Notice = Lang.T($"{DateTime.Now:HH:mm:ss} — Erreur inattendue, l'application continue.",
             $"{DateTime.Now:HH:mm:ss} — Unexpected error, the application keeps running.");
     }
@@ -702,15 +596,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
             t.StartRequested -= OnTestStartRequested;
         }
 
-        var multis = Tabs.OfType<MultiTargetTabViewModel>().ToArray();
-        foreach (var m in multis) m.StartRequested -= OnTestStartRequested;
         foreach (var t in Tabs) t.PropertyChanged -= OnExportableTabChanged;
         CancelExportAllInternal();
 
         Nearby.Dispose();
         try
         {
-            await Task.WhenAll(tabs.Select(t => t.DisposeAsync().AsTask()).Concat(multis.Select(m => m.DisposeAsync().AsTask())));
+            await Task.WhenAll(tabs.Select(t => t.DisposeAsync().AsTask()));
         }
         catch (Exception ex)
         {

@@ -11,7 +11,7 @@
         Background="{StaticResource PanelBrush}">
 
   <!-- Fenêtre d'export (§V2.3.2, maquette Export.dc.html) ; V2.1 lot 22 : format Excel (par défaut) / CSV ;
-       V3 lot 32 : onglet affiché (test ou multi-cibles), titre « Exporter : destination · carte » -->
+       V3 lot 32 : onglet affiché, titre « Exporter : destination · carte » -->
   <Window.Styles>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
@@ -110,23 +110,18 @@
     <!-- Contenu, période, options du CSV -->
     <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="24" Margin="20,16">
       <StackPanel Grid.Column="0" Spacing="10">
-        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowContent}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
           <TextBlock Classes="section" Text="{x:Static l:Ui.Content}" />
           <TextBlock Classes="muted" Text="{x:Static l:Ui.ContentExcelHint}" IsVisible="{Binding IsExcel}"
                      Margin="0,0,0,4" />
         </StackPanel>
-        <!-- Lot 32 : multi-cibles, contenu fixe -->
-        <StackPanel Spacing="2" IsVisible="{Binding IsMulti}">
-          <TextBlock Classes="section" Text="{x:Static l:Ui.Content}" />
-          <TextBlock Classes="muted" Text="{Binding MultiContentText}" TextWrapping="Wrap" />
-        </StackPanel>
-        <CheckBox IsChecked="{Binding IncludePings}" IsEnabled="{Binding IsContentEnabled}" IsVisible="{Binding ShowContent}">
+        <CheckBox IsChecked="{Binding IncludePings}" IsEnabled="{Binding IsContentEnabled}">
           <StackPanel Spacing="2">
             <TextBlock Text="{x:Static l:Ui.PingsToDestination}" />
             <TextBlock Classes="muted" Text="{Binding PingsCountText}" />
           </StackPanel>
         </CheckBox>
-        <CheckBox IsChecked="{Binding IncludePath}" IsVisible="{Binding ShowContent}">
+        <CheckBox IsChecked="{Binding IncludePath}">
           <CheckBox.IsEnabled>
             <MultiBinding Converter="{x:Static BoolConverters.And}">
               <Binding Path="IsPathAvailable" />
@@ -138,7 +133,7 @@
             <TextBlock Classes="muted" Text="{Binding PathCountText}" TextWrapping="Wrap" />
           </StackPanel>
         </CheckBox>
-        <CheckBox IsChecked="{Binding IncludeEvents}" IsEnabled="{Binding IsContentEnabled}" IsVisible="{Binding ShowContent}">
+        <CheckBox IsChecked="{Binding IncludeEvents}" IsEnabled="{Binding IsContentEnabled}">
           <StackPanel Spacing="2">
             <TextBlock Text="{x:Static l:Ui.Events}" />
             <TextBlock Classes="muted" Text="{Binding EventsCountText}" TextWrapping="Wrap" />
@@ -150,7 +145,7 @@
             <TextBlock Classes="muted" Text="{Binding RawDataText}" TextWrapping="Wrap" />
           </StackPanel>
         </CheckBox>
-        <CheckBox IsChecked="{Binding IncludeSummary}" IsVisible="{Binding ShowSummaryOption}" Name="SummaryBox">
+        <CheckBox IsChecked="{Binding IncludeSummary}" IsVisible="{Binding IsCsv}" Name="SummaryBox">
           <StackPanel Spacing="2">
             <TextBlock Text="{x:Static l:Ui.AttachSummary}" />
             <TextBlock Classes="muted" Text="{x:Static l:Ui.AttachSummaryHint}"
@@ -196,19 +191,19 @@
 
     <!-- Aperçu (CSV) ou onglets du rapport (Excel) -->
     <Grid Grid.Row="3" RowDefinitions="Auto,*,Auto" RowSpacing="8" Margin="20,0,20,12">
-      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowPreview}">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsCsv}">
         <TextBlock Classes="section" Text="{x:Static l:Ui.Preview}" Margin="0" />
         <TextBlock Classes="muted" Text="{x:Static l:Ui.CsvPreviewHint}" />
       </StackPanel>
-      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding ShowSheets}">
-        <TextBlock Classes="section" Text="{Binding SheetsHeader}" Margin="0" />
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsExcel}">
+        <TextBlock Classes="section" Text="{x:Static l:Ui.ReportSheets}" Margin="0" />
         <TextBlock Classes="muted" Text="{x:Static l:Ui.ExcelPreviewHint}"
                    IsVisible="{Binding IsExcel}" />
       </StackPanel>
       <Border Grid.Row="1" Background="{StaticResource WindowBackgroundBrush}" BorderBrush="{StaticResource PanelBorderBrush}"
               BorderThickness="1" CornerRadius="6" Padding="12,10">
         <Panel>
-          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding ShowPreview}">
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsCsv}">
             <ItemsControl ItemsSource="{Binding Preview}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PreviewLine">
@@ -219,7 +214,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </ScrollViewer>
-          <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding ShowSheets}">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsExcel}">
             <ItemsControl ItemsSource="{Binding ReportSheets}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ReportSheetLine">

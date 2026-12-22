@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Net;
+using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
@@ -51,6 +52,9 @@ internal sealed record RouteInput(SessionInfo Info, StatisticsSnapshot Statistic
     /// <summary>Le poste est la cause probable des pertes.</summary>
     public bool IsHostSuspected { get; init; }
 
+    /// <summary>Repère Internet interrogé avec la destination ; <c>null</c> pour une destination du réseau local.</summary>
+    public TestPoint? Internet { get; init; }
+
     public double LossThresholdPercent { get; init; } = new PathOptions().HopLossPercent;
 }
 
@@ -70,19 +74,37 @@ public sealed partial class RouteViewModel : ObservableObject
 
     private RouteInput? _input;
     private int _capacity = 6;
+    private double _width;
+
+    /// <summary>Hauteur prise par la branche Internet au-dessus des points.</summary>
+    private const double BranchHeight = 24;
+
+    /// <summary>Centre d'un point, depuis le bord gauche de sa case.</summary>
+    private const double PointCenter = 13.5;
 
     public ObservableCollection<RoutePointViewModel> Points { get; } = [];
 
     /// <summary>Un test est affiché.</summary>
     [ObservableProperty] public partial bool HasRoute { get; private set; }
 
+    // Branche Internet : elle quitte la route à l'opérateur (ou au dernier point connu avant lui).
+    [ObservableProperty] public partial bool HasBranch { get; private set; }
+    [ObservableProperty] public partial Thickness BranchMargin { get; private set; }
+    [ObservableProperty] public partial double BranchLength { get; private set; }
+    [ObservableProperty] public partial Thickness PointsMargin { get; private set; }
+    [ObservableProperty] public partial string BranchAddress { get; private set; } = "";
+    [ObservableProperty] public partial string BranchDetail { get; private set; } = "";
+    [ObservableProperty] public partial string BranchTooltip { get; private set; } = "";
+    [ObservableProperty] public partial RouteTone BranchTone { get; private set; }
+    [ObservableProperty] public partial RouteTone BranchLine { get; private set; }
+
     /// <summary>Largeur disponible, donnée par la vue : fixe le nombre de points affichés.</summary>
     public void SetAvailableWidth(double width)
     {
         if (!(width > 0) || double.IsInfinity(width)) return;
-        var capacity = Math.Max(MinPoints, (int)(width / PointWidth));
-        if (capacity == _capacity) return;
-        _capacity = capacity;
+        if (Math.Abs(width - _width) < 0.5) return;
+        _width = width;
+        _capacity = Math.Max(MinPoints, (int)(width / PointWidth));
         Show(_input);
     }
 
@@ -99,6 +121,47 @@ public sealed partial class RouteViewModel : ObservableObject
         }
 
         HasRoute = points.Count > 0;
+        ShowBranch(input?.Internet, points);
+    }
+
+    private void ShowBranch(TestPoint? internet, IReadOnlyList<RoutePoint> points)
+    {
+        HasBranch = internet is not null && _width > 0;
+        PointsMargin = new Thickness(0, HasBranch ? BranchHeight : 0, 0, 0);
+        if (internet is null || !HasBranch) return;
+
+        var from = BranchStart(points);
+        var cell = _width / points.Count;
+        var length = points.Count - from > 3 ? cell : cell / 2;   // près du bord droit, le texte a besoin de place
+        BranchLength = length;
+        BranchMargin = new Thickness(from * cell + PointCenter, 0, 0, 0);
+        var loss = internet.RecentLossPercent();
+        BranchAddress = internet.Address.ToString();
+        BranchDetail = !internet.HasReplied ? NoReply : Measure(internet.Statistics.AvgRttMs, loss);
+        BranchTone = Tone(internet, loss >= _input!.LossThresholdPercent);
+        BranchLine = RoutePointViewModel.Line(points[from].Tone, BranchTone);
+        BranchTooltip = Lang.T($"Internet · {internet.Address} · repère interrogé en même temps que la destination, pour savoir si une coupure touche tout Internet",
+            $"Internet · {internet.Address} · reference pinged at the same time as the destination, to tell whether an outage affects the whole Internet");
+    }
+
+    /// <summary>L'opérateur ; à défaut le dernier point principal avant la destination (la box, ou ce poste).</summary>
+    internal static int BranchStart(IReadOnlyList<RoutePoint> points)
+    {
+        for (var i = points.Count - 2; i > 0; i--)
+        {
+            if (points[i].IsKey) return i;
+        }
+
+        return 0;
+    }
+
+    private static RouteTone Tone(TestPoint point, bool isLosing)
+    {
+        if (!point.HasReplied) return RouteTone.Silent;
+        if (isLosing) return RouteTone.Bad;
+        return point.Statistics.AvgRttMs is not { } avg || avg < point.Profile.MediumFromMs ? RouteTone.Good
+            : avg < point.Profile.BadFromMs ? RouteTone.Medium
+            : RouteTone.Bad;
     }
 
     /// <summary>Points de la route, au plus <paramref name="capacity"/> (et au moins <see cref="MinPoints"/>).</summary>
@@ -169,9 +232,9 @@ public sealed partial class RouteViewModel : ObservableObject
             var isOperator = isPublic && !isGateway && !operatorFound;   // en IPv6, la box a une adresse publique
             operatorFound |= isOperator;
 
-            var name = isGateway ? Lang.T("Box", "Router")
+            var name = isGateway ? PointText.Name(TestPointRole.Gateway)
                 : hop.IsSilent ? Lang.T("Équipement muet", "Silent device")
-                : isOperator ? Lang.T("Opérateur", "Provider")
+                : isOperator ? PointText.Name(TestPointRole.Operator)
                 : hop.Role == HopRole.PrivateNetwork ? Lang.T("Réseau privé", "Private network")
                 : Lang.T("Relais", "Relay");
             var detail = hop.IsSilent ? NoReply : Measure(hop.Statistics.AvgRttMs, hop.RecentLossPercent);
@@ -302,7 +365,7 @@ public sealed partial class RoutePointViewModel : ObservableObject
     }
 
     /// <summary>Grise de part et d'autre d'un équipement muet ; une simple lenteur ne colore que le point.</summary>
-    private static RouteTone Line(RouteTone from, RouteTone to) =>
+    internal static RouteTone Line(RouteTone from, RouteTone to) =>
         from == RouteTone.Silent || to == RouteTone.Silent ? RouteTone.Silent
         : to == RouteTone.Medium ? RouteTone.Good
         : to;

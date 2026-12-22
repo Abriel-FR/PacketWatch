@@ -29,6 +29,7 @@ public sealed class MonitoringSessionFactory : IMonitoringSessionFactory
     private readonly IInterfaceRouteResolver? _interfaceRoutes;
     private readonly IHostMonitorRegistry? _hostMonitors;
     private readonly Func<RouteInfo, string?>? _hostInterfaceOf;
+    private readonly Func<SourceBinding?, IPingSender>? _pointSenderFactory;
 
     /// <remarks>
     /// Le planificateur créé par <c>schedulerFactory</c> ne possède pas l'émetteur : la session le libère.
@@ -43,6 +44,8 @@ public sealed class MonitoringSessionFactory : IMonitoringSessionFactory
     /// Lot 27 : <c>hostMonitors</c> fournit le relevé du poste partagé par carte (<c>null</c> : pas de relevé,
     /// <see cref="IMonitoringSession.Host"/> reste <c>null</c>) ; <c>hostInterfaceOf</c> rend la carte d'une route en automatique
     /// (<c>null</c> : <see cref="HostMonitorRegistry.FindInterfaceId"/> si le registre est celui du Core).
+    /// <c>pointSenderFactory</c> : envoi vers la box, l'opérateur et Internet (<see cref="IMonitoringSession.Points"/>), lié à la
+    /// carte imposée s'il y en a une ; <c>null</c> : seule la destination est interrogée.
     /// </remarks>
     public MonitoringSessionFactory(
         IDestinationResolver destinationResolver,
@@ -59,7 +62,8 @@ public sealed class MonitoringSessionFactory : IMonitoringSessionFactory
         Func<PathOptions, TimeProvider, SourceBinding, IPathTracker>? boundPathTrackerFactory = null,
         IInterfaceRouteResolver? interfaceRoutes = null,
         IHostMonitorRegistry? hostMonitors = null,
-        Func<RouteInfo, string?>? hostInterfaceOf = null)
+        Func<RouteInfo, string?>? hostInterfaceOf = null,
+        Func<SourceBinding?, IPingSender>? pointSenderFactory = null)
     {
         _destinationResolver = destinationResolver ?? throw new ArgumentNullException(nameof(destinationResolver));
         _routeResolver = routeResolver ?? throw new ArgumentNullException(nameof(routeResolver));
@@ -76,6 +80,7 @@ public sealed class MonitoringSessionFactory : IMonitoringSessionFactory
         _interfaceRoutes = interfaceRoutes;
         _hostMonitors = hostMonitors;
         _hostInterfaceOf = hostInterfaceOf;
+        _pointSenderFactory = pointSenderFactory;
     }
 
     /// <summary>Relevé du poste partagé (lot 27) ; <c>null</c> si non câblé.</summary>
@@ -130,7 +135,8 @@ public sealed class MonitoringSessionFactory : IMonitoringSessionFactory
                 binding,
                 _interfaceRoutes,
                 _hostMonitors,
-                _hostInterfaceOf));
+                _hostInterfaceOf,
+                _pointSenderFactory is { } point ? () => point(binding) : null));
         }
         catch
         {

@@ -4,6 +4,7 @@ namespace PacketWatch.Core.Export;
 
 /// <summary>
 /// Rapport Excel d'un test (V2.1, lot 21) : onglets « Récap » (en-tête, métriques, indicateur, événements, grille),
+/// « Tous les points » (box, opérateur, Internet et destination aux mêmes instants),
 /// « Chemin réseau » (sauts, analyse, changements), « Réseaux à proximité » (cibles, Wi-Fi) et « Données » (facultatif,
 /// mêmes lignes et colonnes que le CSV). Même instantané que le CSV (<see cref="ICsvExporter.Capture"/>), mêmes garanties :
 /// fichier temporaire puis renommage, annulation propre, aucune exception (erreurs dans <see cref="ExportResult.Error"/>).

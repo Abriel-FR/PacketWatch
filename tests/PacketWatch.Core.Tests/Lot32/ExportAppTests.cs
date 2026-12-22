@@ -3,19 +3,17 @@ using PacketWatch.App.ViewModels;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Tests.Export.Xlsx;
 using PacketWatch.Core.Tests.Lot26;
-using PacketWatch.Core.Tests.Lot30;
 using PacketWatch.Core.Wifi;
 
 namespace PacketWatch.Core.Tests.Lot32;
 
-/// <summary>Lot 32 (plan V3 §A4) : fenêtre d'export par onglet (test / multi-cibles), fermeture avec export, « Tout exporter… ».</summary>
+/// <summary>Lot 32 (plan V3 §A4) : fenêtre d'export par onglet, fermeture avec export, « Tout exporter… ».</summary>
 public sealed class ExportAppTests : IDisposable
 {
     private static readonly SourceInterface Ethernet = new(
@@ -60,7 +58,6 @@ public sealed class ExportAppTests : IDisposable
     private sealed class Harness
     {
         public TestTabsTests.FakeFactory Tests { get; } = new();
-        public FakeMultiFactory Multi { get; } = new();
         public CountingTargets Targets { get; } = new();
         public CountingWifi Wifi { get; } = new();
         public List<ExportViewModel> Windows { get; } = [];
@@ -68,14 +65,14 @@ public sealed class ExportAppTests : IDisposable
         public string? Folder { get; set; }
         public MainWindowViewModel Vm { get; }
 
-        public Harness(string? folder, bool withExport = true, bool withFolderPicker = true, XlsxMultiReportExporter? multiReport = null)
+        public Harness(string? folder, bool withExport = true, bool withFolderPicker = true)
         {
             Folder = folder;
             OnShow = _ => Task.FromResult<ExportResult?>(new ExportResult(ExportError.None, ["/tmp/x.xlsx"], 20));
             Vm = new MainWindowViewModel(Tests, a => a(),
                 withExport ? vm => { Windows.Add(vm); return OnShow(vm); } : null,
-                Targets, Wifi, null, new TestTabsTests.StubCatalog(true, Ethernet, Wifi2), Multi,
-                withFolderPicker ? () => Task.FromResult(Folder) : null, multiReport);
+                Targets, Wifi, null, new TestTabsTests.StubCatalog(true, Ethernet, Wifi2),
+                withFolderPicker ? () => Task.FromResult(Folder) : null);
         }
 
         public async Task<TestTabViewModel> Test(string destination, SourceInterface? card = null)
@@ -84,174 +81,12 @@ public sealed class ExportAppTests : IDisposable
             await tab.StartCommand.ExecuteAsync(null);
             return tab;
         }
-
-        public async Task<(MultiTargetTabViewModel Tab, FakeMultiSession Session)> MultiTab(string destination = "8.8.8.8", int rounds = 30,
-                                                                                         SourceInterface? card = null)
-        {
-            var tab = Vm.OpenMultiTab(destination, card)!;
-            await tab.StartCommand.ExecuteAsync(null);
-            var s = Multi.Sessions[^1];
-            s.Rounds(rounds);
-            return (tab, s);
-        }
-    }
-
-    private static FakeMultiSession StartedMulti(int rounds, string destination = "8.8.8.8")
-    {
-        var s = new FakeMultiSession(new MultiTargetOptions(destination), StartError.None);
-        s.StartAsync().GetAwaiter().GetResult();
-        s.Rounds(rounds);
-        return s;
-    }
-
-    private static XlsxMultiReportExporter SmallReport(int maxDataRows, int maxRowsPerFile = 1_000_000) =>
-        new(null, null, null, null, null, null, maxDataRows, maxRowsPerFile);
-
-    private static ExportViewModel MultiWindow(FakeMultiSession s, XlsxMultiReportExporter? report = null,
-                                               ExportFileFormat format = ExportFileFormat.Excel)
-    {
-        report ??= new XlsxMultiReportExporter();
-        return new ExportViewModel(report, report.Capture(s)!, () => report.Capture(s), format);
-    }
-
-    private static async Task<ExportResult?> RunExport(ExportViewModel vm, string path)
-    {
-        var closed = new TaskCompletionSource<ExportResult?>();
-        vm.CloseRequested += (_, r) => closed.TrySetResult(r);
-        vm.PickPathAsync = (_, _) => Task.FromResult<string?>(path);
-        await vm.ExportCommand.ExecuteAsync(null);
-        return closed.Task.IsCompleted ? await closed.Task : null;
     }
 
     private static IReadOnlyList<string> SheetNames(string path)
     {
         using var reader = new XlsxTestReader(path);
         return [.. reader.Sheets().Select(s => s.Name)];
-    }
-
-    // ── A. Fenêtre d'export : multi-cibles ───────────────────────────────
-
-    [Fact]
-    public async Task Multi_window_has_title_sheets_and_multi_file_name()
-    {
-        var h = new Harness(_dir);
-        var (tab, _) = await h.MultiTab("8.8.8.8", 30, Ethernet);
-        await tab.ExportCommand.ExecuteAsync(null);
-
-        var vm = Assert.Single(h.Windows);
-        Assert.True(vm.IsMulti);
-        Assert.Equal("Exporter : 8.8.8.8 · Ethernet", vm.Title);
-        Assert.False(vm.ShowContent);
-        Assert.False(vm.ShowSummaryOption);
-        Assert.Equal([XlsxMultiReportExporter.RecapSheet, XlsxMultiReportExporter.LanesSheet, ExportNames.HostSheet,
-                      XlsxMultiReportExporter.DataSheet], vm.ReportSheets.Select(s => s.Name));
-        Assert.DoesNotContain(vm.ReportSheets, s => s.Name == XlsxReportExporter.NearbySheet);
-        Assert.Contains("non fourni", vm.ReportSheets[2].Detail);   // pas de relevé du poste
-        Assert.False(vm.ReportSheets[3].IsIncluded);
-        Assert.StartsWith("PacketWatch_multi_8.8.8.8_", vm.FileNameText);
-        Assert.EndsWith(".xlsx", vm.FileNameText);
-        Assert.Contains(XlsxMultiReportExporter.DataColumns[4], vm.Columns.Select(c => c.Name));   // « cible »
-        await h.Vm.DisposeAsync();
-    }
-
-    [Fact]
-    public void Multi_window_estimate_matches_the_core_and_counts_data_rows()
-    {
-        var s = StartedMulti(130);
-        var report = new XlsxMultiReportExporter();
-        var vm = MultiWindow(s, report);
-
-        var source = report.Capture(s)!;
-        Assert.Equal(report.Estimate(source, new ExportOptions()).GridRows, vm.CurrentReportEstimate.GridRows);
-        Assert.Contains("4 cibles", vm.EstimateText);
-        Assert.True(vm.ExportCommand.CanExecute(null));
-
-        vm.IncludeRawData = true;
-        Assert.True(vm.CurrentReportEstimate.DataRows >= 130 * 4);
-        Assert.Contains("Données :", vm.EstimateText);
-        Assert.True(vm.ReportSheets[3].IsIncluded);
-        Assert.True(vm.ShowColumns);
-    }
-
-    [Fact]
-    public void Multi_window_data_over_excel_limit_shows_banner_and_disables_export()
-    {
-        var vm = MultiWindow(StartedMulti(100), SmallReport(150));
-        Assert.False(vm.ExceedsLimit);
-
-        vm.IncludeRawData = true;   // 400 lignes > 150
-        Assert.True(vm.ExceedsLimit);
-        Assert.False(vm.ShowSplitOption);
-        Assert.Contains("limite d'Excel", vm.LimitText);
-        Assert.False(vm.ExportCommand.CanExecute(null));
-
-        vm.IncludeRawData = false;
-        Assert.False(vm.ExceedsLimit);
-        Assert.True(vm.ExportCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task Multi_window_too_many_rows_on_return_keeps_window_open()
-    {
-        var s = StartedMulti(100);
-        var vm = MultiWindow(s, SmallReport(600));
-        vm.IncludeRawData = true;   // 400 lignes à l'ouverture
-        Assert.True(vm.ExportCommand.CanExecute(null));
-
-        s.Rounds(100);              // le diagnostic a continué : 800 lignes au clic
-        var closed = false;
-        vm.CloseRequested += (_, _) => closed = true;
-        var path = Path.Combine(_dir, "m.xlsx");
-        vm.PickPathAsync = (_, _) => Task.FromResult<string?>(path);
-        await vm.ExportCommand.ExecuteAsync(null);
-
-        Assert.False(closed);
-        Assert.False(File.Exists(path));
-        Assert.True(vm.ExceedsLimit);
-        Assert.Contains("le diagnostic a continué", vm.ExportMessage);
-        Assert.False(vm.ExportCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task Multi_window_csv_french_then_international()
-    {
-        var vm = MultiWindow(StartedMulti(20), format: ExportFileFormat.Csv);
-        Assert.True(vm.IsCsv);
-        Assert.False(vm.ShowPreview);
-        Assert.True(vm.ShowSheets);
-        Assert.Equal("Contenu du fichier", vm.SheetsHeader);
-        Assert.EndsWith(".csv", vm.FileNameText);
-        Assert.True(vm.ShowSplitOption);
-        Assert.False(vm.ExceedsLimit);
-
-        var fr = Path.Combine(_dir, "fr.csv");
-        var result = await RunExport(vm, fr);
-        Assert.True(result?.Success);
-        var header = File.ReadLines(fr).First();
-        Assert.Contains(";cible;", header);
-        Assert.EndsWith(";origine", header);
-
-        var vm2 = MultiWindow(StartedMulti(20), format: ExportFileFormat.Csv);
-        vm2.IsInternational = true;
-        var intl = Path.Combine(_dir, "intl.csv");
-        Assert.True((await RunExport(vm2, intl))?.Success);
-        Assert.Contains(",cible,", File.ReadLines(intl).First());
-    }
-
-    [Fact]
-    public async Task Multi_window_csv_over_limit_can_split_into_numbered_files()
-    {
-        var vm = MultiWindow(StartedMulti(60), SmallReport(100, 100), ExportFileFormat.Csv);   // 240 lignes
-        Assert.True(vm.ExceedsLimit);
-        Assert.True(vm.ShowSplitOption);
-        Assert.Contains("Découper en 3 fichiers", vm.SplitText);
-
-        vm.SplitFiles = true;
-        Assert.Contains("_1.csv … _3.csv", vm.FileNameText);
-        var result = await RunExport(vm, Path.Combine(_dir, "split.csv"));
-        Assert.True(result?.Success);
-        Assert.Equal(3, result!.Files.Count);
-        Assert.All(result.Files, f => Assert.True(File.Exists(f)));
     }
 
     // ── A. Fenêtre d'export : test (onglet « Poste ») ────────────────────
@@ -264,8 +99,6 @@ public sealed class ExportAppTests : IDisposable
         await tab.ExportCommand.ExecuteAsync(null);
 
         var vm = Assert.Single(h.Windows);
-        Assert.False(vm.IsMulti);
-        Assert.True(vm.ShowContent);
         Assert.Equal("Exporter : 10.0.0.1 · Wi-Fi 2", vm.Title);
         Assert.Equal(ExportNames.HostSheet, vm.ReportSheets[3].Name);
         Assert.Contains("non fourni", vm.ReportSheets[3].Detail);
@@ -295,92 +128,6 @@ public sealed class ExportAppTests : IDisposable
     {
         var info = new SessionInfo("  ", IPAddress.Parse("1.2.3.4"), ThresholdProfile.Internet, DateTimeOffset.Now, null);
         Assert.Equal("Exporter : 1.2.3.4 · Automatique", ExportViewModel.TitleFor(info));
-    }
-
-    // ── B. Export d'un multi-cibles depuis l'onglet et le bandeau ────────
-
-    [Fact]
-    public async Task Multi_tab_export_success_marks_saved_and_shows_confirmation()
-    {
-        var h = new Harness(_dir);
-        var (tab, s) = await h.MultiTab();
-        Assert.True(tab.CanExportNow);
-        h.Vm.Shared.ExportFormat = ExportFileFormat.Csv;
-        h.OnShow = vm =>
-        {
-            Assert.True(vm.IsCsv);   // format commun aux onglets
-            vm.IsExcel = true;
-            return Task.FromResult<ExportResult?>(new ExportResult(ExportError.None, [Path.Combine(_dir, "a.xlsx")], 120));
-        };
-
-        await tab.ExportCommand.ExecuteAsync(null);
-        Assert.True(s.IsSaved);
-        Assert.StartsWith("Exporté", tab.ExportLabel);
-        Assert.Contains("Export enregistré : a.xlsx", tab.Info);
-        Assert.Equal(ExportFileFormat.Excel, h.Vm.Shared.ExportFormat);
-        Assert.False(tab.NeedsCloseConfirmation && !tab.IsActive);
-        await h.Vm.DisposeAsync();
-    }
-
-    [Theory]
-    [InlineData(ExportError.AccessDenied, "accès refusé")]
-    [InlineData(ExportError.DiskFull, "disque est plein")]
-    [InlineData(ExportError.TooManyRows, "limite d'Excel")]
-    [InlineData(ExportError.NothingToExport, "Rien à exporter")]
-    [InlineData(ExportError.Unexpected, "erreur inattendue")]
-    public async Task Multi_tab_export_errors_are_shown_cleanly(ExportError error, string text)
-    {
-        var h = new Harness(_dir) { OnShow = _ => Task.FromResult<ExportResult?>(new ExportResult(error, [], 0, "détail technique")) };
-        var (tab, s) = await h.MultiTab();
-        await tab.ExportCommand.ExecuteAsync(null);
-
-        Assert.False(s.IsSaved);
-        Assert.Contains(text, tab.LastError);
-        Assert.DoesNotContain("détail technique", tab.LastError);
-        await h.Vm.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task Closing_a_multi_offers_export_and_closes_only_after_a_saved_file()
-    {
-        var h = new Harness(_dir) { OnShow = _ => Task.FromResult<ExportResult?>(null) };   // d'abord annulé
-        var (tab, s) = await h.MultiTab();
-        await h.Vm.CloseTabCommand.ExecuteAsync(tab);
-        Assert.Same(tab, h.Vm.PendingClose);
-        Assert.True(h.Vm.PendingCloseCanExport);
-        Assert.True(h.Vm.ConfirmCloseExportCommand.CanExecute(null));
-
-        await h.Vm.ConfirmCloseExportCommand.ExecuteAsync(null);   // annulé : onglet et question conservés
-        Assert.Contains(tab, h.Vm.Tabs);
-        Assert.Same(tab, h.Vm.PendingClose);
-
-        h.OnShow = _ => Task.FromResult<ExportResult?>(new ExportResult(ExportError.IoError, [], 0));
-        await h.Vm.ConfirmCloseExportCommand.ExecuteAsync(null);   // échec : idem, message propre
-        Assert.Contains(tab, h.Vm.Tabs);
-        Assert.Contains("erreur d'écriture", tab.LastError);
-
-        h.OnShow = _ => Task.FromResult<ExportResult?>(new ExportResult(ExportError.None, [Path.Combine(_dir, "b.xlsx")], 10));
-        await h.Vm.ConfirmCloseExportCommand.ExecuteAsync(null);
-        Assert.DoesNotContain(tab, h.Vm.Tabs);
-        Assert.Null(h.Vm.PendingClose);
-        Assert.True(s.IsSaved);
-        Assert.True(s.Disposed);
-        await h.Vm.DisposeAsync();
-    }
-
-    [Fact]
-    public async Task Stopped_and_exported_multi_closes_without_question()
-    {
-        var h = new Harness(_dir);
-        var (tab, s) = await h.MultiTab();
-        await tab.StopCommand.ExecuteAsync(null);
-        await tab.ExportCommand.ExecuteAsync(null);
-        Assert.True(s.IsSaved);
-
-        await h.Vm.CloseTabCommand.ExecuteAsync(tab);
-        Assert.Null(h.Vm.PendingClose);
-        Assert.DoesNotContain(tab, h.Vm.Tabs);
-        await h.Vm.DisposeAsync();
     }
 
     // ── C. Tout exporter… ────────────────────────────────────────────────
@@ -416,33 +163,27 @@ public sealed class ExportAppTests : IDisposable
         var h = new Harness(_dir);
         var t1 = await h.Test("10.0.0.1");
         var t2 = await h.Test("10.0.0.2", Ethernet);
-        var (m, ms) = await h.MultiTab("8.8.8.8", 40);
 
         await h.Vm.ExportAllCommand.ExecuteAsync(null);
 
         var files = Directory.GetFiles(_dir).Select(Path.GetFileName).Order().ToArray();
-        Assert.Equal(3, files.Length);
+        Assert.Equal(2, files.Length);
         Assert.All(files, f => Assert.EndsWith(".xlsx", f));
         Assert.Contains(files, f => f!.StartsWith("PacketWatch_10.0.0.1_", StringComparison.Ordinal));
         Assert.Contains(files, f => f!.StartsWith("PacketWatch_10.0.0.2_", StringComparison.Ordinal));
-        Assert.Contains(files, f => f!.StartsWith("PacketWatch_multi_8.8.8.8_", StringComparison.Ordinal));
 
         var test = Directory.GetFiles(_dir, "PacketWatch_10.0.0.1_*")[0];
         Assert.DoesNotContain(XlsxReportExporter.DataSheet, SheetNames(test));       // réglages par défaut : sans « Données »
         Assert.Contains(XlsxReportExporter.NearbySheet, SheetNames(test));
-        var multi = Directory.GetFiles(_dir, "PacketWatch_multi_*")[0];
-        Assert.Equal([XlsxMultiReportExporter.RecapSheet, XlsxMultiReportExporter.LanesSheet], SheetNames(multi));
 
         Assert.True(h.Tests.Sessions[0].IsSaved);
         Assert.True(h.Tests.Sessions[1].IsSaved);
-        Assert.True(ms.IsSaved);
         Assert.Contains("Export enregistré", t1.Info);
-        Assert.Contains("Export enregistré", m.Info);
-        Assert.Contains("3 fichiers enregistrés, 0 échec", h.Vm.ExportAllMessage);
+        Assert.Contains("Export enregistré", t2.Info);
+        Assert.Contains("2 fichiers enregistrés, 0 échec", h.Vm.ExportAllMessage);
         Assert.False(h.Vm.ExportAllHasFailures);
         Assert.False(h.Vm.IsExportingAll);
         Assert.Empty(h.Windows);   // aucune fenêtre d'export ouverte
-        Assert.NotNull(t2);
         await h.Vm.DisposeAsync();
     }
 
@@ -481,7 +222,7 @@ public sealed class ExportAppTests : IDisposable
     {
         var h = new Harness(_dir);
         await h.Test("10.0.0.1");
-        await h.MultiTab("8.8.8.8", 10);
+        await h.Test("10.0.0.2");
         h.Vm.Shared.ExportFormat = ExportFileFormat.Csv;
         var (targets, wifi) = (h.Targets.Calls, h.Wifi.Calls);   // relevés de l'onglet d'accueil au lancement
 
@@ -501,11 +242,10 @@ public sealed class ExportAppTests : IDisposable
         await h.Test("10.0.0.1");
         await h.Test("10.0.0.2");
         await h.Test("10.0.0.3");
-        await h.MultiTab();
         var (targets, wifi) = (h.Targets.Calls, h.Wifi.Calls);   // relevés de l'onglet d'accueil au lancement
 
         var summary = await h.Vm.ExportAllToAsync(_dir);
-        Assert.Equal(4, summary.Saved);
+        Assert.Equal(3, summary.Saved);
         Assert.Equal(targets + 1, h.Targets.Calls);   // un seul relevé pour les 3 fichiers de test
         Assert.Equal(wifi + 1, h.Wifi.Calls);
         Assert.Contains(h.Vm.LastExportAllLog, l => l.Contains("partagé par 3 fichier(s) de test", StringComparison.Ordinal));
@@ -568,9 +308,10 @@ public sealed class ExportAppTests : IDisposable
     {
         var h = new Harness(_dir);
         await h.Test("10.0.0.1");
-        var (_, broken) = await h.MultiTab("8.8.8.8", 10);
-        await h.MultiTab("9.9.9.9", 10);
-        broken.ThrowOnSnapshot = true;   // instantané impossible
+        await h.Test("10.0.0.2");
+        await h.Test("10.0.0.3");
+        var broken = h.Tests.Sessions[1];
+        broken.IsBroken = true;   // instantané impossible
 
         var summary = await h.Vm.ExportAllToAsync(_dir);
         Assert.Equal(2, summary.Saved);
@@ -589,7 +330,7 @@ public sealed class ExportAppTests : IDisposable
     {
         var h = new Harness(_dir);
         var t = await h.Test("10.0.0.1");
-        var (m, _) = await h.MultiTab("8.8.8.8", 10);
+        var m = await h.Test("10.0.0.2");
 
         await h.Vm.ExportAllToAsync(_dir);
         var log = h.Vm.LastExportAllLog;

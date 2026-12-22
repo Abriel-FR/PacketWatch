@@ -56,7 +56,6 @@ public sealed class App : Application
                 ? Task.FromResult<ExportResult?>(null)
                 : new ExportWindow { DataContext = export }.ShowDialog<ExportResult?>(window),
             openUri: OpenUri,
-            multiFactory: MonitoringSessionFactoryDefaults.CreateMulti(new PingSenderPolicy(options.PingDotNet)),   // lot 30
             pickFolder: () => window is null ? Task.FromResult<string?>(null) : PickFolderAsync(window),            // lot 32
             switchLanguage: language => { if (window is not null) SwitchLanguage(desktop, window, language); },
             writeGuide: () => UserGuide.Write(UserGuide.DefaultFolder));

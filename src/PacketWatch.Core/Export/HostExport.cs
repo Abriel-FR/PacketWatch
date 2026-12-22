@@ -8,8 +8,8 @@ namespace PacketWatch.Core.Export;
 
 /// <summary>
 /// Relevé du poste joint à un instantané d'export (plan V3 §A4, lot 31) : état au début et à l'export, événements (versions
-/// complétées), corrélation avec les pertes. Commun au test (<see cref="CsvExporter.Capture"/>) et au multi-cibles
-/// (<see cref="XlsxMultiReportExporter.Capture"/>). Ne lève jamais d'exception.
+/// complétées), corrélation avec les pertes.
+/// Ne lève jamais d'exception.
 /// </summary>
 public static class HostExportCapture
 {
@@ -20,7 +20,7 @@ public static class HostExportCapture
     /// </summary>
     /// <param name="host">Relevé de la session ; <c>null</c> : aucun.</param>
     /// <param name="options">Réglages du relevé de la session (<see cref="HostOptions.Enabled"/>, fenêtre, seuils).</param>
-    /// <param name="results">Résultats corrélés (test, ou destination du multi-cibles).</param>
+    /// <param name="results">Résultats corrélés.</param>
     /// <param name="count">Séquences figées.</param>
     /// <param name="startedAt">Démarrage de la session.</param>
     /// <param name="correlator">Corrélation ; par défaut <see cref="HostCorrelator.Instance"/>.</param>
@@ -105,17 +105,9 @@ internal sealed class HostEventIndex
 internal static class ExportSourceFilter
 {
     private static readonly ConditionalWeakTable<ExportSource, ExportSource> WithoutHost = new();
-    private static readonly ConditionalWeakTable<MultiExportSource, MultiExportSource> MultiWithoutHost = new();
 
     public static ExportSource For(ExportSource source, ExportOptions options) =>
         options.IncludeHost || IsClean(source.Host, source.Markers) ? source : WithoutHost.GetValue(source, s => s with
-        {
-            Markers = s.Markers.Where(m => m.Kind != MarkerKind.HostEvent).ToArray(),
-            Host = null,
-        });
-
-    public static MultiExportSource For(MultiExportSource source, ExportOptions options) =>
-        options.IncludeHost || IsClean(source.Host, source.Markers) ? source : MultiWithoutHost.GetValue(source, s => s with
         {
             Markers = s.Markers.Where(m => m.Kind != MarkerKind.HostEvent).ToArray(),
             Host = null,

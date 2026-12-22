@@ -3,7 +3,6 @@ using System.Net.Sockets;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Routing;
 using PacketWatch.Core.Session;
@@ -159,40 +158,6 @@ public class V3ContractTests
     }
 
     [Fact]
-    public void Multi_target_defaults_match_plan()
-    {
-        var o = new MultiTargetOptions("srv.example");
-        Assert.Equal(6, MultiTargetOptions.MaxLanes);
-        Assert.Equal("1.1.1.1", MultiTargetOptions.InternetReference);
-        Assert.Equal(TimeSpan.FromSeconds(60), o.VerdictWindow);
-        Assert.Equal((1.0, 1.0, 50.0), (o.MinDestinationLossPercent, o.LaneLossPercent, o.SimultaneousPercent));
-        Assert.Null(o.Lanes);
-        Assert.Null(o.SourceInterface);
-        Assert.True(o.Host.Enabled);
-        Assert.Equal(new ProbeOptions(), o.Probe);
-    }
-
-    [Fact]
-    public void Lane_roles_are_ordered_from_nearest_to_destination()
-    {
-        var roles = Enum.GetValues<LaneRole>();
-        Assert.Equal([LaneRole.Gateway, LaneRole.Operator, LaneRole.Internet, LaneRole.Custom, LaneRole.Destination], roles);
-        Assert.False(new LaneDefinition("gw", LaneRole.Gateway, "Passerelle", "192.168.1.1").MergedWithDns);
-    }
-
-    [Fact]
-    public void Verdict_and_snapshot_start_pending()
-    {
-        Assert.Equal(LocalizationZone.Pending, LocalizationVerdict.Pending.Zone);
-        Assert.Null(LocalizationVerdict.Pending.FirstLossyLaneId);
-        Assert.Equal(0, MultiSnapshot.Empty.Rounds);
-        Assert.Empty(MultiSnapshot.Empty.Lanes);
-        Assert.Same(LocalizationVerdict.Pending, MultiSnapshot.Empty.Verdict);
-        Assert.Equal(0, (int)LocalizationZone.None);
-        Assert.Equal(0, (int)LaneError.None);
-    }
-
-    [Fact]
     public void Export_options_include_host_by_default_and_v2_defaults_hold()
     {
         var o = new ExportOptions();
@@ -207,20 +172,12 @@ public class V3ContractTests
     {
         Assert.Equal(["test", "chemin", "poste", "coupure"], Enum.GetValues<ExportOrigin>().Select(ExportNames.Origin));
         Assert.Equal("origine", ExportNames.OriginColumn);
-        Assert.Equal("cible", ExportNames.TargetColumn);
-        Assert.Equal(("Poste", "Couloirs"), (ExportNames.HostSheet, ExportNames.LanesSheet));
+        Assert.Equal(("Poste", "Tous les points"), (ExportNames.HostSheet, ExportNames.PointsSheet));
     }
 
     [Fact]
     public void Export_sources_default_without_host()
     {
-        var info = new SessionInfo("8.8.8.8", IPAddress.Parse("8.8.8.8"), ThresholdProfile.Internet, T0, null);
-        var multi = new MultiExportSource(info, MultiSnapshot.Empty, new Dictionary<string, IResultStore>(), 0, [], 0);
-        Assert.Null(multi.Host);
-        Assert.Null(multi.Options);
-        Assert.Null(multi.MachineName);
-        Assert.Equal(SessionState.Stopped, multi.State);
-
         Assert.True(HostExportSnapshot.Off.Disabled);
         Assert.Empty(HostExportSnapshot.Off.Events);
     }

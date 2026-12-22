@@ -1,6 +1,5 @@
 using PacketWatch.Core.Host;
 using PacketWatch.Core.Localization;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Session;
@@ -120,9 +119,6 @@ public static class ExportNames
     /// <summary>Nouvelle colonne finale du CSV et des « Données » (colonnes V2 inchangées, ordre et noms).</summary>
     public const string OriginColumn = "origine";
 
-    /// <summary>Colonne des « Données » et du CSV multi-cibles.</summary>
-    public const string TargetColumn = "cible";
-
     /// <summary>Valeurs de la colonne <see cref="OriginColumn"/>, dans l'ordre de <see cref="ExportOrigin"/>.</summary>
     public static string Origin(ExportOrigin origin) => origin switch
     {
@@ -135,7 +131,7 @@ public static class ExportNames
 
     public static string HostSheet => Lang.T("Poste", "Computer");
 
-    public static string LanesSheet => Lang.T("Couloirs", "Lanes");
+    public static string PointsSheet => Lang.T("Tous les points", "All points");
 }
 
 /// <summary>
@@ -198,37 +194,10 @@ public sealed record ExportSource(
     /// <summary>Relevé du poste à l'instantané (plan V3 §A4) ; <c>null</c> : non fourni (V2, ou session sans relevé). Ajouté au lot 24.</summary>
     public HostExportSnapshot? Host { get; init; }
 
+    /// <summary>Box, opérateur et Internet interrogés avec la destination ; vide si aucun.</summary>
+    public IReadOnlyList<TestPoint> Points { get; init; } = [];
+
     /// <summary>Nom du poste écrit dans l'en-tête du rapport ; <c>null</c> = <see cref="Environment.MachineName"/>. Ajouté au lot 24.</summary>
-    public string? MachineName { get; init; }
-}
-
-/// <summary>
-/// Instantané exportable d'un multi-cibles (plan V3 §A4, <c>XlsxMultiReportExporter</c> et CSV multi-cibles), pris à l'instant
-/// de l'export. Les magasins des couloirs sont lus jusqu'à <paramref name="Rounds"/>. Ajouté au lot 24.
-/// </summary>
-/// <param name="Info">Informations de connexion de la destination.</param>
-/// <param name="Snapshot">Tableau et verdict à l'instantané.</param>
-/// <param name="LaneResults">Résultats par identifiant de couloir (séquence = tour).</param>
-/// <param name="Rounds">Tours figés.</param>
-/// <param name="Markers">Marquages communs à l'instantané.</param>
-/// <param name="CapturedOffsetMs">Instant de l'instantané, en ms depuis le démarrage.</param>
-public sealed record MultiExportSource(
-    SessionInfo Info,
-    MultiSnapshot Snapshot,
-    IReadOnlyDictionary<string, IResultStore> LaneResults,
-    int Rounds,
-    IReadOnlyList<SessionMarker> Markers,
-    int CapturedOffsetMs)
-{
-    public SessionState State { get; init; } = SessionState.Stopped;
-
-    /// <summary>Options (cibles, carte, seuils) ; <c>null</c> si inconnues.</summary>
-    public MultiTargetOptions? Options { get; init; }
-
-    /// <summary>Relevé du poste ; <c>null</c> : non fourni.</summary>
-    public HostExportSnapshot? Host { get; init; }
-
-    /// <inheritdoc cref="ExportSource.MachineName"/>
     public string? MachineName { get; init; }
 }
 

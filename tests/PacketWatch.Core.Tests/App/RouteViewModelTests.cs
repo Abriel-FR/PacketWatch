@@ -1,5 +1,6 @@
 using PacketWatch.App.ViewModels;
 using PacketWatch.Core.NetworkPath;
+using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 using static PacketWatch.Core.Tests.Analysis.RecapFixtures;
 
@@ -109,5 +110,38 @@ public sealed class RouteViewModelTests
         vm.Show(null);
         Assert.False(vm.HasRoute);
         Assert.Empty(vm.Points);
+    }
+
+    [Fact]
+    public void Internet_branch_leaves_the_route_at_the_provider()
+    {
+        var vm = new RouteViewModel();
+        vm.SetAvailableWidth(1000);
+        vm.Show(Input(KnownPath()));
+        Assert.False(vm.HasBranch);
+        Assert.Equal(0, vm.PointsMargin.Top);
+
+        var pattern = new string('.', 49) + "x";
+        vm.Show(Input(KnownPath()) with { Internet = Point(TestPointRole.Internet, "1.1.1.1", pattern) });
+
+        Assert.True(vm.HasBranch);
+        Assert.True(vm.PointsMargin.Top > 0);
+        Assert.Equal(413.5, vm.BranchMargin.Left);   // 5 points de 200 px, l'opérateur est le troisième
+        Assert.Equal("1.1.1.1", vm.BranchAddress);
+        Assert.Equal("12 ms, perte 2 %", vm.BranchDetail);
+        Assert.Equal(RouteTone.Good, vm.BranchTone);
+    }
+
+    [Fact]
+    public void Internet_branch_starts_at_the_computer_until_the_route_is_known()
+    {
+        var vm = new RouteViewModel();
+        vm.SetAvailableWidth(1000);
+        vm.Show(Input(null) with { Internet = Point(TestPointRole.Internet, "1.1.1.1", "xxx") });
+
+        Assert.True(vm.HasBranch);
+        Assert.Equal(13.5, vm.BranchMargin.Left);
+        Assert.Equal("ne répond pas au ping", vm.BranchDetail);
+        Assert.Equal(RouteTone.Silent, vm.BranchTone);
     }
 }

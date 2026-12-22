@@ -245,78 +245,22 @@ public sealed partial class XlsxReportExporter
             counter.Add();
         }
 
-        // Règle : décalage du début de chaque groupe.
-        sheet.BeginRow().String(Lang.T("Début de ligne", "Row start"), XlsxStyle.Header);
-        col = 2;
-        for (var g = 0; g < GridSymbols / GridGroup; g++)
+        Ruler(sheet, ctx, Lang.T("Début de ligne", "Row start"), counter);
+
+        var row = new ProbeResult[GridSymbols];
+        foreach (var line in ctx.GridLines())
         {
-            var target = GridColumn(g * GridGroup);
-            sheet.SkipCells(target - col);
-            sheet.String(RulerLabel(g, ctx.IntervalMs), XlsxStyle.Muted);
-            col = target + 1;
-        }
-
-        counter.Add();
-
-        var markers = src.Markers;
-        var rowBuffer = new ProbeResult[GridSymbols];
-        var rowLength = 0;
-
-        void FlushRow()
-        {
-            if (rowLength == 0) return;
-            sheet.BeginRow().Date(ctx.Local(rowBuffer[0].OffsetMs), XlsxStyle.Time);
-            for (var k = 0; k < rowLength; k++)
+            if (line.Marker >= 0)
             {
-                if (k > 0 && k % GridGroup == 0) sheet.SkipCells(1);
-                var level = _classifier.Classify(rowBuffer[k], profile);
-                if (level == SignalLevel.Pending) sheet.SkipCells(1);
-                else sheet.String(SignalSymbols.ToChar(level).ToString(), XlsxStyles.ForLevel(level));
+                MarkerRow(sheet, ctx, line.Marker, counter);
+                continue;
             }
 
-            rowLength = 0;
+            var n = src.Results.CopyTo(line.First, row.AsSpan(0, line.Count));
+            if (n == 0) continue;
+            sheet.BeginRow().Date(ctx.Local(row[0].OffsetMs), XlsxStyle.Time);
+            Cells(sheet, row.AsSpan(0, n), r => _classifier.Classify(r, profile));
             counter.Add();
-        }
-
-        void MarkerRow(int index)
-        {
-            var m = markers[index];
-            var style = m.Kind == MarkerKind.HostEvent ? XlsxStyle.HostLabel : XlsxStyle.GapLabel;
-            sheet.BeginRow().Date(ctx.Local(m.OffsetMs), XlsxStyle.Time).String(ctx.MarkerText(index), style);
-            for (var c = 3; c <= GridLastColumn; c++) sheet.Blank(style);
-            sheet.Merge(sheet.Row, 2, sheet.Row, GridLastColumn);
-            counter.Add();
-        }
-
-        var mi = ctx.MarkerStart;
-        var seq = ctx.SeqStart;
-        var buffer = new ProbeResult[Block];
-        while (true)
-        {
-            var next = mi < ctx.MarkerEnd ? Math.Clamp(markers[mi].BeforeSequence, seq, ctx.SeqEnd) : ctx.SeqEnd;
-            while (seq < next)
-            {
-                var n = src.Results.CopyTo(seq, buffer.AsSpan(0, Math.Min(Block, next - seq)));
-                if (n == 0)
-                {
-                    seq = next;
-                    break;
-                }
-
-                for (var i = 0; i < n; i++)
-                {
-                    rowBuffer[rowLength++] = buffer[i];
-                    if (rowLength == GridSymbols) FlushRow();
-                }
-
-                seq += n;
-            }
-
-            FlushRow();   // ligne coupée à chaque marquage (comme la grille de l'appli)
-            if (mi >= ctx.MarkerEnd) break;
-            MarkerRow(mi);
-            var partner = ctx.PausePartner(mi);
-            mi = partner > 0 && partner < ctx.MarkerEnd ? partner + 1 : mi + 1;
         }
 
         if (ctx.SeqEnd <= ctx.SeqStart && ctx.MarkersInPeriod == 0)
@@ -328,6 +272,45 @@ public sealed partial class XlsxReportExporter
     }
 
     // ------------------------------------------------------------------ Aides
+
+    /// <summary>Règle : décalage du début de chaque groupe.</summary>
+    private static void Ruler(XlsxSheet sheet, ReportContext ctx, string label, RowCounter counter)
+    {
+        sheet.BeginRow().String(label, XlsxStyle.Header);
+        var col = 2;
+        for (var g = 0; g < GridSymbols / GridGroup; g++)
+        {
+            var target = GridColumn(g * GridGroup);
+            sheet.SkipCells(target - col);
+            sheet.String(RulerLabel(g, ctx.IntervalMs), XlsxStyle.Muted);
+            col = target + 1;
+        }
+
+        counter.Add();
+    }
+
+    /// <summary>Marquage sur toute la largeur de la grille.</summary>
+    private static void MarkerRow(XlsxSheet sheet, ReportContext ctx, int index, RowCounter counter)
+    {
+        var m = ctx.Source.Markers[index];
+        var style = m.Kind == MarkerKind.HostEvent ? XlsxStyle.HostLabel : XlsxStyle.GapLabel;
+        sheet.BeginRow().Date(ctx.Local(m.OffsetMs), XlsxStyle.Time).String(ctx.MarkerText(index), style);
+        for (var c = 3; c <= GridLastColumn; c++) sheet.Blank(style);
+        sheet.Merge(sheet.Row, 2, sheet.Row, GridLastColumn);
+        counter.Add();
+    }
+
+    /// <summary>Cases colorées d'une ligne, à partir de la deuxième colonne ; un ping en attente laisse sa case vide.</summary>
+    private static void Cells(XlsxSheet sheet, ReadOnlySpan<ProbeResult> results, Func<ProbeResult, SignalLevel> classify)
+    {
+        for (var k = 0; k < results.Length; k++)
+        {
+            if (k > 0 && k % GridGroup == 0) sheet.SkipCells(1);
+            var level = classify(results[k]);
+            if (level == SignalLevel.Pending) sheet.SkipCells(1);
+            else sheet.String(SignalSymbols.ToChar(level).ToString(), XlsxStyles.ForLevel(level));
+        }
+    }
 
     private static void Section(XlsxSheet sheet, string title, RowCounter counter, string? note = null)
     {

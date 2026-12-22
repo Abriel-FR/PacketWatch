@@ -8,15 +8,19 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using PacketWatch.Core.Classification;
+using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Probing;
 using PacketWatch.Core.Session;
+using PacketWatch.Core.Statistics;
 
 namespace PacketWatch.App.Controls;
 
 /// <summary>
 /// Grille de signal (§6.2) : un symbole par ping, lignes horodatées qui remplissent la largeur, lignes de marquage intercalées.
 /// Ne dessine que les lignes visibles ; suit le direct tant que l'utilisateur ne remonte pas.
+/// Vue « Tous les points » (<see cref="ShowPoints"/>) : chaque ligne devient un bloc, avec la box, l'opérateur et Internet
+/// au-dessus de la destination, aux mêmes colonnes puisque tous sont interrogés au même instant.
 /// </summary>
 /// <remarks>
 /// Lit la session par interrogation toutes les 100 ms sur le thread UI (lectures thread-safe du Core,
@@ -29,6 +33,9 @@ public sealed class SignalGrid : UserControl
 
     public static readonly StyledProperty<ISignalClassifier> ClassifierProperty =
         AvaloniaProperty.Register<SignalGrid, ISignalClassifier>(nameof(Classifier), new SignalClassifier());
+
+    public static readonly StyledProperty<bool> ShowPointsProperty =
+        AvaloniaProperty.Register<SignalGrid, bool>(nameof(ShowPoints));
 
     public static readonly DirectProperty<SignalGrid, bool> IsLiveProperty =
         AvaloniaProperty.RegisterDirect<SignalGrid, bool>(nameof(IsLive), g => g.IsLive);
@@ -49,6 +56,8 @@ public sealed class SignalGrid : UserControl
 
     private GridMetrics? _metrics;
     private GridBrushes _brushes = GridBrushes.Fallback;
+    private readonly List<double> _tops = [];   // haut de chaque ligne, puis bas de la dernière
+    private IReadOnlyList<TestPoint> _points = [];
     private double _offset;
     private bool _isLive = true;
     private bool _attached;
@@ -58,6 +67,8 @@ public sealed class SignalGrid : UserControl
     private int _sigCount = -1;
     private long _sigCompleted = -1;
     private int _sigMarkers = -1;
+    private long _sigPoints = -1;
+    private int _sigReplied = -1;
     private SessionInfo? _sigInfo;
     private int _reflowAnchor = -1;   // lot 19 : premier ping visible gardé en haut lors d'une réorganisation hors direct
     private SessionState _sigState;
@@ -143,6 +154,13 @@ public sealed class SignalGrid : UserControl
         set => SetValue(ClassifierProperty, value);
     }
 
+    /// <summary>Affiche aussi la box, l'opérateur et Internet (<see cref="IMonitoringSession.Points"/>).</summary>
+    public bool ShowPoints
+    {
+        get => GetValue(ShowPointsProperty);
+        set => SetValue(ShowPointsProperty, value);
+    }
+
     /// <summary>Vrai tant que la grille suit le dernier ping.</summary>
     public bool IsLive
     {
@@ -163,8 +181,31 @@ public sealed class SignalGrid : UserControl
     internal SignalGridLayout Layout => _layout;
     internal GridBrushes Brushes => _brushes;
     internal double Offset => _offset;
-    internal GridMetrics Metrics => _metrics ??= GridMetrics.Create(this, _layout.RowGroups);
-    internal double ContentHeight => Metrics.PadTop + _layout.RowCount * Metrics.RowHeight + Metrics.PadBottom;
+    internal GridMetrics Metrics => _metrics ??= GridMetrics.Create(this, _layout.RowGroups, _points.Count);
+    internal double ContentHeight => TopOf(_layout.RowCount) + Metrics.PadBottom;
+
+    /// <summary>Points affichés au-dessus de la destination ; vide dans la vue « Destination ».</summary>
+    internal IReadOnlyList<TestPoint> Points => _points;
+
+    /// <summary>Haut d'une ligne dans le contenu ; <c>RowCount</c> donne le bas de la dernière.</summary>
+    internal double TopOf(int row)
+    {
+        // Les lignes ne font que s'ajouter à la suite : seules les nouvelles sont mesurées.
+        var m = Metrics;
+        if (_tops.Count == 0) _tops.Add(m.PadTop);
+        while (_tops.Count <= row) _tops.Add(_tops[^1] + (_layout[_tops.Count - 1].Kind == GridRowKind.Data ? m.BlockHeight : m.RowHeight));
+        return _tops[row];
+    }
+
+    /// <summary>Ligne à la hauteur <paramref name="y"/> du contenu : -1 au-dessus de la première, <c>RowCount</c> sous la dernière.</summary>
+    internal int RowAt(double y)
+    {
+        var count = _layout.RowCount;
+        if (y >= TopOf(count)) return count;
+        var i = _tops.BinarySearch(0, count + 1, y, null);
+        return i >= 0 ? i : ~i - 1;
+    }
+
     internal double ViewHeight => Math.Max(0, _canvas.Bounds.Height - Metrics.HeaderHeight);
     internal double MaxOffset => Math.Max(0, ContentHeight - ViewHeight);
 
@@ -226,6 +267,7 @@ public sealed class SignalGrid : UserControl
         m.Groups = groups;
         if (!_layout.SetRowSymbols(groups * SignalGridLayout.GroupSize)) return;
 
+        _tops.Clear();
         _rowCache.Clear();
         _canvas.ClearHover();
         _sigCount = -1;   // force la relecture complète
@@ -233,19 +275,44 @@ public sealed class SignalGrid : UserControl
 
         if (!IsLive)
         {
-            var row = anchor >= 0 ? _layout.RowOfSequence(anchor) : -1;
-            if (row >= 0) _offset = Math.Clamp(m.PadTop + row * m.RowHeight, 0, MaxOffset);
+            ScrollToSequence(anchor);
             // « n nouvelles lignes » : converti dans la nouvelle largeur de ligne.
             var newSince = Math.Max(0, oldRows - _rowsAtLeave) * oldSymbols / Math.Max(1, _layout.RowSymbols);
             _rowsAtLeave = Math.Max(0, _layout.RowCount - newSince);
         }
     }
 
+    private void ScrollToSequence(int sequence)
+    {
+        var row = sequence >= 0 ? _layout.RowOfSequence(sequence) : -1;
+        if (row >= 0) _offset = Math.Clamp(TopOf(row), 0, MaxOffset);
+    }
+
+    /// <summary>
+    /// Passe d'une vue à l'autre, ou ajoute un point dont l'adresse vient d'être découverte : les hauteurs et la marge de gauche
+    /// changent, le premier ping visible reste en haut.
+    /// </summary>
+    private void UpdatePoints()
+    {
+        var points = ShowPoints && Session is { } session ? session.Points : [];
+        if (points.SequenceEqual(_points)) return;
+        var anchor = IsLive ? -1 : FirstVisibleSequence();
+        _points = points;
+        _metrics = null;
+        _tops.Clear();
+        _rowCache.Clear();
+        _canvas.ClearHover();
+        _reflowAnchor = anchor;
+        Reflow();
+        if (IsLive) _offset = MaxOffset;
+        else ScrollToSequence(anchor);
+        AfterViewChanged();
+    }
+
     /// <summary>Premier ping de la première ligne de données visible, -1 si aucun.</summary>
     private int FirstVisibleSequence()
     {
-        var m = Metrics;
-        var first = Math.Max(0, (int)Math.Floor((_offset - m.PadTop) / m.RowHeight));
+        var first = Math.Max(0, RowAt(_offset));
         for (var r = first; r < _layout.RowCount; r++)
         {
             ref readonly var row = ref _layout[r];
@@ -262,7 +329,7 @@ public sealed class SignalGrid : UserControl
             return cached;
 
         var visual = RowVisual.Build(this, row, info);
-        if (row.Settled)
+        if (row.Settled && visual.IsSettled)
         {
             if (_rowCache.Count >= MaxCachedRows) _rowCache.Clear();
             _rowCache[rowIndex] = visual;
@@ -303,9 +370,14 @@ public sealed class SignalGrid : UserControl
         {
             ResetView();
         }
+        else if (change.Property == ShowPointsProperty)
+        {
+            UpdatePoints();
+        }
         else if (change.Property == FontFamilyProperty || change.Property == FontSizeProperty)
         {
             _metrics = null;
+            _tops.Clear();
             _rowCache.Clear();
             OnCanvasResized();
         }
@@ -354,7 +426,11 @@ public sealed class SignalGrid : UserControl
     {
         _reflowAnchor = -1;
         _layout.Reset();
+        _points = [];
+        _metrics = null;
+        _tops.Clear();
         _rowCache.Clear();
+        _sigPoints = -1;
         _sigCount = -1;
         _sigCompleted = -1;
         _sigMarkers = -1;
@@ -363,6 +439,7 @@ public sealed class SignalGrid : UserControl
         IsLive = true;
         _canvas.ClearHover();
         UpdateTimer();
+        Reflow();
         Poll();
         AfterViewChanged();
     }
@@ -375,19 +452,25 @@ public sealed class SignalGrid : UserControl
 
         try
         {
+            if (ShowPoints) UpdatePoints();
             var state = session.State;
             var info = session.Info;
             var count = session.Results.Count;          // lu AVANT les marquages (voir SignalGridLayout.Update)
             var markers = session.GetMarkers();
             var completed = session.Statistics.Completed;
+            var pointsDone = _points.Sum(p => p.Statistics.Completed);
+            var replied = _points.Count(p => p.HasReplied);
 
             if (count == _sigCount && completed == _sigCompleted && markers.Count == _sigMarkers
-                && ReferenceEquals(info, _sigInfo) && state == _sigState)
+                && pointsDone == _sigPoints && ReferenceEquals(info, _sigInfo) && state == _sigState)
                 return;
 
             _sigCount = count;
             _sigCompleted = completed;
             _sigMarkers = markers.Count;
+            _sigPoints = pointsDone;
+            if (replied != _sigReplied) _rowCache.Clear();   // un point muet a répondu : ses échecs deviennent des pertes
+            _sigReplied = replied;
             _sigInfo = info;
             _sigState = state;
 
@@ -430,6 +513,17 @@ internal sealed class GridMetrics
     public required double GapWidth { get; init; }
     public required double GroupWidth { get; init; }
     public required double HeaderHeight { get; init; }
+
+    /// <summary>Lignes d'un bloc : les points puis la destination ; 1 dans la vue « Destination ».</summary>
+    public required int BlockLines { get; init; }
+
+    /// <summary>Hauteur d'un bloc, avec l'espace qui le sépare du suivant quand il a plusieurs lignes.</summary>
+    public double BlockHeight => BlockLines * RowHeight + (BlockLines > 1 ? 8 : 0);
+
+    /// <summary>Colonne des noms (« Destination »), vue « Tous les points ».</summary>
+    public double NameLeft => Left + ClockWidth;
+    public required double ClockWidth { get; init; }
+
     public double Left => 10;
     public double PadTop => 4;
     public double PadBottom => 8;
@@ -450,7 +544,7 @@ internal sealed class GridMetrics
     public FormattedText Text(string text, IBrush brush, double? size = null) =>
         new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface, size ?? FontSize, brush);
 
-    public static GridMetrics Create(SignalGrid owner, int groups = SignalGridLayout.GroupsPerRow)
+    public static GridMetrics Create(SignalGrid owner, int groups, int points)
     {
         var typeface = new Typeface(owner.FontFamily);
         var size = owner.FontSize > 0 ? owner.FontSize : 14;
@@ -467,7 +561,9 @@ internal sealed class GridMetrics
             CellWidth = cell,
             LineHeight = line,
             RowHeight = row,
-            PrefixWidth = cell * 10,
+            ClockWidth = cell * 10,
+            PrefixWidth = cell * (points > 0 ? 20 : 10),
+            BlockLines = points + 1,
             GapWidth = gap,
             GroupWidth = cell * SignalGridLayout.GroupSize + gap,
             HeaderHeight = Math.Ceiling(row + 4),
@@ -558,28 +654,60 @@ internal sealed class GridBrushes
     }
 }
 
-/// <summary>Rendu prêt à dessiner d'une ligne de données.</summary>
+/// <summary>Rendu prêt à dessiner d'une ligne de données, ou d'un bloc dans la vue « Tous les points ».</summary>
 internal sealed class RowVisual
 {
     public required FormattedText Prefix { get; init; }
-    public required FormattedText?[] Groups { get; init; }
-    /// <summary>Plages de colonnes perdues, bornes comprises (fond rouge léger).</summary>
-    public required IReadOnlyList<(int First, int Last)> LostRuns { get; init; }
+
+    /// <summary>Une ligne par point, puis la destination.</summary>
+    public required LineVisual[] Lines { get; init; }
+
+    /// <summary>Plus aucun ping en vol : le rendu ne changera plus.</summary>
+    public bool IsSettled => Array.TrueForAll(Lines, l => !l.HasPending);
 
     public static RowVisual Build(SignalGrid owner, in GridRow row, SessionInfo info)
     {
         var m = owner.Metrics;
         var b = owner.Brushes;
-        var session = owner.Session!;
+        var results = owner.Session!.Results;
         var classifier = owner.Classifier;
-        Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.MaxSymbolsPerRow];
-        var n = session.Results.CopyTo(row.Start, buffer[..row.Length]);
+        var points = owner.Points;
+        var lines = new LineVisual[points.Count + 1];
+        for (var i = 0; i < points.Count; i++)
+        {
+            var point = points[i];
+            lines[i] = LineVisual.Build(m, b, m.Text(PointText.Name(point.Role), b.Muted, m.SmallFontSize), point.Results, point.FirstSequence, row,
+                r => point.Classify(r, classifier));
+        }
 
-        var prefix = m.Text(n > 0 ? SignalGridText.Clock(SignalGridText.At(info, buffer[0].OffsetMs)) : "", b.Muted);
+        lines[^1] = LineVisual.Build(m, b, points.Count == 0 ? null : m.Text(PointText.Destination, b.Text, m.SmallFontSize), results, 0, row,
+            r => classifier.Classify(r, info.Profile));
+        var clock = row.Start < results.Count ? SignalGridText.Clock(SignalGridText.At(info, results[row.Start].OffsetMs)) : "";
+        return new RowVisual { Prefix = m.Text(clock, b.Muted), Lines = lines };
+    }
+}
+
+/// <summary>Symboles d'un point (ou de la destination) sur une ligne.</summary>
+internal sealed class LineVisual
+{
+    /// <summary>Nom du point ; <c>null</c> dans la vue « Destination ».</summary>
+    public required FormattedText? Name { get; init; }
+    public required FormattedText?[] Groups { get; init; }
+    /// <summary>Plages de colonnes perdues, bornes comprises (fond rouge léger).</summary>
+    public required IReadOnlyList<(int First, int Last)> LostRuns { get; init; }
+    public required bool HasPending { get; init; }
+
+    /// <summary>Les cases d'avant <paramref name="firstSequence"/> (première séquence mesurée) restent vides.</summary>
+    public static LineVisual Build(GridMetrics m, GridBrushes b, FormattedText? name, IResultStore results, int firstSequence, in GridRow row,
+                                   Func<ProbeResult, SignalLevel> classify)
+    {
+        Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.MaxSymbolsPerRow];
+        var n = results.CopyTo(row.Start, buffer[..row.Length]);
         var groups = new FormattedText?[(n + SignalGridLayout.GroupSize - 1) / SignalGridLayout.GroupSize];
         Span<char> chars = stackalloc char[SignalGridLayout.GroupSize];
         Span<SignalLevel> levels = stackalloc SignalLevel[SignalGridLayout.GroupSize];
         var lostRuns = new List<(int First, int Last)>();
+        var hasPending = n < row.Length;
 
         for (var g = 0; g * SignalGridLayout.GroupSize < n; g++)
         {
@@ -587,9 +715,10 @@ internal sealed class RowVisual
             var len = Math.Min(SignalGridLayout.GroupSize, n - start);
             for (var i = 0; i < len; i++)
             {
-                var level = classifier.Classify(buffer[start + i], info.Profile);
+                var level = classify(buffer[start + i]);
                 levels[i] = level;
                 chars[i] = SignalSymbols.ToChar(level);
+                hasPending |= level == SignalLevel.Pending && row.Start + start + i >= firstSequence;
                 if (level != SignalLevel.Lost) continue;
                 var column = start + i;
                 if (lostRuns.Count > 0 && lostRuns[^1].Last == column - 1) lostRuns[^1] = (lostRuns[^1].First, column);
@@ -610,7 +739,7 @@ internal sealed class RowVisual
             groups[g] = text;
         }
 
-        return new RowVisual { Prefix = prefix, Groups = groups, LostRuns = lostRuns };
+        return new LineVisual { Name = name, Groups = groups, LostRuns = lostRuns, HasPending = hasPending };
     }
 }
 
@@ -619,7 +748,7 @@ internal sealed class SignalGridCanvas : Control
 {
     private readonly SignalGrid _owner;
     private Point? _pointer;
-    private (int Row, int Column) _hover = (-1, -1);
+    private (int Row, int Line, int Column) _hover = (-1, -1, -1);
 
     public SignalGridCanvas(SignalGrid owner)
     {
@@ -632,7 +761,7 @@ internal sealed class SignalGridCanvas : Control
     public void ClearHover()
     {
         _pointer = null;
-        _hover = (-1, -1);
+        _hover = (-1, -1, -1);
         _owner.HidePopup();
     }
 
@@ -675,31 +804,36 @@ internal sealed class SignalGridCanvas : Control
         if (!e.Handled && _owner.HandleKey(e.Key)) e.Handled = true;
     }
 
-    private (int Row, int Column) HitTest(Point p)
+    /// <summary>Ligne, rang dans son bloc (points puis destination) et colonne ; -1 : hors de la grille, ou sur l'heure et le nom.</summary>
+    private (int Row, int Line, int Column) HitTest(Point p)
     {
+        var none = (-1, -1, -1);
         var m = _owner.Metrics;
         var layout = _owner.Layout;
-        if (p.Y < m.HeaderHeight || p.X > m.GridRight + m.CellWidth) return (-1, -1);
-        var r = (int)Math.Floor((p.Y - m.HeaderHeight - m.PadTop + _owner.Offset) / m.RowHeight);
-        if (r < 0 || r >= layout.RowCount) return (-1, -1);
+        if (p.Y < m.HeaderHeight || p.X > m.GridRight + m.CellWidth) return none;
+        var y = p.Y - m.HeaderHeight + _owner.Offset;
+        var r = _owner.RowAt(y);
+        if (r < 0 || r >= layout.RowCount) return none;
 
         ref readonly var row = ref layout[r];
-        if (row.Kind != GridRowKind.Data) return (r, -1);
+        if (row.Kind != GridRowKind.Data) return (r, -1, -1);
+        var line = (int)((y - _owner.TopOf(r)) / m.RowHeight);
+        if (line >= m.BlockLines) return none;              // espace entre deux blocs
 
         var x = p.X - m.GridLeft;
-        if (x < 0) return (r, -1);                          // préfixe horaire : résumé de la ligne
+        if (x < 0) return (r, line, -1);                    // préfixe : résumé de la ligne
         var g = (int)(x / m.GroupWidth);
         var inGroup = x - g * m.GroupWidth;
-        if (g >= m.Groups || inGroup >= m.CellWidth * SignalGridLayout.GroupSize) return (-1, -1);
+        if (g >= m.Groups || inGroup >= m.CellWidth * SignalGridLayout.GroupSize) return none;
         var c = g * SignalGridLayout.GroupSize + (int)(inGroup / m.CellWidth);
-        return c < row.Length ? (r, c) : (-1, -1);
+        return c < row.Length ? (r, line, c) : none;
     }
 
     private void UpdateHover(Point p)
     {
         var session = _owner.Session;
         var info = session?.Info;
-        var hit = info is null ? (-1, -1) : HitTest(p);
+        var hit = info is null ? (-1, -1, -1) : HitTest(p);
         if (hit != _hover) InvalidateVisual();
         _hover = hit;
 
@@ -713,7 +847,7 @@ internal sealed class SignalGridCanvas : Control
         var b = _owner.Brushes;
         var layout = _owner.Layout;
         ref readonly var row = ref layout[hit.Item1];
-        var rowTop = RowTop(hit.Item1);
+        var rowTop = RowTop(hit.Item1) + Math.Max(0, hit.Item2) * m.RowHeight;
 
         if (row.Kind != GridRowKind.Data)
         {
@@ -723,50 +857,87 @@ internal sealed class SignalGridCanvas : Control
             return;
         }
 
-        if (hit.Item2 < 0)
+        var point = hit.Item2 < _owner.Points.Count ? _owner.Points[hit.Item2] : null;   // null : la destination
+        if (hit.Item3 < 0)
         {
-            ShowRowSummary(session, info, row, rowTop);
+            ShowRowSummary(session, info, point, row, rowTop);
             return;
         }
 
-        var seq = row.Start + hit.Item2;
+        var seq = row.Start + hit.Item3;
         if (seq >= session.Results.Count) { _owner.HidePopup(); return; }
-        var result = session.Results[seq];
-        var level = _owner.Classifier.Classify(result, info.Profile);
-        var when = SignalGridText.ClockMs(SignalGridText.At(info, result.OffsetMs));
-        var detailText = SignalGridText.ProbeDetail(result, level, session.Options.Probe.TimeoutMs);
-        var cellX = m.ColumnX(hit.Item2);
-        _owner.ShowPopup(Lang.T($"{when} · ping n° {seq + 1}", $"{when} · ping #{seq + 1}"), detailText,
-            level == SignalLevel.Pending ? b.Muted : b.ForLevel(level),
-            new Rect(cellX, rowTop, m.CellWidth, m.RowHeight));
+        var sent = session.Results[seq];
+        var when = SignalGridText.ClockMs(SignalGridText.At(info, sent.OffsetMs));
+        var anchor = new Rect(m.ColumnX(hit.Item3), rowTop, m.CellWidth, m.RowHeight);
+        var timeoutMs = session.Options.Probe.TimeoutMs;
+        var number = Lang.T($"ping n° {seq + 1}", $"ping #{seq + 1}");
+        if (point is null)
+        {
+            var name = _owner.Points.Count == 0 ? "" : $"{PointText.Destination} · ";
+            ShowPing($"{when} · {name}{number}", sent, _owner.Classifier.Classify(sent, info.Profile));
+            return;
+        }
+
+        var pointTitle = $"{when} · {PointText.Name(point.Role)} ({point.Address}) · {number}";
+        if (seq < point.FirstSequence || seq >= point.Results.Count)
+        {
+            _owner.ShowPopup(pointTitle, Lang.T("Pas de mesure : son adresse n'était pas encore connue.",
+                "No measurement: its address was not known yet."), b.Muted, anchor);
+            return;
+        }
+
+        var result = point.Results[seq];
+        ShowPing(pointTitle, result, point.Classify(result, _owner.Classifier));
+
+        void ShowPing(string title, in ProbeResult r, SignalLevel level) =>
+            _owner.ShowPopup(title, SignalGridText.ProbeDetail(r, level, timeoutMs),
+                level is SignalLevel.Pending or SignalLevel.Silent ? b.Muted : b.ForLevel(level), anchor);
     }
 
-    private void ShowRowSummary(IMonitoringSession session, SessionInfo info, in GridRow row, double rowTop)
+    private void ShowRowSummary(IMonitoringSession session, SessionInfo info, TestPoint? point, in GridRow row, double rowTop)
     {
         var m = _owner.Metrics;
         Span<ProbeResult> buffer = stackalloc ProbeResult[SignalGridLayout.MaxSymbolsPerRow];
         var n = session.Results.CopyTo(row.Start, buffer[..row.Length]);
-        int ok = 0, lost = 0, max = -1, sum = 0;
+        if (n == 0) { _owner.HidePopup(); return; }
+        var from = SignalGridText.Clock(SignalGridText.At(info, buffer[0].OffsetMs));
+        var to = SignalGridText.Clock(SignalGridText.At(info, buffer[n - 1].OffsetMs));
+        var title = $"{from} → {to}";
+        var anchor = new Rect(m.Left, rowTop, m.PrefixWidth - m.CellWidth, m.RowHeight);
+        if (point is not null)
+        {
+            title = $"{PointText.Name(point.Role)} ({point.Address}) · {title}";
+            n = point.Results.CopyTo(row.Start, buffer[..row.Length]);
+            if (!point.HasReplied)
+            {
+                _owner.ShowPopup(title, SignalGridText.SilentPoint, _owner.Brushes.Muted, anchor);
+                return;
+            }
+        }
+        else if (_owner.Points.Count > 0)
+        {
+            title = $"{PointText.Destination} · {title}";
+        }
+
+        int sent = 0, ok = 0, lost = 0, max = -1, sum = 0;
         for (var i = 0; i < n; i++)
         {
             ref readonly var r = ref buffer[i];
+            if (r.OffsetMs < 0) continue;   // avant la première mesure du point
+            sent++;
             if (r.IsSuccess) { ok++; sum += r.RttMs; max = Math.Max(max, r.RttMs); }
             else if (r.IsFailure) lost++;
         }
 
-        if (n == 0) { _owner.HidePopup(); return; }
-        var from = SignalGridText.Clock(SignalGridText.At(info, buffer[0].OffsetMs));
-        var to = SignalGridText.Clock(SignalGridText.At(info, buffer[n - 1].OffsetMs));
-        var detail = Lang.T($"{n} pings · {lost} perdu{(lost > 1 ? "s" : "")}", $"{n} pings · {lost} lost")
+        var detail = Lang.T($"{sent} pings · {lost} perdu{(lost > 1 ? "s" : "")}", $"{sent} pings · {lost} lost")
                      + (ok > 0 ? Lang.T($" · moy. {sum / ok} ms · max {max} ms", $" · avg. {sum / ok} ms · max {max} ms") : "");
-        _owner.ShowPopup($"{from} → {to}", detail, lost > 0 ? _owner.Brushes.Lost : _owner.Brushes.Muted,
-            new Rect(m.Left, rowTop, m.PrefixWidth - m.CellWidth, m.RowHeight));
+        _owner.ShowPopup(title, detail, lost > 0 ? _owner.Brushes.Lost : _owner.Brushes.Muted, anchor);
     }
 
     private double RowTop(int row)
     {
         var m = _owner.Metrics;
-        return Math.Round(m.HeaderHeight + m.PadTop + row * m.RowHeight - _owner.Offset);
+        return Math.Round(m.HeaderHeight + _owner.TopOf(row) - _owner.Offset);
     }
 
     public override void Render(DrawingContext context)
@@ -799,8 +970,8 @@ internal sealed class SignalGridCanvas : Control
         var viewHeight = Math.Max(0, size.Height - viewTop);
         using (context.PushClip(new Rect(0, viewTop, size.Width, viewHeight)))
         {
-            var first = Math.Max(0, (int)Math.Floor((_owner.Offset - m.PadTop) / m.RowHeight));
-            var last = Math.Min(layout.RowCount - 1, (int)Math.Floor((_owner.Offset + viewHeight - m.PadTop) / m.RowHeight));
+            var first = Math.Max(0, _owner.RowAt(_owner.Offset));
+            var last = Math.Min(layout.RowCount - 1, _owner.RowAt(_owner.Offset + viewHeight));
             var textDy = Math.Round((m.RowHeight - m.LineHeight) / 2);
 
             for (var r = first; r <= last; r++)
@@ -809,7 +980,7 @@ internal sealed class SignalGridCanvas : Control
                 var top = RowTop(r);
 
                 if (_hover.Row == r)
-                    context.FillRectangle(b.HoverBand, new Rect(m.Left - 6, top, m.GridRight - m.Left + 12, m.RowHeight));
+                    context.FillRectangle(b.HoverBand, new Rect(m.Left - 6, top + Math.Max(0, _hover.Line) * m.RowHeight, m.GridRight - m.Left + 12, m.RowHeight));
 
                 if (row.Kind == GridRowKind.Data)
                     DrawDataRow(context, m, b, r, row, info, top, textDy);
@@ -838,22 +1009,29 @@ internal sealed class SignalGridCanvas : Control
     {
         var visual = _owner.GetRowVisual(index, row, info);
 
-        // Fond rouge léger sous les pertes, par plages contiguës (les intervalles entre groupes inclus).
-        foreach (var (first, last) in visual.LostRuns)
-        {
-            var x0 = m.ColumnX(first);
-            var x1 = m.ColumnX(last) + m.CellWidth;
-            context.FillRectangle(b.LostCell, new Rect(x0, top + 1, x1 - x0, m.RowHeight - 2));
-        }
-
-        if (_hover.Row == index && _hover.Column >= 0)
-            context.FillRectangle(b.HoverCell, new Rect(m.ColumnX(_hover.Column) - 1, top, m.CellWidth + 2, m.RowHeight));
-
         context.DrawText(visual.Prefix, new Point(m.Left, top + textDy));
-        for (var g = 0; g < visual.Groups.Length; g++)
+        for (var l = 0; l < visual.Lines.Length; l++)
         {
-            if (visual.Groups[g] is { } text)
-                context.DrawText(text, new Point(m.ColumnX(g * SignalGridLayout.GroupSize), top + textDy));
+            var line = visual.Lines[l];
+            var y = top + l * m.RowHeight;
+            if (line.Name is { } name) context.DrawText(name, new Point(m.NameLeft, y + Math.Round((m.RowHeight - name.Height) / 2)));
+
+            // Fond rouge léger sous les pertes, par plages contiguës (les intervalles entre groupes inclus).
+            foreach (var (first, last) in line.LostRuns)
+            {
+                var x0 = m.ColumnX(first);
+                var x1 = m.ColumnX(last) + m.CellWidth;
+                context.FillRectangle(b.LostCell, new Rect(x0, y + 1, x1 - x0, m.RowHeight - 2));
+            }
+
+            if (_hover.Row == index && _hover.Line == l && _hover.Column >= 0)
+                context.FillRectangle(b.HoverCell, new Rect(m.ColumnX(_hover.Column) - 1, y, m.CellWidth + 2, m.RowHeight));
+
+            for (var g = 0; g < line.Groups.Length; g++)
+            {
+                if (line.Groups[g] is { } text)
+                    context.DrawText(text, new Point(m.ColumnX(g * SignalGridLayout.GroupSize), y + textDy));
+            }
         }
     }
 
@@ -866,7 +1044,7 @@ internal sealed class SignalGridCanvas : Control
 
         var label = m.Text(SignalGridText.MarkerLabel(layout, row, info, state), brush, m.SmallFontSize);
         var labelY = top + Math.Round((m.RowHeight - label.Height) / 2);
-        var x = m.GridLeft;
+        var x = m.NameLeft;
         // Pastille de couleur, puis libellé et filet jusqu'au bord droit de la grille.
         var dot = Math.Round(m.CellWidth * 0.6);
         context.FillRectangle(brush, new Rect(x, top + Math.Round((m.RowHeight - dot) / 2), dot, dot), (float)(dot / 2));
@@ -959,7 +1137,6 @@ internal sealed class SignalOverviewBar : Control
     private void Rebuild(double height, double scale)
     {
         var layout = _owner.Layout;
-        var m = _owner.Metrics;
         var size = Math.Max(0, (int)Math.Ceiling(height));
         if (_pixels.Length != size)
         {
@@ -975,9 +1152,9 @@ internal sealed class SignalOverviewBar : Control
         for (var r = 0; r < layout.RowCount; r++)
         {
             ref readonly var row = ref layout[r];
-            var top = (m.PadTop + r * m.RowHeight) * scale;
+            var top = _owner.TopOf(r) * scale;
             var y0 = Math.Clamp((int)Math.Floor(top), 0, size - 1);
-            var y1 = Math.Clamp((int)Math.Ceiling(top + m.RowHeight * scale), y0 + 1, size);
+            var y1 = Math.Clamp((int)Math.Ceiling(_owner.TopOf(r + 1) * scale), y0 + 1, size);
             for (var y = y0; y < y1; y++)
             {
                 ref var sum = ref _sums[y];

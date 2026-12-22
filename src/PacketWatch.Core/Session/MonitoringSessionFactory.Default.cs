@@ -1,6 +1,5 @@
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Host;
-using PacketWatch.Core.Multi;
 using PacketWatch.Core.Nearby;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Probing;
@@ -42,28 +41,8 @@ public static class MonitoringSessionFactoryDefaults
             boundPingSenderFactory: binding => new NativeIcmpSender(binding),
             boundPathTrackerFactory: (options, time, binding) => NewPathTracker(options, time, new NativeIcmpSender(binding)),
             interfaceRoutes: new InterfaceRouteResolver(routes),
-            hostMonitors: HostMonitors);
-    }
-
-    /// <summary>
-    /// Fabrique des multi-cibles (lot 29) : mêmes envois que les tests (automatique .NET ; carte imposée → <see cref="NativeIcmpSender"/>
-    /// lié, un par couloir), passerelle / DNS de la carte, opérateur par la découverte du lot 13, relevé du poste partagé.
-    /// </summary>
-    public static MultiTargetSessionFactory CreateMulti(PingSenderPolicy? policy = null)
-    {
-        var routes = new RouteResolver();
-        return new(
-            new DestinationResolver(),
-            routes,
-            new SignalClassifier(),
-            () => new PingSender(),
-            boundSender: binding => new NativeIcmpSender(binding),
-            policy: policy ?? PingSenderPolicy.Default,
-            interfaceRoutes: new InterfaceRouteResolver(routes),
-            gateways: new CardGatewayLocator(),
-            operators: new PathOperatorDiscovery(binding => binding is null ? new TtlPingSender() : new NativeIcmpSender(binding)),
-            networkMonitor: () => new NetworkChangeMonitor(),
-            hostMonitors: HostMonitors);
+            hostMonitors: HostMonitors,
+            pointSenderFactory: binding => binding is null ? new PingSender() : new NativeIcmpSender(binding));
     }
 
     private static PathTracker NewPathTracker(PathOptions options, TimeProvider time, ITtlPingSender sender) => new(

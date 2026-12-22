@@ -192,6 +192,18 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     /// <summary>Test affiché par <c>SignalGrid</c> ; suit <c>_session</c>.</summary>
     [ObservableProperty] public partial IMonitoringSession? DisplayedSession { get; private set; }
 
+    /// <summary>Vue de la grille : « Tous les points » (vrai) ou « Destination » ; propre à l'onglet.</summary>
+    [ObservableProperty] public partial bool ShowPoints { get; private set; }
+
+    [RelayCommand]
+    private void ViewDestination() => ShowPoints = false;
+
+    [RelayCommand]
+    private void ViewPoints() => ShowPoints = true;
+
+    /// <summary>Au moins un autre point est interrogé : le choix de la vue est proposé.</summary>
+    [ObservableProperty] public partial bool HasPoints { get; private set; }
+
     /// <summary>Détail « Chemin réseau » du panneau de droite.</summary>
     public PathPanelViewModel Path { get; }
 
@@ -619,6 +631,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         CanEditSettings = !_disposed && _starting is null && !HasActiveTest;
         CanChooseInterface = CanEditSettings && SupportsInterfaceSelection;
         Service.HasTest = !_disposed && s?.Info is not null;
+        HasPoints = s?.Points.Count > 0;
 
         StatusText = _starting is not null ? Lang.T("Résolution de la destination…", "Resolving the destination…")
             : _stopping ? Lang.T("Arrêt en cours…", "Stopping…")
@@ -780,6 +793,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
                 Host = s.Host?.Current,
                 IsHostSuspected = Host.HasCause,
                 LossThresholdPercent = Path.LossThresholdPercent,
+                Internet = s.Points.FirstOrDefault(p => p.Role == TestPointRole.Internet),
             });
         }
         catch (Exception ex)

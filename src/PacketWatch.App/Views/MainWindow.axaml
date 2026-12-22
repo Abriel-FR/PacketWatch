@@ -7,7 +7,7 @@
         x:Class="PacketWatch.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="PacketWatch — Network Signal Monitor"
-        Width="1380" Height="700" MinWidth="720" MinHeight="480"
+        Width="1380" Height="700" MinWidth="720" MinHeight="560"
         Icon="/Assets/PacketWatch.ico"
         Background="{StaticResource WindowBackgroundBrush}">
 
@@ -201,12 +201,9 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                       <PathIcon Width="14" Height="14" Margin="0,0,8,0" IsVisible="{Binding IsNearby}"
                                 Data="M12,18 A1.6,1.6 0 1 1 12,21.2 A1.6,1.6 0 1 1 12,18 Z M7.3,15.2 A6.8,6.8 0 0 1 16.7,15.2 L15.3,16.6 A4.8,4.8 0 0 0 8.7,16.6 Z M4.1,12 A11.3,11.3 0 0 1 19.9,12 L18.5,13.4 A9.3,9.3 0 0 0 5.5,13.4 Z M0.9,8.8 A15.8,15.8 0 0 1 23.1,8.8 L21.7,10.2 A13.8,13.8 0 0 0 2.3,10.2 Z" />
-                      <!-- Lot 30 : icône « couloirs » du multi-cibles -->
-                      <PathIcon Width="12" Height="12" Margin="0,0,8,0" IsVisible="{Binding IsMulti}"
-                                Data="M0,1 H12 V3 H0 Z M0,5 H12 V7 H0 Z M0,9 H12 V11 H0 Z" />
                       <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
                                IsVisible="{Binding HasState}"
-                               Fill="{Binding Dot, Converter={x:Static v:StabilityBrushConverter.Instance}}" />
+                               Fill="{Binding Stability, Converter={x:Static v:StabilityBrushConverter.Instance}}" />
                       <TextBlock Text="{Binding Title}" MaxWidth="240" TextTrimming="CharacterEllipsis"
                                  VerticalAlignment="Center" />
                     </StackPanel>
@@ -225,19 +222,11 @@
         </ItemsControl>
       </ScrollViewer>
 
-      <!-- « + » : Nouveau test · Nouveau diagnostic multi-cibles (lot 30) ; grisé à 6 onglets (tests + multi-cibles) -->
-      <Button Grid.Column="1" Classes="tabadd" IsEnabled="{Binding CanAddTest}"
+      <!-- « + » : nouveau test ; grisé à 6 onglets -->
+      <Button Grid.Column="1" Classes="tabadd" Command="{Binding NewTestCommand}"
+              AutomationProperties.Name="{x:Static l:Ui.NewTest}"
               ToolTip.Tip="{Binding AddTestTooltip}" ToolTip.ShowOnDisabled="True">
         <PathIcon Data="M5,0 H7 V5 H12 V7 H7 V12 H5 V7 H0 V5 H5 Z" />
-        <Button.Flyout>
-          <MenuFlyout Placement="BottomEdgeAlignedLeft">
-            <MenuItem Header="{x:Static l:Ui.NewTest}" Command="{Binding NewTestCommand}" />
-            <MenuItem Header="{Binding MultiTargetText}" Command="{Binding NewMultiTargetCommand}" />
-            <Separator />
-            <!-- Lot 32 : un fichier par onglet ouvert, dans un dossier choisi -->
-            <MenuItem Header="{x:Static l:Ui.ExportAll}" Command="{Binding ExportAllCommand}" />
-          </MenuFlyout>
-        </Button.Flyout>
       </Button>
 
       <!-- Avertissements de la ligne de commande (§6.4) et de la limite d'onglets -->
@@ -247,7 +236,7 @@
                  ToolTip.Tip="{Binding NoticeTooltip}" ToolTip.ShowDelay="250"
                  IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
-      <!-- Lot 32 : « Tout exporter… » (aussi dans le menu « + », inaccessible à 6 onglets) -->
+      <!-- Lot 32 : « Tout exporter… » -->
       <Button Grid.Column="3" Classes="action" Margin="8,0,0,4" VerticalAlignment="Center"
               Command="{Binding ExportAllCommand}" ToolTip.Tip="{Binding ExportAllTooltip}" ToolTip.ShowOnDisabled="True">
         <StackPanel Orientation="Horizontal">
@@ -335,9 +324,6 @@
         </DataTemplate>
         <DataTemplate DataType="vm:TestTabViewModel">
           <v:TestTabView />
-        </DataTemplate>
-        <DataTemplate DataType="vm:MultiTargetTabViewModel">
-          <v:MultiTargetTabView Margin="12" />
         </DataTemplate>
       </ContentControl.DataTemplates>
     </ContentControl>

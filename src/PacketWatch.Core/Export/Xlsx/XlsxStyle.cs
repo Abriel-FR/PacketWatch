@@ -51,7 +51,7 @@ public enum XlsxStyle
     /// <summary>Ligne de marquage de la grille du rapport (pause, coupure) : fond « Gap », texte gras aligné à gauche. Lot 21.</summary>
     GapLabel,
     /// <summary>
-    /// Ligne de marquage d'un événement du poste (grille du récap, couloirs du multi-cibles) : fond bleu #58A6FF des marquages
+    /// Ligne de marquage d'un événement du poste (grille du récap, points) : fond bleu #58A6FF des marquages
     /// de l'appli, texte gras sombre aligné à gauche. Lot 31.
     /// </summary>
     HostLabel,

@@ -32,7 +32,7 @@ PacketWatch interroge une destination plusieurs fois par seconde et dessine chaq
 | --- | --- |
 | Ma connexion est-elle stable ? | la grille de signal et le voyant |
 | D'où viennent ces coupures de temps en temps ? | un test long, qui date chaque coupure |
-| Où les pertes commencent-elles ? | la route et la synthèse d'un test, ou le diagnostic multi-cibles |
+| Où les pertes commencent-elles ? | la vue « Tous les points » et la synthèse d'un test |
 | Un site ou un serveur ne répond pas : qu'est-ce qui bloque ? | la ligne « Service » d'un test |
 | Est-ce mon poste ? | le suivi de la carte réseau |
 | Quelle carte ou quel Wi-Fi est le meilleur ? | deux onglets, deux cartes, la même destination |
@@ -63,9 +63,9 @@ En haut, la **route** montre chaque équipement jusqu'à la destination. À droi
 
 ### Localiser les pertes
 
-Le **diagnostic multi-cibles** interroge au même instant la passerelle, l'opérateur, une référence Internet et la destination. Il en déduit la zone où les pertes commencent.
+À chaque ping vers la destination, PacketWatch interroge aussi, au même instant, la box, l'opérateur et un repère Internet (`1.1.1.1`, sauf pour une destination du réseau local). La vue **« Tous les points »** les montre l'un sous l'autre : la première ligne rouge dit où la coupure commence.
 
-<img src="docs/images/multi-cibles.png" alt="Diagnostic multi-cibles : les pertes commencent à l'accès opérateur" width="100%">
+<img src="docs/images/tous-les-points.png" alt="Vue « Tous les points » : la box répond, l'opérateur et tout ce qui suit perdent en même temps" width="100%">
 
 Le **chemin réseau** suit chaque équipement traversé, et distingue une vraie perte d'un routeur qui limite simplement ses réponses.
 
