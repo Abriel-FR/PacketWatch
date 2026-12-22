@@ -1245,9 +1245,12 @@ internal sealed class SignalOverviewBar : Control
             y = end;
         }
 
+        // Calées sur les pixels de l'écran : à 125 ou 150 %, une ligne aussi fine serait floue et presque invisible.
+        var dpi = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        var line = Math.Max(1, Math.Round(dpi)) / dpi;
         for (var y = 0; y < _ticks.Length; y++)
         {
-            if (_ticks[y] && _pixels[y] != Lost) context.FillRectangle(b.Lost, new Rect(1, y, size.Width - 2, 1));
+            if (_ticks[y] && _pixels[y] != Lost) context.FillRectangle(b.Lost, new Rect(1, Math.Floor(y * dpi) / dpi, size.Width - 2, line));
         }
 
         // Fenêtre visible.
