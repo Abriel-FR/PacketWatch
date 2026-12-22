@@ -58,6 +58,19 @@ public sealed class SignalGridLayoutTests
         Assert.Equal([(GridRowKind.Data, 0, 40), (GridRowKind.Data, 40, 40), (GridRowKind.Data, 80, 40), (GridRowKind.Data, 120, 5)], Rows(layout));
     }
 
+    [Theory]
+    [InlineData("..x....x..", false)]
+    [InlineData("..xx...xx.", false)]
+    [InlineData("...xxx....", true)]
+    public void Only_three_losses_in_a_row_are_an_outage(string pattern, bool outage)
+    {
+        var store = new ResultStore();
+        for (var i = 0; i < pattern.Length; i++)
+            store.Append(new ProbeResult(i, i * 200, (ushort)(pattern[i] == 'x' ? 0 : 5), pattern[i] == 'x' ? ProbeStatus.Timeout : ProbeStatus.Success));
+
+        Assert.Equal(outage, Build(store, pattern.Length, [], 10)[0].HasOutage);
+    }
+
     [Fact]
     public void Widest_rows_count_every_ping()
     {

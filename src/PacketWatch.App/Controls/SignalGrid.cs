@@ -589,7 +589,6 @@ internal sealed class GridBrushes
     public required IBrush PanelBorder { get; init; }
     public required IBrush LostCell { get; init; }
     public required IBrush GoodFaint { get; init; }
-    public required IBrush LostFaint { get; init; }
     public required IBrush HoverBand { get; init; }
     public required IBrush HoverCell { get; init; }
     public required IBrush Thumb { get; init; }
@@ -644,7 +643,6 @@ internal sealed class GridBrushes
             PanelBorder = border,
             LostCell = Faint(lost, 0.18),
             GoodFaint = Faint(good, 0.55),
-            LostFaint = Faint(lost, 0.8),
             HoverBand = new ImmutableSolidColorBrush(Colors.White, 0.045),
             HoverCell = new ImmutableSolidColorBrush(Colors.White, 0.18),
             Thumb = new ImmutableSolidColorBrush(Colors.White, 0.10),
@@ -1068,10 +1066,15 @@ internal sealed class SignalGridCanvas : Control
 internal sealed class SignalOverviewBar : Control
 {
     // Rangs d'affichage d'un pixel de la bande.
-    private const byte None = 0, Good = 1, Medium = 2, Event = 3, Bad = 4, Host = 5, LostFaint = 6, Lost = 7;
+    private const byte None = 0, Good = 1, Medium = 2, Event = 3, Bad = 4, Host = 5, Lost = 6;
+
+    /// <summary>Trait d'une perte isolée : fin et au bord, pour ne pas faire croire à une coupure.</summary>
+    private const double TickWidth = 5;
+    private const int TickHeight = 2;
 
     private readonly SignalGrid _owner;
     private byte[] _pixels = [];
+    private bool[] _ticks = [];
     private PixelSums[] _sums = [];
     private int _builtVersion = -1;
     private double _builtHeight = -1;
@@ -1132,7 +1135,7 @@ internal sealed class SignalOverviewBar : Control
 
     /// <summary>
     /// Agrège les lignes couvertes par chaque pixel (comptes cumulés) puis choisit un rang :
-    /// une perte reste toujours visible, une période dégradée ressort, une latence isolée non.
+    /// une coupure prend toute la largeur, une perte isolée un petit trait, une période dégradée ressort, une latence isolée non.
     /// </summary>
     private void Rebuild(double height, double scale)
     {
@@ -1141,11 +1144,13 @@ internal sealed class SignalOverviewBar : Control
         if (_pixels.Length != size)
         {
             _pixels = new byte[size];
+            _ticks = new bool[size];
             _sums = new PixelSums[size];
         }
         else
         {
             Array.Clear(_pixels);
+            Array.Clear(_ticks);
             Array.Clear(_sums);
         }
 
@@ -1155,6 +1160,7 @@ internal sealed class SignalOverviewBar : Control
             var top = _owner.TopOf(r) * scale;
             var y0 = Math.Clamp((int)Math.Floor(top), 0, size - 1);
             var y1 = Math.Clamp((int)Math.Ceiling(_owner.TopOf(r + 1) * scale), y0 + 1, size);
+            if (row.Lost > 0) _ticks.AsSpan(y0, Math.Min(TickHeight, size - y0)).Fill(true);
             for (var y = y0; y < y1; y++)
             {
                 ref var sum = ref _sums[y];
@@ -1164,6 +1170,7 @@ internal sealed class SignalOverviewBar : Control
                     sum.Medium += row.Medium;
                     sum.Bad += row.Bad;
                     sum.Lost += row.Lost;
+                    sum.Outage |= row.HasOutage;
                 }
                 else if (layout.Markers[row.MarkerIndex].Kind == MarkerKind.NetworkLost)
                 {
@@ -1184,8 +1191,7 @@ internal sealed class SignalOverviewBar : Control
         {
             ref readonly var s = ref _sums[y];
             _pixels[y] =
-                s.Outage || (s.Lost > 0 && s.Lost * 50 >= s.Done) ? Lost                        // ≥ 2 % de pertes
-                : s.Lost > 0 ? LostFaint
+                s.Outage || (s.Lost >= 3 && s.Lost * 20 >= s.Done) ? Lost                       // ≥ 5 % de pertes
                 : s.Host ? Host
                 : s.Done > 0 && s.Bad * 20 >= s.Done && s.Bad >= 2 ? Bad                        // ≥ 5 % de « mauvais »
                 : s.Event ? Event
@@ -1194,7 +1200,7 @@ internal sealed class SignalOverviewBar : Control
                 : None;
         }
 
-        // Un test long tasse plusieurs lignes par pixel : pertes et événements du poste gardent au moins 2 px.
+        // Un test long tasse plusieurs lignes par pixel : coupures et événements du poste gardent au moins 2 px.
         for (var y = size - 1; y > 0; y--)
         {
             if (_pixels[y - 1] >= Host && _pixels[y] < _pixels[y - 1]) _pixels[y] = _pixels[y - 1];
@@ -1235,13 +1241,17 @@ internal sealed class SignalOverviewBar : Control
                 Event => b.Outage,
                 Bad => b.Bad,
                 Host => b.Host,
-                LostFaint => b.LostFaint,
                 Lost => b.Lost,
                 _ => null,
             };
             if (brush is not null)
                 context.FillRectangle(brush, new Rect(1, y, size.Width - 2, end - y));
             y = end;
+        }
+
+        for (var y = 0; y < _ticks.Length; y++)
+        {
+            if (_ticks[y] && _pixels[y] != Lost) context.FillRectangle(b.Lost, new Rect(1, y, TickWidth, 1));
         }
 
         // Fenêtre visible.

@@ -124,7 +124,7 @@ figcaption b{color:var(--muted)}
 .body{display:grid;grid-template-columns:minmax(0,1.45fr) 6px minmax(0,1fr);min-height:220px}
 .body .gridp{padding:10px 8px 10px 12px;display:flex;gap:8px}
 .body .gridp .sg{flex:1;font-size:12px}
-.overview{width:14px;border-radius:3px;background:linear-gradient(180deg,var(--good) 0 58%,var(--lost) 58% 61%,var(--host) 61% 63%,var(--good) 63% 90%,var(--lost) 90% 92%,var(--good) 92%);flex:none}
+.overview{width:14px;border-radius:3px;background:linear-gradient(var(--lost),var(--lost)) 0 90%/6px 3px no-repeat,linear-gradient(180deg,var(--good) 0 58%,var(--lost) 58% 61%,var(--host) 61% 63%,var(--good) 63%);flex:none}
 .split{background:var(--line);opacity:.6;cursor:col-resize}
 .side{padding:8px 10px;border-left:1px solid var(--line);min-width:0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:8px}
@@ -609,7 +609,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start (or Pause and Stop), export.</span></li>
     <li><span class="num">3</span><span><strong>Indicator and route</strong>: the state over the last minute, then every point along the way, from this computer to the destination, with its latency and loss. The upper branch leads to an Internet reference. <strong>Click a point</strong> to open its detail: <a href="#poste">this computer</a> or the <a href="#chemin">network path</a>.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (optional): a port to test in addition to the ping, with the step that blocks. See <a href="#service">Testing a service</a>.</span></li>
-    <li><span class="num">5</span><span><strong>Signal grid</strong>, in “Destination” or <a href="#points">“All points”</a> view, and its <strong>overview strip</strong> on the right: the whole test in miniature, losses in red and computer events in blue.</span></li>
+    <li><span class="num">5</span><span><strong>Signal grid</strong>, in “Destination” or <a href="#points">“All points”</a> view, and its <strong>overview strip</strong> on the right: the whole test in miniature. An outage (3 losses in a row or more) fills the width in red, an isolated loss is a small tick, a computer event is blue.</span></li>
     <li><span class="num">6</span><span><strong>What happened</strong>, most recent first, then the <strong>summary</strong>: where the problem starts and what to check. Drag the separator with the mouse.</span></li>
     <li><span class="num">7</span><span><strong>Legend</strong> (thresholds of the LAN or Internet profile) and <strong>statistics</strong> since the start of the test.</span></li>
   </ol>
