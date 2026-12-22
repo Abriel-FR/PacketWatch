@@ -59,6 +59,32 @@ public static class TestRecap
 
     private const int MinPingsForSilence = 5;
 
+    /// <summary>
+    /// Lit un test entier, en une fois : fichier ouvert pour une comparaison. Un onglet de test tient ces données à jour au fil des pings.
+    /// </summary>
+    public static RecapInput InputFor(IMonitoringSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        var info = session.Info ?? throw new InvalidOperationException("Aucun test démarré.");
+        var count = session.Results.Count;
+        var path = session.Path?.Snapshot();
+        var episodes = new SignalEpisodes();
+        episodes.Reset(session.Results);
+        episodes.Update(count, info.Profile);
+        return new RecapInput(info, session.Statistics)
+        {
+            Episodes = [.. episodes.Closed.Concat(episodes.Open).Select(e => new LocatedEpisode(e,
+                EpisodeLocator.Locate(e, path, hop => session.Path?.GetSamples(hop), session.Results, session.Points)))],
+            Markers = session.GetMarkers(),
+            Correlation = session.Host is { } host
+                ? HostCorrelator.Instance.Correlate(session.Results, count, host.GetEvents(DateTimeOffset.MinValue), info.StartedAt, session.Options.Host)
+                : null,
+            HostOptions = session.Options.Host,
+            Path = path,
+            Points = session.Points,
+        };
+    }
+
     // ── Ce qui s'est passé ───────────────────────────────────────────────
 
     /// <summary>Les <see cref="MaxItems"/> derniers événements du test, du plus récent au plus ancien.</summary>

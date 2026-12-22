@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="serviceTester">Sprint 4 : ligne « Service » des onglets de test ; <c>null</c> → <c>new ServiceTester()</c>.</param>
     /// <param name="pickSavePath">Sprint 5 : boîte native d'enregistrement d'un test (nom proposé), <c>null</c> si annulé ;
     /// <c>null</c> désactive « Enregistrer ».</param>
-    /// <param name="pickTestFile">Sprint 5 : boîte native de choix d'un test à rouvrir, <c>null</c> si annulé ; <c>null</c> désactive « Ouvrir ».</param>
+    /// <param name="pickTestFile">Sprint 5 : boîte native de choix d'un test à rouvrir, <c>null</c> si annulé ; <c>null</c> désactive « Ouvrir » et « Comparer ».</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
@@ -117,7 +117,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     public string LanguageTooltip { get; } = Lang.T("Passer l'application en anglais", "Switch the application to French");
 
     /// <summary>
-    /// Bouton « ENG / FR » : la fenêtre se rouvre aussitôt dans l'autre langue. Avec un onglet de test ouvert, rien n'est
+    /// Bouton « ENG / FR » : la fenêtre se rouvre aussitôt dans l'autre langue. Avec un onglet de test ou de comparaison ouvert, rien n'est
     /// interrompu : le choix est enregistré pour le prochain lancement (un second clic l'annule).
     /// </summary>
     [RelayCommand]
@@ -126,7 +126,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (_disposed) return;
         var displayed = IsEnglish ? UiLanguage.English : UiLanguage.French;
         var other = IsEnglish ? UiLanguage.French : UiLanguage.English;
-        if (TestTabs.Count == 0)
+        if (Tabs.Count == 1)
         {
             Shared.Language = other;
             _switchLanguage?.Invoke(other);
@@ -137,8 +137,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         NoticeTooltip = null;
         Notice = Shared.Language == displayed
             ? Lang.T("Changement de langue annulé.", "Language change canceled.")
-            : Lang.T("L'anglais sera utilisé au prochain lancement : vos onglets de test restent ouverts.",
-                     "French will be used at the next launch: your test tabs stay open.");
+            : Lang.T("L'anglais sera utilisé au prochain lancement : vos onglets restent ouverts.",
+                     "French will be used at the next launch: your tabs stay open.");
     }
 
     // ── Onglets ──────────────────────────────────────────────────────────
@@ -250,15 +250,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (_disposed) return null;
         if (reading.Session is not { } session)
         {
-            var name = System.IO.Path.GetFileName(path);
-            Notice = reading.Error switch
-            {
-                TestFileError.CannotRead => Lang.T($"Impossible de lire « {name} ».", $"Could not read “{name}”."),
-                TestFileError.NewerVersion => Lang.T($"« {name} » vient d'une version plus récente de PacketWatch.",
-                    $"“{name}” comes from a newer version of PacketWatch."),
-                _ => Lang.T($"« {name} » n'est pas un test PacketWatch, ou le fichier est abîmé.",
-                    $"“{name}” is not a PacketWatch test, or the file is damaged."),
-            };
+            Notice = ReadingErrorMessage(reading.Error, path);
             NoticeTooltip = Notice + Environment.NewLine + path;
             return null;
         }
@@ -266,6 +258,33 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var tab = OpenTestTab(session.Options.Destination, null);
         tab?.Reopen(session);
         return tab;
+    }
+
+    internal static string ReadingErrorMessage(TestFileError error, string path)
+    {
+        var name = System.IO.Path.GetFileName(path);
+        return error switch
+        {
+            TestFileError.CannotRead => Lang.T($"Impossible de lire « {name} ».", $"Could not read “{name}”."),
+            TestFileError.NewerVersion => Lang.T($"« {name} » vient d'une version plus récente de PacketWatch.",
+                $"“{name}” comes from a newer version of PacketWatch."),
+            _ => Lang.T($"« {name} » n'est pas un test PacketWatch, ou le fichier est abîmé.",
+                $"“{name}” is not a PacketWatch test, or the file is damaged."),
+        };
+    }
+
+    // ── Comparaison (sprint 6) ───────────────────────────────────────────
+
+    private bool CanCompare() => _pickTestFile is not null;
+
+    /// <summary>« Comparer » : nouvel onglet avant / après. Il n'envoie rien : la limite des onglets de test ne le concerne pas.</summary>
+    [RelayCommand(CanExecute = nameof(CanCompare))]
+    private void Compare()
+    {
+        if (_disposed || _pickTestFile is null) return;
+        var tab = new ComparisonTabViewModel(_pickTestFile);
+        Tabs.Add(tab);
+        SelectedTab = tab;
     }
 
     /// <summary>
@@ -348,6 +367,15 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     [RelayCommand]
     private async Task CloseTabAsync(TabViewModel? tab)
     {
+        if (tab is ComparisonTabViewModel && !_disposed)
+        {
+            var index = Tabs.IndexOf(tab);
+            if (index < 0) return;
+            Tabs.RemoveAt(index);
+            if (ReferenceEquals(SelectedTab, tab)) SelectedTab = Tabs[index - 1];
+            return;
+        }
+
         if (tab is not TestTabViewModel test || !Tabs.Contains(test) || _disposed) return;
         if (!test.NeedsCloseConfirmation)
         {

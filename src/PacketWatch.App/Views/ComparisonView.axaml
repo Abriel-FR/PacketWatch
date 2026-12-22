@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:PacketWatch.App.Localization"
+             xmlns:vm="using:PacketWatch.App.ViewModels"
+             xmlns:v="using:PacketWatch.App.Views"
+             xmlns:a="using:PacketWatch.Core.Analysis"
+             x:Class="PacketWatch.App.Views.ComparisonView"
+             x:DataType="vm:ComparisonTabViewModel">
+  <!-- Comparaison avant / après : les deux tests, la conclusion, puis le tableau des mesures.
+       Styles communs (panel, action, value) : ceux de MainWindow. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <DataTemplate x:Key="SlotTemplate" x:DataType="vm:ComparisonSlotViewModel">
+      <Border Classes="panel" Padding="16,12" MinHeight="116">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="muted" Text="{Binding Label}" />
+            <StackPanel Spacing="4" IsVisible="{Binding IsLoaded}" Background="Transparent" ToolTip.Tip="{Binding FilePath}">
+              <TextBlock Classes="heading" Text="{Binding Destination}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Text="{Binding Details}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Synthesis}" TextWrapping="Wrap"
+                         Foreground="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+            </StackPanel>
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource SignalLostBrush}"
+                       IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="action" Classes.accent="{Binding !IsLoaded}" Margin="0" VerticalAlignment="Top"
+                  Content="{Binding PickText}" Command="{Binding PickCommand}" />
+        </Grid>
+      </Border>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="20,16" Spacing="14" MaxWidth="1180">
+      <StackPanel Spacing="4">
+        <TextBlock Classes="heading" Text="{x:Static l:Ui.CompareTitle}" />
+        <TextBlock Classes="muted" Text="{x:Static l:Ui.CompareHint}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+        <ContentControl x:Name="BeforeSlot" Content="{Binding Before}" ContentTemplate="{StaticResource SlotTemplate}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        <Button Grid.Column="1" Classes="action" MinWidth="0" Margin="0" VerticalAlignment="Center"
+                Content="{x:Static l:Ui.SwapTests}" Command="{Binding SwapCommand}" ToolTip.Tip="{x:Static l:Ui.SwapTestsTip}" />
+        <ContentControl x:Name="AfterSlot" Grid.Column="2" Content="{Binding After}" ContentTemplate="{StaticResource SlotTemplate}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+      </Grid>
+
+      <ContentControl Content="{Binding Result}" HorizontalContentAlignment="Stretch"
+                      IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl.ContentTemplate>
+          <DataTemplate x:DataType="a:ComparisonResult">
+            <StackPanel Spacing="14">
+              <Border Classes="panel" Padding="16,14">
+                <StackPanel Spacing="6">
+                  <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding Headline}"
+                             Foreground="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                  <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Note}" TextWrapping="Wrap" Classes="muted"
+                             IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+              </Border>
+              <ItemsControl ItemsSource="{Binding Warnings}" IsVisible="{Binding HasWarnings}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="4,0,0,4">
+                      <TextBlock Text="⚠" Foreground="{StaticResource SignalMediumBrush}" />
+                      <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Border Classes="panel" Padding="16,6">
+                <StackPanel>
+                  <Grid ColumnDefinitions="3*,2*,2*,3*" ColumnSpacing="12" Margin="0,6">
+                    <TextBlock Classes="muted" Text="{x:Static l:Ui.Measurement}" />
+                    <TextBlock Grid.Column="1" Classes="muted" Text="{x:Static l:Ui.Before}" />
+                    <TextBlock Grid.Column="2" Classes="muted" Text="{x:Static l:Ui.After}" />
+                    <TextBlock Grid.Column="3" Classes="muted" Text="{x:Static l:Ui.Difference}" />
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="a:ComparisonRow">
+                        <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,1,0,0" Padding="0,8">
+                          <Grid ColumnDefinitions="3*,2*,2*,3*" ColumnSpacing="12">
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Before}" />
+                            <TextBlock Grid.Column="2" Classes="cell" Text="{Binding After}" />
+                            <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Change}"
+                                       Foreground="{Binding Trend, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </DataTemplate>
+        </ContentControl.ContentTemplate>
+      </ContentControl>
+
+      <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Button x:Name="CopyButton" Classes="action" Margin="0" Content="{x:Static l:Ui.CopyComparison}" Click="OnCopyClick"
+                ToolTip.Tip="{x:Static l:Ui.CopyComparisonTip}" />
+        <TextBlock Classes="muted" Text="{x:Static l:Ui.Copied}" VerticalAlignment="Center" IsVisible="{Binding IsCopied}" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

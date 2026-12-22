@@ -8,8 +8,10 @@ using Avalonia.VisualTree;
 using PacketWatch.App.Controls;
 using PacketWatch.App.ViewModels;
 using PacketWatch.App.Views;
+using PacketWatch.Core.Analysis;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Saving;
+using PacketWatch.Core.Statistics;
 
 namespace PacketWatch.UiTests;
 
@@ -218,6 +220,51 @@ public sealed class TestScreenTests
         finally
         {
             System.IO.File.Delete(path);
+        }
+    });
+
+    [Theory]
+    [InlineData(1380, 700, UiLanguage.French)]
+    [InlineData(720, 560, UiLanguage.English)]
+    public Task Comparison_fits_the_window(double width, double height, UiLanguage language) => Show(width, height, language, (window, tab) =>
+    {
+        var folder = System.IO.Directory.CreateTempSubdirectory("pw-ui-").FullName;
+        try
+        {
+            var path = System.IO.Path.Combine(folder, "test.pwtest");
+            Assert.True(TestFile.Write(tab.DisplayedSession!, path).Success);
+            var measures = TestMeasures.From(TestFile.Read(path).Session!);
+            var vm = (MainWindowViewModel)window.DataContext!;
+            var comparison = new ComparisonTabViewModel(() => Task.FromResult<string?>(null));
+            vm.Tabs.Add(comparison);
+            vm.SelectedTab = comparison;
+            Render(window);
+            Assert.Contains(comparison.Before.PickText, VisibleTexts(window));
+
+            // Avant : 10 min avec des coupures ; après : 10 min sans perte.
+            comparison.Before.Show(measures with { MeasuredMs = 600_000, Outages = 8, LossRuns = 8, LongestOutageMs = 2000 }, path);
+            comparison.After.Show(measures with
+            {
+                MeasuredMs = 600_000, Outages = 0, LossRuns = 0, LongestOutageMs = 0, StartedAt = measures.StartedAt.AddHours(1),
+                Statistics = new StatisticsSnapshot(3000, 3000, 0, 9, 11, 30, 0, null, 1.2),
+                Synthesis = new RecapSynthesis(RecapTone.Good, Lang.T("Aucune anomalie.", "Nothing abnormal."), ""),
+            }, path);
+            comparison.Refresh();
+            Render(window);
+
+            var texts = VisibleTexts(window);
+            Assert.Contains(comparison.Result!.Headline, texts);
+            Assert.All(comparison.Result.Rows, r => Assert.Contains(r.Label, texts));
+            var slots = window.GetVisualDescendants().OfType<ContentControl>().Where(c => c.Name is "BeforeSlot" or "AfterSlot").Select(c => InWindow(c, window)).ToArray();
+            Assert.Equal(2, slots.Length);
+            Assert.Equal(slots[0].Width, slots[1].Width, 0.5);
+            Assert.True(slots[0].Width >= 260, $"emplacement de {slots[0].Width} px");
+            Assert.All(window.GetVisualDescendants().OfType<ComparisonView>().Single().GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.Bounds.Width > 0),
+                t => Assert.True(InWindow(t, window).Right <= width + 0.5, $"« {t.Text} » hors de la fenêtre"));
+        }
+        finally
+        {
+            System.IO.Directory.Delete(folder, recursive: true);
         }
     });
 

@@ -13,7 +13,7 @@ namespace PacketWatch.App.ViewModels;
 
 /// <summary>
 /// Lot 26 (plan V3 §A1) : un onglet de la fenêtre principale. Ordre fixe : « Réseaux à proximité » (toujours premier,
-/// non fermable), puis un onglet par test ; le bouton « + » suit la liste.
+/// non fermable), puis un onglet par test ou par comparaison ; le bouton « + » suit la liste.
 /// </summary>
 public abstract partial class TabViewModel : ObservableObject
 {
