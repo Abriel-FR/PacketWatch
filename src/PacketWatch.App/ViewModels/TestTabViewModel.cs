@@ -896,7 +896,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         if (Service.Route is { IsBlocked: true, IsPingReached: true } route
             && s.Stability is (StabilityState.Stable or StabilityState.MinorInstability or StabilityState.Unknown))
         {
-            Stability = StabilityState.Outage;
+            Stability = StabilityState.MajorInstability;   // pastille rouge
             StabilityText = Lang.T("Service bloqué", "Service blocked");
             StabilityDetail = Lang.T($"Le ping va au bout, mais pas le port {route.Port}.", $"The ping goes through, but not port {route.Port}.");
         }

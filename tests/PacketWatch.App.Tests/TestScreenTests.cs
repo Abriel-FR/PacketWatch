@@ -201,7 +201,6 @@ public sealed class TestScreenTests
     {
         WaitFor(() => tab.Service.Route is not null);
         Render(window);
-        Save(window, $"port-bloque-{width}-{language}");
 
         var points = RoutePoints(window);
         AssertAligned(points, window);
@@ -230,7 +229,7 @@ public sealed class TestScreenTests
         Assert.Contains("1433", string.Join('|', texts), StringComparison.Ordinal);
         Assert.Contains(tab.Path.ConclusionTitle, texts);
         Assert.Contains(Lang.T("Service bloqué", "Service blocked"), texts);
-        Assert.Equal(StabilityState.Outage, tab.Stability);   // pastille rouge de l'onglet
+        Assert.Equal(StabilityState.MajorInstability, tab.Stability);   // pastille rouge de l'onglet
         Assert.Contains(tab.Path.ReturnDetail, texts);
         Assert.Contains("20", tab.Path.ReturnDetail, StringComparison.Ordinal);
         Assert.Equal(12, tab.Path.PortHops.Count);
@@ -255,7 +254,6 @@ public sealed class TestScreenTests
         {
             WaitFor(() => tab.Service.Route is not null);
             Render(window);
-            Save(window, "reponses-cachees");
             Assert.Contains("Bloqué, endroit inconnu", VisibleTexts(window));
             var allow = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AllowRepliesButton" && b.IsEffectivelyVisible);
             Assert.Equal(1, service.Runs);
@@ -269,16 +267,6 @@ public sealed class TestScreenTests
             if (result != PermissionResult.Granted) Assert.Contains(tab.Service.PermissionText!, VisibleTexts(window));
         }, "exemple.fr:1433", service, new KnownRoute(port => new ServiceRoute(port, ServiceRouteVerdict.Unlocated, 0, 12) { AreRepliesHidden = true }),
             new Permission(result));
-    }
-
-    /// <summary>Image de la fenêtre, seulement si <c>PACKETWATCH_CAPTURES</c> donne un dossier.</summary>
-    private static void Save(Window window, string name)
-    {
-        if (Environment.GetEnvironmentVariable("PACKETWATCH_CAPTURES") is not { Length: > 0 } folder) return;
-        System.IO.Directory.CreateDirectory(folder);
-#pragma warning disable CS0618
-        window.CaptureRenderedFrame()!.Save(System.IO.Path.Combine(folder, name + ".png"));
-#pragma warning restore CS0618
     }
 
     [Fact]
