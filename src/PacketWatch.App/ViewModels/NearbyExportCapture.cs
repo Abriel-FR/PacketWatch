@@ -10,7 +10,7 @@ namespace PacketWatch.App.ViewModels;
 /// <summary>Origine d'un relevé joint au rapport (journal, tests).</summary>
 public enum NearbyCaptureOrigin
 {
-    /// <summary>Dernier relevé de l'onglet « Réseaux à proximité », fait pendant le test.</summary>
+    /// <summary>Dernier relevé de l'accueil ou de l'onglet « Wi-Fi », fait pendant le test.</summary>
     DuringTest,
     /// <summary>Relevé fait au moment de l'export.</summary>
     AtExport,
@@ -60,8 +60,8 @@ public sealed class NearbyExportCapture
 
     /// <param name="targets">Fournisseur des cibles (le même que l'onglet).</param>
     /// <param name="wifi">Analyse Wi-Fi (la même que l'onglet).</param>
-    /// <param name="lastTargets">Dernier relevé des cibles de l'onglet (<see cref="NearbyViewModel.LastTargets"/>).</param>
-    /// <param name="lastWifi">Dernière analyse Wi-Fi de l'onglet (<see cref="NearbyViewModel.LastWifi"/>).</param>
+    /// <param name="lastTargets">Dernier relevé des cibles de l'accueil (<see cref="NearbyViewModel.LastTargets"/>).</param>
+    /// <param name="lastWifi">Dernière analyse Wi-Fi de l'onglet (<see cref="WifiViewModel.LastWifi"/>).</param>
     /// <param name="timeProvider">Horloge (fin d'un test en cours = maintenant).</param>
     /// <param name="targetsTimeout">Délai maximal du relevé des cibles à l'export ; <c>null</c> → <see cref="DefaultTargetsTimeout"/>.</param>
     /// <param name="wifiTimeout">Délai maximal de l'analyse Wi-Fi à l'export ; <c>null</c> → <see cref="DefaultWifiTimeout"/>.</param>

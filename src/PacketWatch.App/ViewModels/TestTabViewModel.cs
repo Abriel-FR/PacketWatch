@@ -3,6 +3,7 @@ using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.App.Diagnostics;
+using PacketWatch.App.Settings;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
@@ -46,6 +47,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     private bool _disposed;
     private bool _refreshingInterfaces;
     private int _refreshPending;
+    private string? _askedDestination;      // saisie du test affiché, port compris (« Derniers tests »)
     private int _exportStamp;
     private double _recentLossPercent;      // perte de la destination sur la fenêtre de l'indicateur
     private long _recapTick = -RecapIntervalMs;
@@ -247,8 +249,36 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
     /// <summary>Fermeture à confirmer : test en cours (ou en démarrage), ou résultats ni enregistrés ni exportés.</summary>
     public bool NeedsCloseConfirmation => !_disposed && (IsActive || _session is { Info: not null, IsSaved: false });
 
-    /// <summary>Cible du test actif (« Test en cours » dans Réseaux à proximité) ; <c>null</c> sinon.</summary>
+    /// <summary>Cible du test actif (« Voir le test » à l'accueil) ; <c>null</c> sinon.</summary>
     internal System.Net.IPAddress? ActiveTarget => HasActiveTest ? _session?.Info?.TargetAddress : null;
+
+    /// <summary>Fichier où le test affiché a été enregistré ; <c>null</c> sinon.</summary>
+    [ObservableProperty] public partial string? SavedPath { get; private set; }
+
+    /// <summary>Ligne de « Derniers tests » du test affiché ; <c>null</c> sans test démarré, ou pour un test rouvert.</summary>
+    internal RecentTest? ToRecent()
+    {
+        if (_askedDestination is not { } destination || IsReopened || _session is not { Info: { } info } session) return null;
+        var statistics = session.Statistics;
+        var count = session.Results.Count;
+        return new RecentTest
+        {
+            Destination = destination,
+            Card = session.Options.SourceInterface?.Name,
+            UsedCard = info.Route is { } route ? DisplayFormat.InterfaceLabel(route) : null,
+            StartedAt = info.StartedAt,
+            DurationMs = count == 0 ? 0 : session.Results[count - 1].OffsetMs,
+            LossPercent = statistics.Completed == 0 ? null : statistics.LossPercent,
+            IsPortBlocked = Service.Steps[(int)ServiceStep.Port].IsFailed,
+            SavedPath = SavedPath,
+        };
+    }
+
+    /// <summary>Saisie à garder pour relancer le test : hôte et port, sans le reste d'une adresse web (elle peut contenir un secret).</summary>
+    private static string AskedDestination(string destination, ServiceTarget? service) =>
+        service is null ? destination.Trim()
+        : service.UsesHttps && service.Port is not (443 or 8443) ? "https://" + service.Label
+        : service.Label;
 
     // ── Liste « Interface » ──────────────────────────────────────────────
 
@@ -445,6 +475,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         }
 
         s.MarkSaved();
+        if (ReferenceEquals(s, _session)) SavedPath = result.Files[0];
         LastError = null;
         var name = System.IO.Path.GetFileName(result.Files[0]);
         Info = $"{DateTime.Now:HH:mm:ss} — " + Lang.T($"Test enregistré : {name}", $"Test saved: {name}");
@@ -553,7 +584,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         });
     }
 
-    /// <summary>Démarrage sans effacer les avertissements (ouverture depuis la ligne de commande ou « Réseaux à proximité »).</summary>
+    /// <summary>Démarrage sans effacer les avertissements (ouverture depuis la ligne de commande, l'accueil ou l'onglet « Wi-Fi »).</summary>
     internal Task StartNowAsync() => BeginStartAsync();
 
     private async Task BeginStartAsync()
@@ -616,6 +647,8 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
 
         // Succès : le nouveau test remplace l'ancien de cet onglet, qui n'est libéré qu'à ce moment
         // (une saisie erronée ne fait donc rien perdre).
+        SavedPath = null;
+        _askedDestination = AskedDestination(Destination ?? "", service);
         var previous = Show(session);
         if (service is not null) StartService(service, session);
         await DisposeQuietlyAsync(previous);

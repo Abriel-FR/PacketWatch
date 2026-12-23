@@ -148,15 +148,15 @@ public class TestTabsTests
     // ── Ordre et ouverture ───────────────────────────────────────────────
 
     [Fact]
-    public async Task Nearby_tab_is_first_selected_and_not_closable_at_launch()
+    public async Task Home_tab_is_first_selected_and_not_closable_at_launch()
     {
         var h = new Harness();
-        Assert.Single(h.Vm.Tabs);
-        Assert.Same(h.Vm.NearbyTab, h.Vm.Tabs[0]);
-        Assert.Same(h.Vm.NearbyTab, h.Vm.SelectedTab);
-        Assert.True(h.Vm.NearbyTab.IsSelected);
-        Assert.False(h.Vm.NearbyTab.IsClosable);
-        Assert.Equal("Réseaux à proximité", h.Vm.NearbyTab.Title);
+        Assert.Equal([h.Vm.HomeTab, h.Vm.WifiTab], h.Vm.Tabs);
+        Assert.False(h.Vm.WifiTab.IsClosable);
+        Assert.Same(h.Vm.HomeTab, h.Vm.SelectedTab);
+        Assert.True(h.Vm.HomeTab.IsSelected);
+        Assert.False(h.Vm.HomeTab.IsClosable);
+        Assert.Equal("Accueil", h.Vm.HomeTab.Title);
         Assert.Null(h.Vm.CurrentTest);
         await h.Vm.DisposeAsync();
     }
@@ -190,11 +190,11 @@ public class TestTabsTests
         await h.StartedTab("8.8.8.8");
         h.Vm.NewTestCommand.Execute(null);
 
-        Assert.Equal(3, h.Vm.Tabs.Count);
-        var tab = Assert.IsType<TestTabViewModel>(h.Vm.Tabs[2]);
+        Assert.Equal(4, h.Vm.Tabs.Count);
+        var tab = Assert.IsType<TestTabViewModel>(h.Vm.Tabs[3]);
         Assert.Same(tab, h.Vm.SelectedTab);
         Assert.True(tab.IsSelected);
-        Assert.False(h.Vm.Tabs[1].IsSelected);
+        Assert.False(h.Vm.Tabs[2].IsSelected);
         Assert.True(tab.WantsFocus);
         Assert.Equal("Nouveau test · Automatique", tab.Title);
         Assert.Null(tab.SourceInterface);
@@ -203,13 +203,13 @@ public class TestTabsTests
     }
 
     [Fact]
-    public async Task Tabs_keep_the_opening_order_after_nearby()
+    public async Task Tabs_keep_the_opening_order_after_the_fixed_ones()
     {
         var h = new Harness();
         var a = h.Vm.OpenTestTab("a.local", null)!;
         var b = h.Vm.OpenTestTab("b.local", Ethernet)!;
         var c = h.Vm.OpenTestTab("c.local", null)!;
-        Assert.Equal([h.Vm.NearbyTab, a, b, c], h.Vm.Tabs);
+        Assert.Equal([h.Vm.HomeTab, h.Vm.WifiTab, a, b, c], h.Vm.Tabs);
         Assert.Equal([a, b, c], h.Vm.TestTabs);
         await h.Vm.DisposeAsync();
     }
@@ -248,8 +248,8 @@ public class TestTabsTests
         Assert.Same(a, h.Vm.SelectedTab);
         Assert.True(a.IsSelected);
         Assert.False(b.IsSelected);
-        Assert.False(h.Vm.NearbyTab.IsSelected);
-        h.Vm.SelectTabCommand.Execute(h.Vm.NearbyTab);
+        Assert.False(h.Vm.HomeTab.IsSelected);
+        h.Vm.SelectTabCommand.Execute(h.Vm.HomeTab);
         Assert.Same(a, h.Vm.CurrentTest);   // dernier onglet de test affiché
         await h.Vm.DisposeAsync();
     }
@@ -266,7 +266,7 @@ public class TestTabsTests
         Assert.False(h.Vm.NewTestCommand.CanExecute(null));
         Assert.Contains("6 onglets de test au plus", h.Vm.AddTestTooltip, StringComparison.Ordinal);
         Assert.Null(h.Vm.OpenTestTab("10.0.0.9", null));
-        Assert.Equal(7, h.Vm.Tabs.Count);
+        Assert.Equal(8, h.Vm.Tabs.Count);
         Assert.Equal(MainWindowViewModel.TabLimitMessage, h.Vm.Notice);
         await h.Vm.DisposeAsync();
     }
@@ -290,11 +290,11 @@ public class TestTabsTests
     {
         var h = new Harness();
         for (var i = 0; i < 6; i++) h.Vm.OpenTestTab($"10.0.0.{i}", null);
-        h.Vm.SelectedTab = h.Vm.NearbyTab;
+        h.Vm.SelectedTab = h.Vm.HomeTab;
 
         await h.Vm.TestNearbyAsync(new NearbyTestRequest("192.168.1.254", null));
 
-        Assert.Same(h.Vm.NearbyTab, h.Vm.SelectedTab);
+        Assert.Same(h.Vm.HomeTab, h.Vm.SelectedTab);
         Assert.Equal(6, h.Vm.TestTabs.Count);
         Assert.Equal(MainWindowViewModel.TabLimitMessage, h.Vm.Notice);
         await h.Vm.DisposeAsync();
@@ -319,7 +319,7 @@ public class TestTabsTests
     {
         var h = new Harness();
         var tab = await h.StartedTab("8.8.8.8");
-        h.Vm.SelectedTab = h.Vm.NearbyTab;
+        h.Vm.SelectedTab = h.Vm.HomeTab;
 
         await h.Vm.CloseTabCommand.ExecuteAsync(tab);
 
@@ -448,16 +448,16 @@ public class TestTabsTests
         Assert.Same(a, h.Vm.SelectedTab);
 
         await h.Vm.CloseTabCommand.ExecuteAsync(a);
-        Assert.Same(h.Vm.NearbyTab, h.Vm.SelectedTab);
+        Assert.Same(h.Vm.HomeTab, h.Vm.SelectedTab);
         await h.Vm.DisposeAsync();
     }
 
     [Fact]
-    public async Task Nearby_tab_cannot_be_closed()
+    public async Task Home_tab_cannot_be_closed()
     {
         var h = new Harness();
-        await h.Vm.CloseTabCommand.ExecuteAsync(h.Vm.NearbyTab);
-        Assert.Contains(h.Vm.NearbyTab, h.Vm.Tabs);
+        await h.Vm.CloseTabCommand.ExecuteAsync(h.Vm.HomeTab);
+        Assert.Contains(h.Vm.HomeTab, h.Vm.Tabs);
         Assert.Null(h.Vm.PendingClose);
         await h.Vm.DisposeAsync();
     }
@@ -473,7 +473,7 @@ public class TestTabsTests
         Assert.Equal(2, h.Factory.Sessions.Count);
         Assert.Same(h.Factory.Sessions[1], tab.DisplayedSession);
         Assert.True(h.Factory.Sessions[0].Disposed);
-        Assert.Equal(2, h.Vm.Tabs.Count);
+        Assert.Equal(3, h.Vm.Tabs.Count);
         await h.Vm.DisposeAsync();
     }
 
@@ -513,7 +513,7 @@ public class TestTabsTests
         Assert.False(h.Vm.CanAddTest);
     }
 
-    // ── « Tester » depuis Réseaux à proximité ────────────────────────────
+    // ── « Tester » depuis l'accueil et l'onglet « Wi-Fi » ────────────────────────────
 
     [Fact]
     public async Task Nearby_tester_opens_a_started_tab_with_the_matching_card()
@@ -550,7 +550,7 @@ public class TestTabsTests
         var h = new Harness();
         await h.Vm.TestNearbyAsync(new NearbyTestRequest("192.168.50.1", "Wi-Fi 2"));
         var first = h.Vm.TestTabs[0];
-        h.Vm.SelectedTab = h.Vm.NearbyTab;
+        h.Vm.SelectedTab = h.Vm.HomeTab;
 
         await h.Vm.TestNearbyAsync(new NearbyTestRequest("192.168.50.1", "wi-fi 2"));
 
@@ -578,7 +578,7 @@ public class TestTabsTests
     {
         var h = new Harness();
         await h.Vm.TestNearbyAsync(new NearbyTestRequest("Box.Lan", null));
-        h.Vm.SelectedTab = h.Vm.NearbyTab;
+        h.Vm.SelectedTab = h.Vm.HomeTab;
         await h.Vm.TestNearbyAsync(new NearbyTestRequest(" box.lan ", null));
         Assert.Single(h.Vm.TestTabs);
         Assert.Same(h.Vm.TestTabs[0], h.Vm.SelectedTab);
@@ -603,7 +603,7 @@ public class TestTabsTests
         var targets = new FixedTargets(new NearbyTargetsSnapshot(DateTimeOffset.Now, Route,
             [new NearbyTarget(IPAddress.Parse("192.168.1.254"), TargetRoles.Gateway, "box.lan", null, MacVendor.Unknown, null, ThresholdProfile.Lan)]));
         var h = new Harness(targets: targets);
-        // « Réseaux à proximité » activé au lancement : relevés déjà faits (fournisseurs synchrones).
+        // accueil activé au lancement : relevés déjà faits (fournisseurs synchrones).
         var row = Assert.Single(h.Vm.Nearby.Targets);
         Assert.Equal("Tester", row.ActionText);
 
@@ -612,10 +612,9 @@ public class TestTabsTests
         var tab = Assert.Single(h.Vm.TestTabs);
         Assert.Equal(Ethernet.Id, tab.SourceInterface!.Id);
         Assert.True(row.IsCurrent);
-        Assert.True(row.CanTest);
         Assert.Equal("Voir le test", row.ActionText);
 
-        h.Vm.SelectedTab = h.Vm.NearbyTab;
+        h.Vm.SelectedTab = h.Vm.HomeTab;
         await h.Vm.Nearby.TestTargetCommand.ExecuteAsync(row);   // bascule sur l'onglet existant
         Assert.Same(tab, h.Vm.SelectedTab);
         Assert.Single(h.Factory.Sessions);
@@ -628,9 +627,9 @@ public class TestTabsTests
         var wifi = new FixedWifi(new WifiScanResult(WifiAvailability.Available, DateTimeOffset.Now, [], [],
             new WifiConnection("Maison-5G", null, "Wi-Fi 2", IPAddress.Parse("192.168.50.1"))));
         var h = new Harness(wifi: wifi);
-        // « Réseaux à proximité » activé au lancement : relevés déjà faits (fournisseurs synchrones).
+        h.Vm.SelectedTab = h.Vm.WifiTab;   // analyse déjà faite (fournisseur synchrone)
 
-        await h.Vm.Nearby.TestGatewayCommand.ExecuteAsync(null);
+        await h.Vm.Wifi.TestGatewayCommand.ExecuteAsync(null);
 
         var tab = Assert.Single(h.Vm.TestTabs);
         Assert.Equal(Wifi2.Id, tab.SourceInterface!.Id);
@@ -644,7 +643,7 @@ public class TestTabsTests
         var targets = new FixedTargets(new NearbyTargetsSnapshot(DateTimeOffset.Now, Route,
             [new NearbyTarget(IPAddress.Parse("192.168.1.254"), TargetRoles.Gateway, null, null, MacVendor.Unknown, null, ThresholdProfile.Lan)]));
         var h = new Harness(targets: targets);
-        // « Réseaux à proximité » activé au lancement : relevés déjà faits (fournisseurs synchrones).
+        // accueil activé au lancement : relevés déjà faits (fournisseurs synchrones).
         await h.Vm.TestNearbyAsync(new NearbyTestRequest("192.168.1.254", null));
         Assert.True(h.Vm.Nearby.Targets[0].IsCurrent);
 
@@ -764,7 +763,7 @@ public class TestTabsTests
         h.Vm.ApplyCommandLine(CommandLineOptions.Parse(["--no-path"]));
         await h.Vm.StartFromCommandLineAsync();
         Assert.Empty(h.Vm.TestTabs);
-        Assert.Same(h.Vm.NearbyTab, h.Vm.SelectedTab);
+        Assert.Same(h.Vm.HomeTab, h.Vm.SelectedTab);
         await h.Vm.DisposeAsync();
     }
 

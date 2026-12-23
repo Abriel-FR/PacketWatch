@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PacketWatch.App.Settings;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
@@ -26,8 +27,8 @@ public sealed record IntervalOption(int Milliseconds)
 }
 
 /// <summary>
-/// Fenêtre principale (dossier §6.1, §6.3 ; lot 26, plan V3 §A1) : liste d'onglets. « Réseaux à proximité » toujours en
-/// premier (affiché au lancement), puis un onglet par test (<see cref="TestTabViewModel"/>, <see cref="MaxTestTabs"/> au plus),
+/// Fenêtre principale (dossier §6.1, §6.3 ; lot 26, plan V3 §A1) : liste d'onglets. « Accueil » (affiché au
+/// lancement) et « Wi-Fi », toujours en premier, puis un onglet par test (<see cref="TestTabViewModel"/>, <see cref="MaxTestTabs"/> au plus),
 /// puis « + » (nouveau test). Chaque onglet porte sa session ; les options de la ligne de commande, le format d'export, la largeur du panneau de droite
 /// sont communs (<see cref="Shared"/>).
 /// </summary>
@@ -56,13 +57,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     private bool _disposed;
     private string _draftDestination = "";
     private SourceInterface? _commandLineInterface;   // --interface (lot 25) ; null = automatique
-    private TestTabViewModel? _lastTest;              // dernier onglet de test affiché (référence de « Réseaux à proximité »)
+    private TestTabViewModel? _lastTest;              // dernier onglet de test affiché (route examinée à l'accueil)
 
     /// <param name="factory">Fabrique de sessions du Core.</param>
     /// <param name="postToUi">Planifie une action sur le thread UI (<c>Dispatcher.UIThread.Post</c>, jamais <c>Invoke</c>).</param>
     /// <param name="showExport">Ouvre la fenêtre d'export en modal (fournie par l'App) et rend l'issue, <c>null</c> si annulé ;
     /// <c>null</c> désactive « Exporter les données ».</param>
-    /// <param name="nearbyTargets">Lot 17 : relevé des cibles de « Réseaux à proximité » ; <c>null</c> → <see cref="NearbyDefaults.CreateTargetsProvider"/>.</param>
+    /// <param name="nearbyTargets">Lot 17 : relevé des appareils de l'accueil ; <c>null</c> → <see cref="NearbyDefaults.CreateTargetsProvider"/>.</param>
     /// <param name="wifiScanner">Lot 17 : analyse Wi-Fi ; <c>null</c> → <see cref="NearbyDefaults.CreateWifiScanner"/>.</param>
     /// <param name="openUri">Ouvre un lien <c>ms-settings:</c> ou <c>https:</c> (fourni par l'App).</param>
     /// <param name="interfaces">Lot 25 / 26 : cartes de la liste « Interface » et de <c>--interface</c> ; <c>null</c> → <see cref="MonitoringSessionFactoryDefaults.Interfaces"/>.</param>
@@ -77,6 +78,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="deviceDiscovery">Sprint 7 : recherche des appareils ; <c>null</c> → recherche réelle avec le relevé réel des cibles, aucune avec un relevé fourni.</param>
     /// <param name="routeTracer">Recherche de l'endroit où un port est bloqué ; <c>null</c> → <c>new ServiceRouteTracer()</c>.</param>
     /// <param name="routerReplies">Règle du pare-feu Windows pour cette recherche ; <c>null</c> → <c>new RouterReplyPermission()</c>.</param>
+    /// <param name="connectionChecker">État de la connexion à l'accueil ; <c>null</c> → contrôle réel avec le relevé réel des cibles, aucun avec un relevé fourni.</param>
+    /// <param name="recentTests">Derniers tests ; <c>null</c> → liste gardée en mémoire seulement.</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
@@ -86,7 +89,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
                                IServiceTester? serviceTester = null,
                                Func<string, Task<string?>>? pickSavePath = null, Func<Task<string?>>? pickTestFile = null,
                                IDeviceDiscovery? deviceDiscovery = null,
-                               IServiceRouteTracer? routeTracer = null, IRouterReplyPermission? routerReplies = null)
+                               IServiceRouteTracer? routeTracer = null, IRouterReplyPermission? routerReplies = null,
+                               IConnectionChecker? connectionChecker = null, RecentTestsStore? recentTests = null)
     {
         _pickTestFile = pickTestFile;
         _switchLanguage = switchLanguage;
@@ -97,20 +101,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var intervals = ProbeOptions.AllowedIntervalsMs.Select(ms => new IntervalOption(ms)).ToArray();
         var targets = nearbyTargets ?? NearbyDefaults.CreateTargetsProvider();
         var wifi = wifiScanner ?? NearbyDefaults.CreateWifiScanner();
-        Nearby = new NearbyViewModel(targets, wifi, TestNearbyAsync, openUri,
+        Nearby = new NearbyViewModel(targets, TestNearbyAsync,
             deviceDiscovery ?? (nearbyTargets is null ? NearbyDefaults.CreateDeviceDiscovery() : null));
+        Wifi = new WifiViewModel(wifi, TestNearbyAsync, openUri);
+        Home = new HomeViewModel(Nearby,
+            new ConnectionViewModel(connectionChecker ?? (nearbyTargets is null ? NearbyDefaults.CreateConnectionChecker() : null)),
+            new RecentTestsViewModel(recentTests ?? new RecentTestsStore(null), RestartAsync, OpenTestFileAsync, IsRunning),
+            _interfaces, (destination, card) => TestAsync(destination, card));
         var exporter = new CsvExporter();
         var report = new XlsxReportExporter(exporter, StabilityThresholds.Default);
-        var capture = new NearbyExportCapture(targets, wifi, () => Nearby.LastTargets, () => Nearby.LastWifi);
+        var capture = new NearbyExportCapture(targets, wifi, () => Nearby.LastTargets, () => Wifi.LastWifi);
         _services = new TestTabServices(factory, postToUi, showExport, exporter, report, capture, _interfaces, Shared, intervals,
                                         serviceTester ?? new ServiceTester(), routeTracer ?? new ServiceRouteTracer(),
                                         routerReplies ?? new RouterReplyPermission(), pickSavePath);
 
-        NearbyTab = new NearbyTabViewModel(Nearby);
-        Tabs.Add(NearbyTab);
+        HomeTab = new HomeTabViewModel(Home);
+        WifiTab = new WifiTabViewModel(Wifi);
+        Tabs.Add(HomeTab);
+        Tabs.Add(WifiTab);
         IntervalTooltip = BuildIntervalTooltip();
         UpdateAddState();
-        SelectedTab = NearbyTab;   // onglet d'accueil, ouvert au lancement (relevés lancés)
+        SelectedTab = HomeTab;   // ouvert au lancement (relevés lancés)
     }
 
     /// <summary>Bouton « ? » : ouvre le guide utilisateur dans le navigateur.</summary>
@@ -134,7 +145,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (_disposed) return;
         var displayed = IsEnglish ? UiLanguage.English : UiLanguage.French;
         var other = IsEnglish ? UiLanguage.French : UiLanguage.English;
-        if (Tabs.Count == 1)
+        if (Tabs.All(t => !t.IsClosable))
         {
             Shared.Language = other;
             _switchLanguage?.Invoke(other);
@@ -151,14 +162,23 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
 
     // ── Onglets ──────────────────────────────────────────────────────────
 
-    /// <summary>« Réseaux à proximité », puis les onglets de test dans l'ordre d'ouverture.</summary>
+    /// <summary>« Accueil », « Wi-Fi », puis les onglets de test dans l'ordre d'ouverture.</summary>
     public ObservableCollection<TabViewModel> Tabs { get; } = [];
 
-    /// <summary>Onglet « Réseaux à proximité » (toujours <c>Tabs[0]</c>).</summary>
-    public NearbyTabViewModel NearbyTab { get; }
+    /// <summary>Onglet « Accueil » (toujours <c>Tabs[0]</c>).</summary>
+    public HomeTabViewModel HomeTab { get; }
 
-    /// <summary>Contenu de l'onglet « Réseaux à proximité ».</summary>
+    /// <summary>Onglet « Wi-Fi » (toujours <c>Tabs[1]</c>).</summary>
+    public WifiTabViewModel WifiTab { get; }
+
+    /// <summary>Contenu de l'onglet « Accueil ».</summary>
+    public HomeViewModel Home { get; }
+
+    /// <summary>Appareils du réseau, à l'accueil.</summary>
     public NearbyViewModel Nearby { get; }
+
+    /// <summary>Contenu de l'onglet « Wi-Fi ».</summary>
+    public WifiViewModel Wifi { get; }
 
     /// <summary>Onglets de test, dans l'ordre.</summary>
     public IReadOnlyList<TestTabViewModel> TestTabs => [.. Tabs.OfType<TestTabViewModel>()];
@@ -192,25 +212,29 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         OnPropertyChanged(nameof(DestinationError));
         if (_disposed) return;
 
-        if (ReferenceEquals(newValue, NearbyTab))
-        {
-            _ = ActivateNearbyAsync();
-        }
-        else if (ReferenceEquals(oldValue, NearbyTab))
-        {
-            Nearby.Deactivate();   // relevés en cours annulés à la sortie de l'onglet
-        }
+        // Relevés en cours annulés à la sortie de l'onglet.
+        if (ReferenceEquals(oldValue, HomeTab)) Home.Deactivate();
+        else if (ReferenceEquals(oldValue, WifiTab)) Wifi.Deactivate();
+
+        if (ReferenceEquals(newValue, HomeTab)) _ = ActivateAsync(ActivateHomeAsync);
+        else if (ReferenceEquals(newValue, WifiTab)) _ = ActivateAsync(Wifi.ActivateAsync);
     }
 
-    private async Task ActivateNearbyAsync()
+    private Task ActivateHomeAsync()
+    {
+        NoteRecent(TestTabs);   // durée et perte des tests en cours
+        return Home.ActivateAsync(CurrentTest?.DisplayedSession?.Info?.TargetAddress);
+    }
+
+    private static async Task ActivateAsync(Func<Task> activate)
     {
         try
         {
-            await Nearby.ActivateAsync(CurrentTest?.DisplayedSession?.Info?.TargetAddress);
+            await activate();
         }
         catch (Exception ex)
         {
-            Trace.TraceError("PacketWatch UI : réseaux à proximité : {0}", ex);
+            Trace.TraceError("PacketWatch UI : ouverture d'un onglet : {0}", ex);
         }
     }
 
@@ -329,6 +353,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         {
             UpdateNearbyTargets();
         }
+        if (e.PropertyName is nameof(TestTabViewModel.IsActive) or nameof(TestTabViewModel.DisplayedSession) or nameof(TestTabViewModel.SavedPath)
+            && sender is TestTabViewModel tab)
+        {
+            NoteRecent([tab]);
+        }
         if (e.PropertyName == nameof(TestTabViewModel.DestinationError) && ReferenceEquals(sender, CurrentTest))
         {
             OnPropertyChanged(nameof(DestinationError));
@@ -349,7 +378,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         UpdateExportAllState();
     }
 
-    /// <summary>« Test en cours » de Réseaux à proximité : cibles des onglets de test actifs.</summary>
+    /// <summary>« Voir le test » de l'accueil : cibles des onglets de test actifs.</summary>
     private void UpdateNearbyTargets()
     {
         if (_disposed) return;
@@ -380,7 +409,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
             var index = Tabs.IndexOf(tab);
             if (index < 0) return;
             Tabs.RemoveAt(index);
-            if (ReferenceEquals(SelectedTab, tab)) SelectedTab = Tabs[index - 1];
+            if (ReferenceEquals(SelectedTab, tab)) SelectLeftOf(index);
             return;
         }
 
@@ -454,19 +483,23 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         ConfirmCloseSaveCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>Onglet à gauche de celui qui vient d'être fermé ; l'accueil s'il n'en reste pas.</summary>
+    private void SelectLeftOf(int index) => SelectedTab = Tabs[index - 1] is { IsClosable: true } left ? left : HomeTab;
+
     private async Task RemoveTabAsync(TestTabViewModel tab)
     {
         var index = Tabs.IndexOf(tab);
         if (index < 0) return;
         if (ReferenceEquals(PendingClose, tab)) ClearPendingClose();
 
+        NoteRecent([tab]);
         tab.PropertyChanged -= OnTestTabChanged;
         tab.StartRequested -= OnTestStartRequested;
         tab.PropertyChanged -= OnExportableTabChanged;
         var wasSelected = ReferenceEquals(SelectedTab, tab);
         Tabs.RemoveAt(index);
         if (ReferenceEquals(_lastTest, tab)) _lastTest = null;
-        if (wasSelected) SelectedTab = Tabs[index - 1];   // onglet de gauche (« Réseaux à proximité » au pire)
+        if (wasSelected) SelectLeftOf(index);
         UpdateAddState();
         OnPropertyChanged(nameof(CurrentTest));
 
@@ -475,7 +508,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         UpdateNearbyTargets();
     }
 
-    // ── « Tester » depuis Réseaux à proximité ────────────────────────────
+    // ── « Tester » depuis l'accueil et l'onglet « Wi-Fi » ───────────────
 
     /// <summary>
     /// « Tester » (cible ou « Tester la passerelle ») : nouvel onglet avec la carte correspondante imposée
@@ -487,15 +520,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         ArgumentNullException.ThrowIfNull(request);
         if (_disposed || string.IsNullOrWhiteSpace(request.Destination)) return;
 
-        string? notice = null;
-        SourceInterface? card = null;
-        if (!string.IsNullOrWhiteSpace(request.InterfaceName) && _interfaces.SupportsSelection)
-        {
-            card = InterfaceCatalog.Find(ActiveCards(), request.InterfaceName);
-            if (card is null) notice = Lang.T($"Carte « {request.InterfaceName} » introuvable : interface automatique utilisée.",
-                $"Network card “{request.InterfaceName}” not found: automatic interface used.");
-        }
-
+        var card = FindCard(request.InterfaceName, out var notice);
         if (FindTestTab(request.Destination, card) is { } existing)
         {
             SelectedTab = existing;
@@ -503,8 +528,54 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         }
 
         var tab = OpenTestTab(request.Destination, card, notice);
-        if (tab is null) return;   // limite atteinte : « Réseaux à proximité » reste affiché, avertissement
+        if (tab is null) return;   // limite atteinte : l'onglet reste affiché, avertissement
         await tab.StartNowAsync();
+    }
+
+    /// <summary>Carte nommée ; <c>null</c> = automatique, avec un avertissement si elle a disparu.</summary>
+    private SourceInterface? FindCard(string? name, out string? notice)
+    {
+        notice = null;
+        if (string.IsNullOrWhiteSpace(name) || !_interfaces.SupportsSelection) return null;
+        var card = InterfaceCatalog.Find(ActiveCards(), name);
+        if (card is null) notice = Lang.T($"Carte « {name} » introuvable : interface automatique utilisée.",
+            $"Network card “{name}” not found: automatic interface used.");
+        return card;
+    }
+
+    /// <summary>Teste la saisie de l'accueil, port compris ; un même test déjà en cours est affiché au lieu d'être doublé.</summary>
+    private async Task TestAsync(string destination, SourceInterface? card, string? notice = null)
+    {
+        if (_disposed) return;
+        if (TestTabs.FirstOrDefault(t => t.IsActive && t.ToRecent() is { } r
+                && r.HasSameTarget(new RecentTest { Destination = destination, Card = card?.Name })) is { } running)
+        {
+            SelectedTab = running;
+            return;
+        }
+
+        if (OpenTestTab(destination, card, notice) is { } tab) await tab.StartNowAsync();
+    }
+
+    // ── Derniers tests ───────────────────────────────────────────────────
+
+    private void NoteRecent(IReadOnlyList<TestTabViewModel> tabs) => Home.Recent.Note([.. tabs.Select(t => t.ToRecent()).OfType<RecentTest>()]);
+
+    private TestTabViewModel? FindRunning(RecentTest test) => TestTabs.FirstOrDefault(t => t.IsActive && t.ToRecent()?.IsSameTest(test) == true);
+
+    private bool IsRunning(RecentTest test) => FindRunning(test) is not null;
+
+    /// <summary>« Relancer » : même destination, même port, même carte ; « Voir le test » s'il est encore en cours.</summary>
+    private Task RestartAsync(RecentTest test)
+    {
+        if (FindRunning(test) is { } running)
+        {
+            SelectedTab = running;
+            return Task.CompletedTask;
+        }
+
+        var card = FindCard(test.Card, out var notice);
+        return TestAsync(test.Destination, card, notice);
     }
 
     /// <summary>« Tester » sans carte (compatibilité lot 17) : destination en automatique.</summary>
@@ -704,6 +775,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     public async ValueTask DisposeAsync()
     {
         if (_disposed) return;
+        NoteRecent(TestTabs);
         _disposed = true;
         ClearPendingClose();
         UpdateAddState();
@@ -718,7 +790,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         foreach (var t in Tabs) t.PropertyChanged -= OnExportableTabChanged;
         CancelExportAllInternal();
 
-        Nearby.Dispose();
+        Home.Dispose();
+        Wifi.Dispose();
         try
         {
             await Task.WhenAll(tabs.Select(t => t.DisposeAsync().AsTask()));

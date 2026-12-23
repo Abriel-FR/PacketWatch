@@ -15,130 +15,57 @@ using PacketWatch.Core.Wifi;
 
 namespace PacketWatch.App.ViewModels;
 
-/// <summary>Filtre de bande du tableau Wi-Fi (maquette : Toutes / 2,4 / 5 / 6 GHz).</summary>
-public enum WifiBandFilter
-{
-    All,
-    Band2_4GHz,
-    Band5GHz,
-    Band6GHz,
-}
-
 /// <summary>
-/// Onglet « Réseaux à proximité » (§V2.4, §V2.5, maquette <c>Environnement.dc.html</c>). Information uniquement :
-/// « Tester » lance le test dans l'onglet Test. Cibles relevées et Wi-Fi analysé à chaque ouverture de l'onglet,
-/// relevés annulés à la fermeture de l'onglet ou de la fenêtre. À utiliser sur le thread UI.
+/// Appareils du réseau, à l'accueil (§V2.4.1). « Tester » ouvre un onglet de test. Relevé à chaque ouverture de l'accueil,
+/// annulé quand on le quitte ou à la fermeture de la fenêtre. À utiliser sur le thread UI.
 /// </summary>
 public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 {
     private readonly INearbyTargetsProvider _targetsProvider;
-    private readonly IWifiScanner _wifiScanner;
-    private readonly Func<string, Task> _testTarget;
-    private readonly Action<string>? _openUri;
+    private readonly Func<NearbyTestRequest, Task> _test;
     private readonly IDeviceDiscovery? _discovery;
 
     private CancellationTokenSource? _cts;
     private NearbyTargetsSnapshot? _targets;
-    private WifiScanResult? _wifi;
     private IReadOnlyList<IPAddress> _currentTargets = [];
     private IPAddress? _reference;
     private bool _disposed;
 
     /// <param name="targetsProvider">Relevé des cibles (<see cref="NearbyDefaults.CreateTargetsProvider"/>).</param>
-    /// <param name="wifiScanner">Analyse Wi-Fi (<see cref="NearbyDefaults.CreateWifiScanner"/>).</param>
-    /// <param name="testTarget">Lance le test sur une destination et ramène à l'onglet Test.</param>
-    /// <param name="openUri">Ouvre un lien <c>ms-settings:</c> ; <c>null</c> : boutons sans effet.</param>
+    /// <param name="test">Ouvre un onglet de test avec la carte correspondante (<see cref="NearbyTestRequest.InterfaceName"/>), ou revient à celui déjà ouvert.</param>
     /// <param name="discovery">Recherche discrète des appareils ; <c>null</c> : aucune.</param>
-    public NearbyViewModel(INearbyTargetsProvider targetsProvider, IWifiScanner wifiScanner,
-                           Func<string, Task> testTarget, Action<string>? openUri = null, IDeviceDiscovery? discovery = null)
+    public NearbyViewModel(INearbyTargetsProvider targetsProvider, Func<NearbyTestRequest, Task> test, IDeviceDiscovery? discovery = null)
     {
         _targetsProvider = targetsProvider;
-        _wifiScanner = wifiScanner;
-        _testTarget = testTarget;
-        _openUri = openUri;
+        _test = test;
         _discovery = discovery;
     }
 
-    /// <summary>
-    /// Lot 26 : « Tester » ouvre un onglet de test avec la carte correspondante (<see cref="NearbyTestRequest.InterfaceName"/>) ;
-    /// une cible déjà testée dans un onglet reste cliquable (« Voir le test » : bascule sur l'onglet existant).
-    /// </summary>
-    public NearbyViewModel(INearbyTargetsProvider targetsProvider, IWifiScanner wifiScanner,
-                           Func<NearbyTestRequest, Task> testRequest, Action<string>? openUri = null, IDeviceDiscovery? discovery = null)
-        : this(targetsProvider, wifiScanner, d => testRequest(new NearbyTestRequest(d, null)), openUri, discovery)
-    {
-        _testRequest = testRequest;
-    }
-
-    private readonly Func<NearbyTestRequest, Task>? _testRequest;
-
-    /// <summary>Lot 26 : une cible « Test en cours » ouvre l'onglet existant au lieu d'être grisée.</summary>
-    public bool CurrentOpensTab => _testRequest is not null;
-
-    // ── Derniers relevés (lot 22 : joints au rapport Excel s'ils datent du test) ──
-
-    /// <summary>Dernier relevé des cibles réussi (heure : <see cref="NearbyTargetsSnapshot.CapturedAt"/>) ; <c>null</c> avant le premier.</summary>
+    /// <summary>Dernier relevé réussi (heure : <see cref="NearbyTargetsSnapshot.CapturedAt"/>), joint au rapport Excel s'il date du test ; <c>null</c> avant le premier.</summary>
     public NearbyTargetsSnapshot? LastTargets => _targets;
-
-    /// <summary>Dernière analyse Wi-Fi (heure : <see cref="WifiScanResult.CapturedAt"/>) ; <c>null</c> avant la première.</summary>
-    public WifiScanResult? LastWifi => _wifi;
-
-    // ── En-tête ──────────────────────────────────────────────────────────
-
-    [ObservableProperty] public partial string MachineText { get; private set; } = Lang.T("Machine : relevé en cours…",
-        "Computer: reading…");
 
     // ── Cibles à tester ──────────────────────────────────────────────────
 
+    /// <summary>Passerelle, serveurs et voisins ; les repères Internet n'ont pas leur place dans une liste d'appareils (<see cref="Shortcuts"/>).</summary>
     public ObservableCollection<NearbyTargetViewModel> Targets { get; } = [];
+
+    /// <summary>Tests en un clic : la box, puis les repères Internet.</summary>
+    public ObservableCollection<NearbyShortcut> Shortcuts { get; } = [.. NearbyTargetDefaults.InternetLandmarks.Select(NearbyShortcut.Landmark)];
 
     [ObservableProperty] public partial bool IsLoadingTargets { get; private set; }
     /// <summary>Recherche des appareils en cours : la liste est déjà utilisable, les noms arrivent ensuite.</summary>
     [ObservableProperty] public partial bool IsDiscovering { get; private set; }
     [ObservableProperty] public partial string? TargetsStatus { get; private set; }
 
+    /// <summary>« 5 appareils » ; vide avant le premier relevé.</summary>
+    [ObservableProperty] public partial string TargetsCountText { get; private set; } = "";
+
     /// <summary>« relevé à HH:mm:ss » : heure du dernier relevé des cibles réussi ; vide avant le premier.</summary>
     [ObservableProperty] public partial string TargetsTimeText { get; private set; } = "";
 
-    // ── Wi-Fi à proximité ────────────────────────────────────────────────
-
-    public ObservableCollection<WifiRowViewModel> WifiRows { get; } = [];
-
-    [ObservableProperty] public partial bool IsScanning { get; private set; }
-    [ObservableProperty] public partial string ScanningText { get; private set; } = "";
-    [ObservableProperty] public partial string WifiHeaderText { get; private set; } = "";
-    [ObservableProperty] public partial bool ShowWifiTable { get; private set; }
-    [ObservableProperty] public partial bool ShowFilter { get; private set; }
-    [ObservableProperty] public partial string? WifiEmptyText { get; private set; }
-
-    /// <summary>Indisponibilité (§V2.4.2) : message propre dans la section, jamais une erreur.</summary>
-    [ObservableProperty] public partial bool HasWifiMessage { get; private set; }
-    [ObservableProperty] public partial string WifiMessageTitle { get; private set; } = "";
-    [ObservableProperty] public partial string WifiMessageDetail { get; private set; } = "";
-    [ObservableProperty] public partial bool ShowLocationLink { get; private set; }
-    [ObservableProperty] public partial string? ConnectionText { get; private set; }
-    [ObservableProperty] public partial bool CanTestConnectionGateway { get; private set; }
-
-    /// <summary>Note « seul le réseau connecté peut être testé » : absente sous Linux (analyse non prise en charge).</summary>
-    [ObservableProperty] public partial bool ShowWindowsNote { get; private set; }
-
-    [ObservableProperty] public partial WifiBandFilter Filter { get; private set; }
-
-    public bool IsFilterAll => Filter == WifiBandFilter.All;
-    public bool IsFilter24 => Filter == WifiBandFilter.Band2_4GHz;
-    public bool IsFilter5 => Filter == WifiBandFilter.Band5GHz;
-    public bool IsFilter6 => Filter == WifiBandFilter.Band6GHz;
-
-    // ── Occupation des canaux ────────────────────────────────────────────
-
-    public ObservableCollection<ChannelBandViewModel> Bands { get; } = [];
-
-    [ObservableProperty] public partial bool ShowChannels { get; private set; }
-    [ObservableProperty] public partial string ChannelSummary { get; private set; } = "";
-
     // ── Cycle de vie de l'onglet ─────────────────────────────────────────
 
-    /// <summary>Ouverture de l'onglet : relevé des cibles et analyse Wi-Fi (sans balayage), en parallèle.</summary>
+    /// <summary>Ouverture de l'accueil : relevé des cibles, puis recherche des appareils.</summary>
     /// <param name="reference">Destination du test affiché (route à examiner) ; <c>null</c> → premier repère.</param>
     public Task ActivateAsync(IPAddress? reference)
     {
@@ -148,10 +75,10 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
         _reference = reference;
-        return Task.WhenAll(LoadTargetsAsync(reference, token), ScanWifiAsync(refresh: false, token));
+        return LoadTargetsAsync(reference, token);
     }
 
-    /// <summary>Fermeture de l'onglet : relevés en cours annulés, listes conservées.</summary>
+    /// <summary>Fermeture de l'onglet : relevé en cours annulé, liste conservée.</summary>
     public void Deactivate()
     {
         _cts?.Cancel();
@@ -159,8 +86,6 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         _cts = null;
         IsLoadingTargets = false;
         IsDiscovering = false;
-        IsScanning = false;
-        RefreshWifiCommand.NotifyCanExecuteChanged();
         RefreshTargetsCommand.NotifyCanExecuteChanged();
     }
 
@@ -224,7 +149,6 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         // Appareils déjà reconnus gardés pendant la nouvelle recherche : les cartes ne changent pas de nom deux fois.
         ShowTargets(NearbyDevices.CarryOver(snapshot, _targets));
         TargetsTimeText = Lang.T($"relevé à {DateTimeOffset.Now:HH:mm:ss}", $"read at {DateTimeOffset.Now:HH:mm:ss}");
-        UpdateMachineText();
         if (IsDiscovering) await DiscoverDevicesAsync(snapshot, token);
     }
 
@@ -258,12 +182,16 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     {
         _targets = snapshot;
         Targets.Clear();
-        foreach (var t in snapshot.Targets)
-        {
-            Targets.Add(new NearbyTargetViewModel(t, snapshot.Route, IsCurrentTarget(t.Address), CurrentOpensTab));
-        }
+        foreach (var t in snapshot.Targets.Where(t => !t.Roles.HasFlag(TargetRoles.InternetLandmark)))
+            Targets.Add(new NearbyTargetViewModel(t, snapshot.Route, IsCurrentTarget(t.Address)));
 
-        TargetsStatus = snapshot.Targets.Count == 0 ? Lang.T("Aucune cible trouvée.", "No target found.") : null;
+        Shortcuts.Clear();
+        if (snapshot.Targets.FirstOrDefault(t => t.Roles.HasFlag(TargetRoles.Gateway)) is { } gateway)
+            Shortcuts.Add(NearbyShortcut.Gateway(gateway.Address, snapshot.Route?.InterfaceName));
+        foreach (var landmark in NearbyTargetDefaults.InternetLandmarks) Shortcuts.Add(NearbyShortcut.Landmark(landmark));
+
+        TargetsStatus = Targets.Count == 0 ? Lang.T("Aucun appareil trouvé.", "No device found.") : null;
+        TargetsCountText = DisplayFormat.Count(Targets.Count) + (Targets.Count > 1 ? Lang.T(" appareils", " devices") : Lang.T(" appareil", " device"));
     }
 
     /// <summary>Bouton « Actualiser » des cibles : nouveau relevé (configuration réseau + table des voisins), sans balayage Wi-Fi.</summary>
@@ -277,171 +205,20 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
     private bool CanRefreshTargets() => !_disposed && !IsLoadingTargets && !IsDiscovering;
 
-    [RelayCommand(CanExecute = nameof(CanRefreshWifi))]
-    private Task RefreshWifiAsync()
-    {
-        if (_disposed) return Task.CompletedTask;
-        _cts ??= new CancellationTokenSource();
-        return ScanWifiAsync(refresh: true, _cts.Token);
-    }
-
-    private bool CanRefreshWifi() => !_disposed && !IsScanning;
-
-    private async Task ScanWifiAsync(bool refresh, CancellationToken token)
-    {
-        IsScanning = true;
-        ScanningText = refresh ? Lang.T("Balayage en cours…", "Scanning…") : Lang.T("Analyse en cours…", "Analyzing…");
-        RefreshWifiCommand.NotifyCanExecuteChanged();
-        WifiScanResult result;
-        var watch = Stopwatch.StartNew();
-        try
-        {
-            result = await _wifiScanner.ScanAsync(refresh, token);
-            // Lot 18 : disponibilité et nombre de réseaux au journal (recette Wi-Fi / Server sans poste à portée).
-            Trace.TraceInformation("PacketWatch : Wi-Fi ({0}) : {1}, {2} réseau(x) ({3} ms)",
-                refresh ? "balayage" : "analyse", result.Availability, result.Networks.Count, watch.ElapsedMilliseconds);
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception ex)
-        {
-            Trace.TraceError("PacketWatch UI : analyse Wi-Fi : {0}", ex);
-            result = WifiScanResult.Unavailable(WifiAvailability.Failed, DateTimeOffset.Now);
-        }
-
-        if (token.IsCancellationRequested || _disposed) return;
-        IsScanning = false;
-        RefreshWifiCommand.NotifyCanExecuteChanged();
-        ApplyWifi(result);
-    }
-
-    private void ApplyWifi(WifiScanResult result)
-    {
-        _wifi = result;
-        var available = result.Availability == WifiAvailability.Available;
-        var message = NearbyFormat.Availability(result.Availability);
-        HasWifiMessage = message is not null;
-        WifiMessageTitle = message?.Title ?? "";
-        WifiMessageDetail = message?.Detail ?? "";
-        ShowLocationLink = result.Availability == WifiAvailability.LocationDenied;
-        ShowWindowsNote = result.Availability != WifiAvailability.UnsupportedPlatform;
-
-        var connection = result.Connection;
-        ConnectionText = !available && connection is not null ? NearbyFormat.Connection(connection) : null;
-        CanTestConnectionGateway = !available && connection?.Gateway is not null;
-
-        var count = result.Networks.Count;
-        WifiHeaderText = available
-            ? Lang.T($"{(count == 1 ? "1 point d'accès" : $"{count} points d'accès")} · analyse à {result.CapturedAt.ToLocalTime():HH:mm:ss}",
-                $"{(count == 1 ? "1 access point" : $"{count} access points")} · analyzed at {result.CapturedAt.ToLocalTime():HH:mm:ss}")
-            : "";
-        ShowFilter = available && count > 0;
-        ApplyFilter();
-
-        Bands.Clear();
-        ShowChannels = available && count > 0;
-        if (ShowChannels)
-        {
-            foreach (var band in NearbyFormat.ChannelBands(result.Networks, result.Channels)) Bands.Add(band);
-            ChannelSummary = WifiChannelAnalyzer.Summarize(result.Networks, result.Channels);
-        }
-        else
-        {
-            ChannelSummary = "";
-        }
-
-        UpdateMachineText();
-    }
-
-    private void ApplyFilter()
-    {
-        WifiRows.Clear();
-        var result = _wifi;
-        if (result is null || result.Availability != WifiAvailability.Available)
-        {
-            ShowWifiTable = false;
-            WifiEmptyText = null;
-            return;
-        }
-
-        var canTestGateway = result.Connection?.Gateway is not null;
-        foreach (var n in result.Networks)
-        {
-            if (!Matches(n.Band, Filter)) continue;
-            WifiRows.Add(new WifiRowViewModel(n, canTestGateway));
-        }
-
-        ShowWifiTable = WifiRows.Count > 0;
-        WifiEmptyText = WifiRows.Count > 0 ? null
-            : result.Networks.Count == 0 ? Lang.T("Aucun réseau Wi-Fi détecté. Cliquez sur « Actualiser » pour lancer un balayage.",
-                "No Wi-Fi network detected. Click “Refresh” to run a scan.")
-            : Lang.T("Aucun point d'accès dans cette bande.", "No access point in this band.");
-    }
-
-    private static bool Matches(WifiBand band, WifiBandFilter filter) => filter switch
-    {
-        WifiBandFilter.Band2_4GHz => band == WifiBand.Band2_4GHz,
-        WifiBandFilter.Band5GHz => band == WifiBand.Band5GHz,
-        WifiBandFilter.Band6GHz => band == WifiBand.Band6GHz,
-        _ => true,
-    };
-
-    private void UpdateMachineText() => MachineText = NearbyFormat.Machine(_targets?.Route, _wifi);
-
-    partial void OnFilterChanged(WifiBandFilter value)
-    {
-        OnPropertyChanged(nameof(IsFilterAll));
-        OnPropertyChanged(nameof(IsFilter24));
-        OnPropertyChanged(nameof(IsFilter5));
-        OnPropertyChanged(nameof(IsFilter6));
-        ApplyFilter();
-    }
-
     // ── Actions ──────────────────────────────────────────────────────────
-
-    [RelayCommand]
-    private void SetFilter(string? value) => Filter = value switch
-    {
-        "2.4" => WifiBandFilter.Band2_4GHz,
-        "5" => WifiBandFilter.Band5GHz,
-        "6" => WifiBandFilter.Band6GHz,
-        _ => WifiBandFilter.All,
-    };
 
     [RelayCommand]
     private Task TestTargetAsync(NearbyTargetViewModel? target)
     {
-        if (target is null || !target.CanTest || _disposed) return Task.CompletedTask;
-        // Lot 26 : carte de la route examinée (celle des cibles listées), imposée à l'onglet ouvert.
-        return _testRequest is not null
-            ? _testRequest(new NearbyTestRequest(target.Destination, _targets?.Route?.InterfaceName))
-            : _testTarget(target.Destination);
+        if (target is null || _disposed) return Task.CompletedTask;
+        // Carte de la route examinée (celle des cibles listées), imposée à l'onglet ouvert.
+        return _test(new NearbyTestRequest(target.Destination, _targets?.Route?.InterfaceName));
     }
 
-    /// <summary>« Tester la passerelle » du réseau Wi-Fi connecté.</summary>
+    /// <summary>Raccourci : box ou repère Internet.</summary>
     [RelayCommand]
-    private Task TestGatewayAsync()
-    {
-        if (_wifi?.Connection is not { Gateway: { } gw } connection || _disposed) return Task.CompletedTask;
-        // Lot 26 : carte Wi-Fi connectée imposée à l'onglet ouvert.
-        return _testRequest is not null
-            ? _testRequest(new NearbyTestRequest(gw.ToString(), connection.InterfaceName))
-            : _testTarget(gw.ToString());
-    }
-
-    [RelayCommand]
-    private void OpenWifiSettings() => Open("ms-settings:network-wifi");
-
-    [RelayCommand]
-    private void OpenLocationSettings() => Open("ms-settings:privacy-location");
-
-    private void Open(string uri)
-    {
-        try { _openUri?.Invoke(uri); }
-        catch (Exception ex) { Trace.TraceError("PacketWatch UI : ouverture de {0} : {1}", uri, ex); }
-    }
+    private Task TestShortcutAsync(NearbyShortcut? shortcut) =>
+        shortcut is null || _disposed ? Task.CompletedTask : _test(new NearbyTestRequest(shortcut.Address, shortcut.InterfaceName));
 
     /// <summary>Même adresse (IPv4 mappée ramenée en IPv4, zone IPv6 comparée).</summary>
     internal static bool SameAddress(IPAddress? a, IPAddress? b)
@@ -453,25 +230,43 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     }
 }
 
-/// <summary>Une carte de « Cibles à tester ».</summary>
+/// <summary>Test en un clic, au-dessus de la liste des appareils.</summary>
+/// <param name="Label">« Ma box », « Internet » ; vide : l'adresse seule.</param>
+/// <param name="Address">Adresse à tester.</param>
+/// <param name="InterfaceName">Carte à imposer ; <c>null</c> = automatique.</param>
+public sealed record NearbyShortcut(string Label, string Address, string? InterfaceName)
+{
+    public bool HasLabel => Label.Length > 0;
+
+    internal static NearbyShortcut Gateway(IPAddress address, string? interfaceName) =>
+        new(Lang.T("Ma box", "My router"), address.ToString(), interfaceName);
+
+    /// <summary>« Internet » nomme le premier repère ; les suivants sont côte à côte avec lui.</summary>
+    internal static NearbyShortcut Landmark(IPAddress address) =>
+        new(address.Equals(NearbyTargetDefaults.InternetLandmarks[0]) ? "Internet" : "", address.ToString(), null);
+}
+
+/// <summary>Une ligne de « Appareils du réseau ».</summary>
 public sealed partial class NearbyTargetViewModel : ObservableObject
 {
-    internal NearbyTargetViewModel(NearbyTarget target, RouteInfo? route, bool isCurrent, bool currentOpensTab = false)
+    internal NearbyTargetViewModel(NearbyTarget target, RouteInfo? route, bool isCurrent)
     {
-        CurrentOpensTab = currentOpensTab;
         Target = target;
         Address = target.Address;
         Destination = target.Address.ToString();
         var kind = target.Roles == TargetRoles.Neighbor && target.Device is { } device ? NearbyText.Kind(device.Kind) : null;
-        IsRecognized = kind is not null;
-        RoleText = kind ?? NearbyFormat.Role(target.Roles, target.Address);
-        NameText = NearbyFormat.TargetName(target);
-        var name = NearbyText.Name(target);
-        HasName = name is not null;
-        TitleText = name ?? Destination;
-        SubtitleText = HasName ? NearbyFormat.TargetAddressLine(target, Destination) : NameText;
-        DetailText = NearbyFormat.TargetDetail(target, route);
-        ProfileText = Lang.T($"Profil {target.Profile.DisplayName}", $"{target.Profile.DisplayName} profile");
+        IsRecognized = kind is not null || target.Roles.HasFlag(TargetRoles.Gateway);
+        Icon = target.Roles.HasFlag(TargetRoles.Gateway) ? DeviceKind.Router : target.Device?.Kind ?? DeviceKind.Unknown;
+        RoleText = kind ?? NearbyFormat.HomeRole(target.Roles, target.Address);
+        NameText = NearbyText.Name(target) ?? Lang.T("Nom inconnu", "Unknown name");
+        VendorText = NearbyFormat.ModelOrVendor(target);
+        IsVendorKnown = target.Device?.Model is not null || NearbyFormat.Vendor(target.Vendor) is not null;
+        SeenText = target.LastSeenAgo is { } ago ? Lang.T($"il y a {NearbyFormat.Ago(ago)}", $"{NearbyFormat.Ago(ago)} ago")
+            : target.Device is not null ? Lang.T("s'est présenté", "announced")
+            : DisplayFormat.None;
+        MacText = target.Mac is null ? DisplayFormat.None : NearbyFormat.Mac(target.Mac);
+        DetailText = NearbyFormat.TargetDetail(target, route) + Environment.NewLine
+            + Lang.T($"Profil {target.Profile.DisplayName}", $"{target.Profile.DisplayName} profile");
         IsCurrent = isCurrent;
     }
 
@@ -484,105 +279,35 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
     /// <summary>Type d'appareil (« Imprimante ») s'il est connu, sinon rôle de la cible.</summary>
     public string RoleText { get; }
 
-    /// <summary>L'appareil a dit ce qu'il est : pastille en couleur.</summary>
+    /// <summary>L'icône dit ce qu'est l'appareil : elle est en couleur.</summary>
     public bool IsRecognized { get; }
 
+    public DeviceKind Icon { get; }
+
+    /// <summary>Nom de l'appareil ou nom d'hôte, sinon « Nom inconnu ».</summary>
     public string NameText { get; }
 
-    /// <summary>Titre de la carte : nom de l'appareil ou nom d'hôte, sinon l'adresse IP.</summary>
-    public string TitleText { get; }
+    public string VendorText { get; }
 
-    /// <summary>Nom connu : titre en police normale, adresse en sous-titre.</summary>
-    public bool HasName { get; }
+    public bool IsVendorKnown { get; }
 
-    /// <summary>Sous le titre : « 192.168.1.20 · Synology » si le nom est connu, sinon <see cref="NameText"/>.</summary>
-    public string SubtitleText { get; }
+    /// <summary>« il y a 8 s ».</summary>
+    public string SeenText { get; }
 
+    public string MacText { get; }
+
+    /// <summary>Survol : ce que la ligne ne montre pas dans une fenêtre étroite, et le profil du test.</summary>
     public string DetailText { get; }
-    public string ProfileText { get; }
 
+    /// <summary>Un onglet teste déjà cette adresse : le bouton y mène.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActionText))]
-    [NotifyPropertyChangedFor(nameof(CanTest))]
     public partial bool IsCurrent { get; set; }
 
-    /// <summary>Lot 26 : « Test en cours » mène à l'onglet du test (bouton actif).</summary>
-    public bool CurrentOpensTab { get; }
-
-    /// <summary>Bouton « Tester » actif : cible sans test en cours, ou test ouvert dans un onglet (lot 26).</summary>
-    public bool CanTest => !IsCurrent || CurrentOpensTab;
-
-    public string ActionText => IsCurrent ? (CurrentOpensTab ? Lang.T("Voir le test", "View test") : Lang.T("Test en cours", "Test running")) : Lang.T("Tester", "Test");
+    public string ActionText => IsCurrent ? Lang.T("Voir le test", "View test") : Lang.T("Tester", "Test");
 }
 
-/// <summary>Une ligne du tableau Wi-Fi.</summary>
-public sealed class WifiRowViewModel
-{
-    internal WifiRowViewModel(WifiNetwork n, bool canTestGateway)
-    {
-        Network = n;
-        var quality = n.Quality;
-        SignalBrush = NearbyBrushes.ForQuality(quality);
-        var level = quality switch
-        {
-            WifiSignalQuality.Good => 4,
-            WifiSignalQuality.Medium => 3,
-            WifiSignalQuality.Bad => 2,
-            _ => 1,
-        };
-        Bar1 = SignalBrush;
-        Bar2 = level >= 2 ? SignalBrush : NearbyBrushes.Off;
-        Bar3 = level >= 3 ? SignalBrush : NearbyBrushes.Off;
-        Bar4 = level >= 4 ? SignalBrush : NearbyBrushes.Off;
-        SignalText = $"{n.RssiDbm} dBm";
-        SsidText = n.IsHidden ? Lang.T("(réseau masqué)", "(hidden network)") : n.Ssid!;
-        SsidBrush = n.IsHidden ? NearbyBrushes.Muted : NearbyBrushes.Text;
-        IsConnected = n.IsConnected;
-        SecurityText = NearbyFormat.Security(n.Elements.Security);
-        SecurityBrush = n.IsOpen ? NearbyBrushes.Bad : NearbyBrushes.Text;
-        BandText = n.Channel > 0 ? $"{WifiChannelAnalyzer.BandName(n.Band)} · {n.Channel}" : WifiChannelAnalyzer.BandName(n.Band);
-        WidthText = n.Elements.ChannelWidthMhz > 0 ? $"{n.Elements.ChannelWidthMhz} MHz" : DisplayFormat.None;
-        StandardText = NearbyFormat.Standard(n.Elements.Standard, n.Band);
-        RateText = NearbyFormat.Rate(n.Elements.MaxRateMbps);
-        VendorText = NearbyFormat.Vendor(n.Vendor) ?? DisplayFormat.None;
-        ModelText = NearbyFormat.Model(n.Elements.Wps) ?? DisplayFormat.None;
-        ModelBrush = ModelText == DisplayFormat.None ? NearbyBrushes.Silent : NearbyBrushes.Text;
-        BssidText = NearbyFormat.Mac(n.Bssid);
-        CanTestGateway = n.IsConnected && canTestGateway;
-        RowBackground = n.IsConnected ? NearbyBrushes.ConnectedRow : NearbyBrushes.Transparent;
-    }
-
-    public WifiNetwork Network { get; }
-    public string SignalText { get; }
-    public IBrush SignalBrush { get; }
-    public IBrush Bar1 { get; }
-    public IBrush Bar2 { get; }
-    public IBrush Bar3 { get; }
-    public IBrush Bar4 { get; }
-    public string SsidText { get; }
-    public IBrush SsidBrush { get; }
-    public bool IsConnected { get; }
-    public string SecurityText { get; }
-    public IBrush SecurityBrush { get; }
-    public string BandText { get; }
-    public string WidthText { get; }
-    public string StandardText { get; }
-    public string RateText { get; }
-    public string VendorText { get; }
-    public string ModelText { get; }
-    public IBrush ModelBrush { get; }
-    public string BssidText { get; }
-    public bool CanTestGateway { get; }
-    public IBrush RowBackground { get; }
-}
-
-/// <summary>Barres d'une bande dans « Occupation des canaux ».</summary>
-public sealed record ChannelBandViewModel(string Name, string Verdict, IReadOnlyList<ChannelBarViewModel> Bars);
-
-/// <summary>Une barre : nombre de points d'accès qui chevauchent le canal.</summary>
-public sealed record ChannelBarViewModel(string ChannelText, string CountText, double BarHeight, IBrush Brush, int Count, bool IsConnected);
-
-/// <summary>Couleurs de l'onglet (immuables : utilisables hors du thread UI et dans les tests).</summary>
+/// <summary>Couleurs des listes (immuables : utilisables hors du thread UI et dans les tests).</summary>
 internal static class NearbyBrushes
 {
     public static readonly IBrush Good = new ImmutableSolidColorBrush(Color.Parse("#3FB950"));
@@ -607,7 +332,7 @@ internal static class NearbyBrushes
     };
 }
 
-/// <summary>Libellés de l'onglet « Réseaux à proximité » (fr-FR).</summary>
+/// <summary>Libellés de l'accueil et de l'onglet « Wi-Fi ».</summary>
 internal static class NearbyFormat
 {
     /// <summary>Hauteur maximale d'une barre d'occupation (px).</summary>
@@ -615,20 +340,18 @@ internal static class NearbyFormat
 
     public static string Role(TargetRoles roles, IPAddress address) => NearbyText.Role(roles, address);
 
-    /// <summary>« nas.lan · Synology », « Nom inconnu · adresse aléatoire possible ».</summary>
-    public static string TargetName(NearbyTarget t)
+    /// <summary>« Box · DNS · DHCP » : à l'accueil, la passerelle a le même nom que sur la route.</summary>
+    public static string HomeRole(TargetRoles roles, IPAddress address)
     {
-        var name = NearbyText.Name(t) ?? Lang.T("Nom inconnu", "Unknown name");
-        var vendor = t.Device?.Model ?? Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
-        return vendor is null ? name : $"{name} · {vendor}";
+        if (!roles.HasFlag(TargetRoles.Gateway)) return Role(roles, address);
+        var box = Lang.T("Box", "Router") + (address.AddressFamily == AddressFamily.InterNetworkV6 && !address.IsIPv4MappedToIPv6 ? " IPv6" : "");
+        var others = roles & ~TargetRoles.Gateway;
+        return (others & ~TargetRoles.Neighbor) == 0 ? box : $"{box} · {Role(others, address)}";
     }
 
-    /// <summary>Sous-titre d'une carte nommée : « 192.168.1.20 · Synology », « fe80::1%12 · fabricant inconnu ».</summary>
-    public static string TargetAddressLine(NearbyTarget t, string address)
-    {
-        var vendor = t.Device?.Model ?? Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : null);
-        return vendor is null ? address : $"{address} · {vendor}";
-    }
+    /// <summary>Modèle annoncé par l'appareil, sinon fabricant d'après l'adresse MAC.</summary>
+    public static string ModelOrVendor(NearbyTarget t) =>
+        t.Device?.Model ?? Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : DisplayFormat.None);
 
     /// <summary>« Route par défaut · Wi-Fi », « Vu il y a 8 s · MAC 00:11:32:AA:BB:CC », « DNS public ».</summary>
     public static string TargetDetail(NearbyTarget t, RouteInfo? route)
@@ -678,26 +401,6 @@ internal static class NearbyFormat
     public static string? Model(WpsDeviceInfo? wps) => NearbyText.Model(wps);
 
     public static string Connection(WifiConnection c) => NearbyText.Connection(c);
-
-    /// <summary>« Machine : 192.168.1.25 · Wi-Fi · Box-Salon (5 GHz) ».</summary>
-    public static string Machine(RouteInfo? route, WifiScanResult? wifi)
-    {
-        var parts = new List<string>(3);
-        if (route is not null)
-        {
-            parts.Add(route.SourceAddress.ToString());
-            parts.Add(DisplayFormat.InterfaceLabel(route));
-        }
-
-        if (wifi?.Connection is { } c)
-        {
-            var connected = wifi.Networks.FirstOrDefault(n => n.IsConnected);
-            var ssid = string.IsNullOrEmpty(c.Ssid) ? Lang.T("(réseau masqué)", "(hidden network)") : c.Ssid;
-            parts.Add(connected is null ? ssid : $"{ssid} ({WifiChannelAnalyzer.BandName(connected.Band)})");
-        }
-
-        return parts.Count == 0 ? Lang.T("Machine : aucune route réseau", "Computer: no network route") : Lang.T("Machine : ", "Computer: ") + string.Join(" · ", parts);
-    }
 
     public sealed record Message(string Title, string Detail);
 
@@ -760,7 +463,7 @@ internal static class NearbyFormat
     }
 }
 
-/// <summary>Lot 26 : « Tester » depuis « Réseaux à proximité » : destination et carte à imposer (<c>null</c> = automatique).</summary>
+/// <summary>Lot 26 : « Tester » depuis l'accueil ou l'onglet « Wi-Fi » : destination et carte à imposer (<c>null</c> = automatique).</summary>
 /// <param name="Destination">Texte passé au test (zone incluse pour un lien local).</param>
 /// <param name="InterfaceName">Nom de la carte (route des cibles, ou <see cref="Core.Wifi.WifiConnection.InterfaceName"/>).</param>
 public sealed record NearbyTestRequest(string Destination, string? InterfaceName);

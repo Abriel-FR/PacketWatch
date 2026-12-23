@@ -12,8 +12,8 @@ using PacketWatch.Core.Statistics;
 namespace PacketWatch.App.ViewModels;
 
 /// <summary>
-/// Lot 26 (plan V3 §A1) : un onglet de la fenêtre principale. Ordre fixe : « Réseaux à proximité » (toujours premier,
-/// non fermable), puis un onglet par test ou par comparaison ; le bouton « + » suit la liste.
+/// Lot 26 (plan V3 §A1) : un onglet de la fenêtre principale. Ordre fixe : « Accueil » et « Wi-Fi »
+/// (non fermables), puis un onglet par test ou par comparaison ; le bouton « + » suit la liste.
 /// </summary>
 public abstract partial class TabViewModel : ObservableObject
 {
@@ -35,28 +35,46 @@ public abstract partial class TabViewModel : ObservableObject
     /// <summary>Croix de fermeture.</summary>
     public abstract bool IsClosable { get; }
 
-    /// <summary>Icône Wi-Fi de l'onglet « Réseaux à proximité ».</summary>
-    public virtual bool IsNearby => false;
+    /// <summary>Icône de maison.</summary>
+    public virtual bool IsHome => false;
+
+    /// <summary>Icône Wi-Fi.</summary>
+    public virtual bool IsWifi => false;
 }
 
-/// <summary>Onglet « Réseaux à proximité » (§V2.4) : premier onglet, ouvert au lancement, jamais fermé.</summary>
-public sealed class NearbyTabViewModel : TabViewModel
+/// <summary>Onglet « Accueil » : premier onglet, ouvert au lancement, jamais fermé.</summary>
+public sealed class HomeTabViewModel : TabViewModel
 {
-    public static string NearbyTitle => Lang.T("Réseaux à proximité", "Nearby networks");
-
-    public NearbyTabViewModel(NearbyViewModel nearby)
+    public HomeTabViewModel(HomeViewModel home)
     {
-        Nearby = nearby;
-        Title = NearbyTitle;
-        TabTooltip = Lang.T("Cibles du réseau local et réseaux Wi-Fi à proximité",
-            "Local network targets and nearby Wi-Fi networks");
+        Home = home;
+        Title = Lang.T("Accueil", "Home");
+        TabTooltip = Lang.T("Nouveau test, état de la connexion, appareils du réseau et derniers tests",
+            "New test, connection status, network devices and recent tests");
     }
 
-    public NearbyViewModel Nearby { get; }
+    public HomeViewModel Home { get; }
 
     public override bool IsClosable => false;
 
-    public override bool IsNearby => true;
+    public override bool IsHome => true;
+}
+
+/// <summary>Onglet « Wi-Fi » (§V2.4.2) : deuxième onglet, jamais fermé.</summary>
+public sealed class WifiTabViewModel : TabViewModel
+{
+    public WifiTabViewModel(WifiViewModel wifi)
+    {
+        Wifi = wifi;
+        Title = "Wi-Fi";
+        TabTooltip = Lang.T("Réseaux Wi-Fi à proximité et occupation des canaux", "Nearby Wi-Fi networks and channel usage");
+    }
+
+    public WifiViewModel Wifi { get; }
+
+    public override bool IsClosable => false;
+
+    public override bool IsWifi => true;
 }
 
 /// <summary>

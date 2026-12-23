@@ -405,8 +405,8 @@ public sealed class TestComparisonTests : IDisposable
         Assert.Empty(vm.TestTabs);
 
         await vm.CloseTabCommand.ExecuteAsync(tab);
-        Assert.Same(vm.NearbyTab, Assert.Single(vm.Tabs));
-        Assert.Same(vm.NearbyTab, vm.SelectedTab);
+        Assert.Equal([vm.HomeTab, vm.WifiTab], vm.Tabs);
+        Assert.Same(vm.HomeTab, vm.SelectedTab);
     }
 
     [Fact]

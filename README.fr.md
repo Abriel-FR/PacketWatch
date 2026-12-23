@@ -43,6 +43,12 @@ L'interface est en anglais au premier lancement. L'interrupteur entre les deux d
 
 ## Fonctionnalités
 
+### Un accueil prêt à tester
+
+<img src="docs/images/accueil.png" alt="Accueil : barre de test, état de la connexion, appareils du réseau et derniers tests" width="100%">
+
+Tapez une destination, ou cliquez sur votre box, un appareil du réseau ou un test récent. L'état de la connexion s'affiche dès l'ouverture.
+
 ### Une grille qui se lit d'un coup d'œil
 
 <img src="docs/images/fenetre.png" alt="Fenêtre de test vers 8.8.8.8 : voyant et route en haut, grille de signal, récapitulatif et synthèse à droite" width="100%">
@@ -107,7 +113,7 @@ PacketWatch signale aussi une route de retour peut-être différente de l'aller.
 
 ### Choisir le bon Wi-Fi
 
-L'onglet **Réseaux à proximité** montre les réseaux Wi-Fi autour de vous, les canaux qu'ils occupent et le plus libre de votre bande (Windows, avec une carte Wi-Fi).
+L'onglet **Wi-Fi** montre les réseaux Wi-Fi autour de vous, les canaux qu'ils occupent et le plus libre de votre bande (Windows, avec une carte Wi-Fi).
 
 <img src="docs/images/wifi.png" alt="Wi-Fi à proximité : le canal 6 est partagé avec quatre autres réseaux, le canal 11 est presque libre" width="100%">
 
@@ -139,7 +145,7 @@ Vous avez changé de canal Wi-Fi, de câble ou de box ? Les deux colonnes, à dr
 
 ### Et aussi
 
-- **Réseaux à proximité** : cibles à tester en un clic (box, DNS, équipements voisins). Imprimantes, télés, enceintes ou NAS qui s'annoncent sur le réseau sont reconnus, avec leur nom, sans balayage d'adresses.
+- **Accueil** : état de la connexion (box et Internet), derniers tests à relancer, appareils du réseau à tester en un clic. Imprimantes, télés, enceintes ou NAS qui s'annoncent sur le réseau sont reconnus, avec leur nom, sans balayage d'adresses.
 - **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
 - **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
 
@@ -148,7 +154,7 @@ Vous avez changé de canal Wi-Fi, de câble ou de box ? Les deux colonnes, à dr
 ## Démarrage rapide
 
 1. Récupérez `PacketWatch-<version>-win-x64.exe` dans les [releases](https://github.com/Abriel-FR/PacketWatch/releases), ou [compilez-le](#compiler). Il n'y a rien à installer et aucun droit administrateur n'est nécessaire.
-2. Lancez-le. L'onglet **Réseaux à proximité** liste ce que vous pouvez tester.
+2. Lancez-le. L'**accueil** dit si la connexion va bien et liste ce que vous pouvez tester.
 3. Cliquez sur **Tester** à côté d'une cible, ou sur **+** puis **Nouveau test**, et tapez une destination (`8.8.8.8`, `192.168.1.1`, un nom d'hôte).
 4. Regardez la grille se remplir, puis cliquez sur **Exporter les données** si vous avez besoin d'un rapport.
 
@@ -230,7 +236,7 @@ Les règles de signature, les rôles et la politique de confidentialité sont d�
 
 Les tests enregistrés (`.pwtest`), les exports, le journal (`%TEMP%\PacketWatch`) et les captures des outils de `tools` peuvent contenir des adresses IP et MAC, des noms de réseaux Wi-Fi et le nom du poste. Relisez-les avant de les joindre à une issue publique.
 
-Les réglages d'affichage (langue, intervalle, format d'export, taille de la fenêtre et du panneau) sont conservés dans `%APPDATA%\PacketWatch\settings.json`, sous Linux dans `~/.config/PacketWatch`. Ce fichier ne contient ni adresse, ni nom de réseau. Supprimez-le pour revenir aux valeurs de départ.
+Les réglages d'affichage (langue, intervalle, format d'export, taille de la fenêtre et du panneau) sont conservés dans `%APPDATA%\PacketWatch\settings.json`, sous Linux dans `~/.config/PacketWatch`. Ce fichier ne contient ni adresse, ni nom de réseau. Supprimez-le pour revenir aux valeurs de départ. Les dix derniers tests (destination, date, durée, perte) sont dans `recent-tests.json`, à côté : ce fichier ne quitte pas le poste, et « Effacer la liste » à l'accueil le supprime.
 
 ## Licence
 

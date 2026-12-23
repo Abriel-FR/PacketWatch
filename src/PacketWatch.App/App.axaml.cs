@@ -61,7 +61,8 @@ public sealed class App : Application
             switchLanguage: language => { if (window is not null) SwitchLanguage(desktop, window, language); },
             writeGuide: () => UserGuide.Write(UserGuide.DefaultFolder),
             pickSavePath: name => window is null ? Task.FromResult<string?>(null) : PickSavePathAsync(window, name),
-            pickTestFile: () => window is null ? Task.FromResult<string?>(null) : PickTestFileAsync(window));
+            pickTestFile: () => window is null ? Task.FromResult<string?>(null) : PickTestFileAsync(window),
+            recentTests: new RecentTestsStore(SettingsStore.DefaultFolder));
         vm.Shared.Restore(settings);   // la ligne de commande passe après : elle a priorité
         vm.ApplyCommandLine(options);
         _viewModel = vm;
