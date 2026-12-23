@@ -113,9 +113,9 @@ PacketWatch also reports a return route that may differ from the way out. This i
 
 ### Choosing the right Wi-Fi
 
-The **Wi-Fi** tab shows the Wi-Fi networks around you, the channels they use and the least busy one in your band (Windows, with a Wi-Fi card).
+The **Wi-Fi** tab draws the Wi-Fi networks around you, channel by channel, and tells you if another channel is less busy than yours (Windows, with a Wi-Fi card).
 
-<img src="docs/images/en/wifi.png" alt="Nearby Wi-Fi: channel 6 is shared with four other networks, channel 11 is almost free" width="100%">
+<img src="docs/images/en/wifi.png" alt="Wi-Fi tab: channel 6 is shared with four other networks, channel 11 is almost free" width="100%">
 
 | Around you | Starting setting on the router |
 | --- | --- |

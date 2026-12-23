@@ -2,6 +2,7 @@ using System.Net;
 using PacketWatch.App.ViewModels;
 using PacketWatch.Core.Tests.Wifi;
 using PacketWatch.Core.Wifi;
+using static PacketWatch.Core.Tests.Wifi.WifiIe;
 
 namespace PacketWatch.Core.Tests.AppViewModels;
 
@@ -18,10 +19,10 @@ public sealed class WifiViewModelTests
         public List<string> Opened { get; } = [];
         public WifiViewModel Vm { get; }
 
-        public Harness(WifiScanResult? wifi = null)
+        public Harness(WifiScanResult? wifi = null, OtherRoute? otherRoute = null)
         {
             Wifi.Next = wifi ?? SyntheticWifi();
-            Vm = new WifiViewModel(Wifi, d => { Tested.Add(d.Destination); return Task.CompletedTask; }, Opened.Add);
+            Vm = new WifiViewModel(Wifi, d => { Tested.Add(d.Destination); return Task.CompletedTask; }, Opened.Add, () => otherRoute);
         }
     }
 
@@ -76,28 +77,30 @@ public sealed class WifiViewModelTests
         Assert.Empty(h.Wifi.Refreshes);
     }
 
+    private static WifiScanResult Scan(params WifiNetwork[] networks) => new(WifiAvailability.Available, DateTimeOffset.Now, networks,
+        WifiChannelAnalyzer.Instance.ComputeOccupancy(networks), null);
+
     [Fact]
-    public async Task Synthetic_fixtures_fill_the_table_with_connected_network_first()
+    public async Task Synthetic_fixtures_fill_the_list_strongest_signal_first()
     {
         var h = new Harness();
         await h.Vm.ActivateAsync();
 
-        Assert.True(h.Vm.ShowWifiTable);
-        Assert.False(h.Vm.HasWifiMessage);
-        Assert.True(h.Vm.ShowWindowsNote);
+        Assert.True(h.Vm.IsAvailable);
+        Assert.False(h.Vm.IsUnavailable);
         Assert.Equal(9, h.Vm.WifiRows.Count);
-        Assert.StartsWith("9 points d'accès · analyse à ", h.Vm.WifiHeaderText, StringComparison.Ordinal);
+        Assert.StartsWith("9 points d'accès, analyse à ", h.Vm.CountText, StringComparison.Ordinal);
+        Assert.Equal(h.Vm.WifiRows.Select(r => r.Network.RssiDbm).OrderDescending(), h.Vm.WifiRows.Select(r => r.Network.RssiDbm));
 
-        var connected = h.Vm.WifiRows[0];
-        Assert.True(connected.IsConnected);
-        Assert.True(connected.CanTestGateway);
+        var connected = Assert.Single(h.Vm.WifiRows, r => r.IsConnected);
         Assert.Equal("Freebox-Maison", connected.SsidText);
         Assert.Equal("F4:CA:E5:11:22:33", connected.BssidText);
-        Assert.Equal("5 GHz · 36", connected.BandText);
+        Assert.Equal("5 GHz, canal 36", connected.BandText);
         Assert.Equal("-48 dBm", connected.SignalText);
         Assert.Same(NearbyBrushes.Good, connected.SignalBrush);
         Assert.Same(NearbyBrushes.ConnectedRow, connected.RowBackground);
-        Assert.All(h.Vm.WifiRows.Skip(1), r => Assert.False(r.CanTestGateway));
+        Assert.Equal("Freebox-Maison", h.Vm.Own!.SsidText);
+        Assert.Equal("Tester la box", h.Vm.TestBoxText);
 
         var hidden = Assert.Single(h.Vm.WifiRows, r => r.Network.IsHidden);
         Assert.Equal("(réseau masqué)", hidden.SsidText);
@@ -106,27 +109,66 @@ public sealed class WifiViewModelTests
         var open = Assert.Single(h.Vm.WifiRows, r => r.Network.IsOpen);
         Assert.Equal("Ouvert", open.SecurityText);
         Assert.Same(NearbyBrushes.Bad, open.SecurityBrush);
-
-        Assert.Contains(h.Vm.WifiRows, r => r.ModelText == DisplayFormat.None && r.ModelBrush == NearbyBrushes.Silent);
-        Assert.Contains(h.Vm.WifiRows, r => r.ModelText != DisplayFormat.None);
     }
 
     [Fact]
-    public async Task Channels_show_both_bands_connected_channel_in_blue_and_the_summary()
+    public async Task Six_ghz_appears_only_when_a_network_is_received_there()
     {
-        var h = new Harness();
+        var h = new Harness(Scan(Network(WifiBand.Band2_4GHz, 6), Network(WifiBand.Band6GHz, 37, 80)));
         await h.Vm.ActivateAsync();
-        var wifi = h.Wifi.Next;
+        Assert.True(h.Vm.Has6GHz);
+        Assert.Equal(["2,4 GHz", "5 GHz", "6 GHz"], h.Vm.Bands.Select(b => b.Name));
+        h.Vm.SetFilterCommand.Execute("6");
+        Assert.Single(h.Vm.WifiRows);
 
-        Assert.True(h.Vm.ShowChannels);
+        // Le réseau 6 GHz disparaît : son filtre ne reste pas actif sans bouton pour en sortir.
+        h.Wifi.Next = Scan(Network(WifiBand.Band2_4GHz, 6));
+        await h.Vm.RefreshWifiCommand.ExecuteAsync(null);
+        Assert.False(h.Vm.Has6GHz);
         Assert.Equal(["2,4 GHz", "5 GHz"], h.Vm.Bands.Select(b => b.Name));
-        var five = h.Vm.Bands[1];
-        var own = Assert.Single(five.Bars, b => b.IsConnected && b.ChannelText == "36");
-        Assert.Same(NearbyBrushes.Connected, own.Brush);
-        Assert.All(h.Vm.Bands.SelectMany(b => b.Bars), b => Assert.InRange(b.BarHeight, 0, NearbyFormat.MaxBarHeight));
-        Assert.All(h.Vm.Bands.SelectMany(b => b.Bars).Where(b => b.Count == 0), b => Assert.Equal("", b.CountText));
-        Assert.StartsWith("votre canal 36", five.Verdict, StringComparison.Ordinal);
-        Assert.Equal(WifiChannelAnalyzer.Summarize(wifi.Networks, wifi.Channels), h.Vm.ChannelSummary);
+        Assert.True(h.Vm.IsFilterAll);
+        Assert.Single(h.Vm.WifiRows);
+    }
+
+    [Fact]
+    public async Task A_band_lists_its_free_channels()
+    {
+        var h = new Harness(Scan(Network(WifiBand.Band5GHz, 36, 80), Network(WifiBand.Band5GHz, 100, 80)));
+        await h.Vm.ActivateAsync();
+        Assert.Equal("· aucun réseau", h.Vm.Bands[0].Caption);
+        Assert.Equal("· 2 réseaux, canaux 52 à 64 et 116 à 165 libres", h.Vm.Bands[1].Caption);
+    }
+
+    [Fact]
+    public async Task A_busy_channel_names_the_freer_one_and_marks_it_on_the_chart()
+    {
+        var h = new Harness(Scan(Network(WifiBand.Band2_4GHz, 6, connected: true), Network(WifiBand.Band2_4GHz, 6), Network(WifiBand.Band2_4GHz, 6),
+            Network(WifiBand.Band2_4GHz, 1), Network(WifiBand.Band2_4GHz, 1), Network(WifiBand.Band2_4GHz, 11)));
+        await h.Vm.ActivateAsync();
+        Assert.Equal("Canal 6 chargé, le 11 est plus libre", h.Vm.Title);
+        Assert.Equal("2 autres réseaux occupent votre canal, contre 1 seul sur le 11. Le changement se fait dans les réglages de votre box.", h.Vm.Detail);
+        Assert.Equal(RouteTone.Bad, h.Vm.Tone);
+        Assert.Equal(11, h.Vm.Bands[0].BetterChannel);
+        Assert.Null(h.Vm.Bands[1].BetterChannel);
+    }
+
+    [Fact]
+    public async Task Title_covers_the_other_situations()
+    {
+        async Task Expect(string title, RouteTone tone, params WifiNetwork[] networks)
+        {
+            var h = new Harness(Scan(networks));
+            await h.Vm.ActivateAsync();
+            Assert.Equal((title, tone), (h.Vm.Title, h.Vm.Tone));
+            Assert.NotEmpty(h.Vm.Detail);
+        }
+
+        var own = Network(WifiBand.Band2_4GHz, 6, connected: true);
+        await Expect("Canal 6 libre, rien à changer", RouteTone.Good, own);
+        await Expect("Canal 6 partagé, le 1 est libre", RouteTone.Medium, own, Network(WifiBand.Band2_4GHz, 6));
+        await Expect("Canal 6 partagé, sans mieux ailleurs", RouteTone.Medium, own, Network(WifiBand.Band2_4GHz, 6), Network(WifiBand.Band2_4GHz, 1), Network(WifiBand.Band2_4GHz, 11));
+        await Expect("Signal faible à cet endroit", RouteTone.Bad, Network(WifiBand.Band2_4GHz, 6, connected: true, rssi: -78), Network(WifiBand.Band2_4GHz, 6));
+        await Expect("Ce poste n'est pas connecté en Wi-Fi", RouteTone.Silent, Network(WifiBand.Band2_4GHz, 6));
     }
 
     [Fact]
@@ -173,23 +215,36 @@ public sealed class WifiViewModelTests
     }
 
     [Theory]
-    [InlineData(WifiAvailability.NoAdapter, "Aucune carte Wi-Fi sur cette machine.")]
-    [InlineData(WifiAvailability.ServiceStopped, "Service Wi-Fi arrêté.")]
-    [InlineData(WifiAvailability.ServiceMissing, "Service Wi-Fi absent.")]
-    [InlineData(WifiAvailability.Failed, "Analyse Wi-Fi impossible pour le moment.")]
-    public async Task Each_unavailability_shows_a_clean_message(WifiAvailability availability, string title)
+    [InlineData(WifiAvailability.NoAdapter, "Pas de carte Wi-Fi sur ce poste", true, true)]
+    [InlineData(WifiAvailability.ServiceStopped, "Service Wi-Fi arrêté", false, false)]
+    [InlineData(WifiAvailability.ServiceMissing, "Service Wi-Fi absent", false, true)]
+    [InlineData(WifiAvailability.Failed, "Analyse Wi-Fi impossible pour le moment", false, false)]
+    public async Task Each_unavailability_says_why_and_what_to_do(WifiAvailability availability, string title, bool usb, bool otherComputer)
     {
         var h = new Harness(wifi: WifiScanResult.Unavailable(availability, DateTimeOffset.Now));
         await h.Vm.ActivateAsync();
 
-        Assert.True(h.Vm.HasWifiMessage);
-        Assert.Equal(title, h.Vm.WifiMessageTitle);
-        Assert.NotEmpty(h.Vm.WifiMessageDetail);
-        Assert.False(h.Vm.ShowWifiTable);
+        Assert.True(h.Vm.IsUnavailable);
+        Assert.False(h.Vm.IsAvailable);
+        Assert.Equal(title, h.Vm.Title);
+        Assert.NotEmpty(h.Vm.Detail);
+        Assert.NotNull(h.Vm.RetryText);
+        Assert.Equal((usb, otherComputer), (h.Vm.ShowUsbHint, h.Vm.ShowOtherComputerHint));
+        Assert.Equal(availability == WifiAvailability.ServiceStopped, h.Vm.ShowWifiSettingsLink);
         Assert.False(h.Vm.ShowChannels);
         Assert.False(h.Vm.ShowLocationLink);
-        Assert.False(h.Vm.CanTestConnectionGateway);
-        Assert.True(h.Vm.ShowWindowsNote);
+        Assert.Null(h.Vm.TestBoxText);
+    }
+
+    [Fact]
+    public async Task Without_a_card_the_wired_connection_is_named_and_its_box_can_be_tested()
+    {
+        var h = new Harness(WifiScanResult.Unavailable(WifiAvailability.NoAdapter, DateTimeOffset.Now), new OtherRoute("Ethernet, 1 Gb/s", "Ethernet", true, "192.168.1.254"));
+        await h.Vm.ActivateAsync();
+        Assert.StartsWith("Ce poste est relié par câble (Ethernet, 1 Gb/s). Rien à corriger", h.Vm.Detail, StringComparison.Ordinal);
+        Assert.Equal("Tester la box par câble", h.Vm.TestBoxText);
+        await h.Vm.TestGatewayCommand.ExecuteAsync(null);
+        Assert.Equal(["192.168.1.254"], h.Tested);
     }
 
     [Fact]
@@ -199,10 +254,10 @@ public sealed class WifiViewModelTests
         var h = new Harness(wifi: new WifiScanResult(WifiAvailability.LocationDenied, DateTimeOffset.Now, [], [], connection));
         await h.Vm.ActivateAsync();
 
-        Assert.True(h.Vm.HasWifiMessage);
+        Assert.True(h.Vm.IsUnavailable);
         Assert.True(h.Vm.ShowLocationLink);
-        Assert.True(h.Vm.CanTestConnectionGateway);
-        Assert.Equal("Connecté à « Freebox-Maison » (Wi-Fi) · passerelle 192.168.1.254", h.Vm.ConnectionText);
+        Assert.Equal("Tester la box", h.Vm.TestBoxText);
+        Assert.EndsWith("Connecté à « Freebox-Maison » (Wi-Fi) · passerelle 192.168.1.254.", h.Vm.Detail, StringComparison.Ordinal);
 
         h.Vm.OpenLocationSettingsCommand.Execute(null);
         h.Vm.OpenWifiSettingsCommand.Execute(null);
@@ -219,20 +274,20 @@ public sealed class WifiViewModelTests
         await h.Vm.ActivateAsync();
 
         Assert.True(h.Vm.ShowLocationLink);
-        Assert.False(h.Vm.CanTestConnectionGateway);
-        Assert.Null(h.Vm.ConnectionText);
+        Assert.Null(h.Vm.TestBoxText);
     }
 
     [Fact]
-    public async Task Unsupported_platform_hides_the_windows_note()
+    public async Task Unsupported_platform_does_not_offer_to_try_again()
     {
         var h = new Harness(wifi: WifiScanResult.Unavailable(WifiAvailability.UnsupportedPlatform, DateTimeOffset.Now));
         await h.Vm.ActivateAsync();
 
-        Assert.True(h.Vm.HasWifiMessage);
-        Assert.Contains("non disponible", h.Vm.WifiMessageTitle, StringComparison.Ordinal);
-        if (OperatingSystem.IsLinux()) Assert.Equal("Wi-Fi non disponible sous Linux.", h.Vm.WifiMessageTitle);
-        Assert.False(h.Vm.ShowWindowsNote);
+        Assert.True(h.Vm.IsUnavailable);
+        Assert.Contains("non disponible", h.Vm.Title, StringComparison.Ordinal);
+        if (OperatingSystem.IsLinux()) Assert.Equal("Wi-Fi non disponible sous Linux", h.Vm.Title);
+        Assert.Null(h.Vm.RetryText);
+        Assert.True(h.Vm.ShowOtherComputerHint);
     }
 
     [Fact]
@@ -241,9 +296,9 @@ public sealed class WifiViewModelTests
         var h = new Harness(wifi: new WifiScanResult(WifiAvailability.Available, DateTimeOffset.Now, [], [], null));
         await h.Vm.ActivateAsync();
 
-        Assert.False(h.Vm.HasWifiMessage);
-        Assert.False(h.Vm.ShowWifiTable);
+        Assert.True(h.Vm.IsAvailable);
         Assert.False(h.Vm.ShowChannels);
-        Assert.StartsWith("Aucun réseau Wi-Fi détecté", h.Vm.WifiEmptyText, StringComparison.Ordinal);
+        Assert.Equal("Aucun réseau Wi-Fi détecté", h.Vm.Title);
+        Assert.Contains("Actualiser", h.Vm.Detail, StringComparison.Ordinal);
     }
 }

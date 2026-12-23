@@ -143,8 +143,8 @@ public static class NearbyText
     {
         WifiAvailability.Available => null,
         WifiAvailability.NoAdapter => new(Lang.T("Aucune carte Wi-Fi sur cette machine.", "No Wi-Fi card on this computer."),
-            Lang.T("La liste des réseaux Wi-Fi demande une carte Wi-Fi. Les cibles à tester restent disponibles ci-dessus.",
-                "Listing Wi-Fi networks requires a Wi-Fi card. The targets to test are still available above.")),
+            Lang.T("La liste des réseaux Wi-Fi demande une carte Wi-Fi.",
+                "Listing Wi-Fi networks requires a Wi-Fi card.")),
         WifiAvailability.ServiceStopped => new(Lang.T("Service Wi-Fi arrêté.", "Wi-Fi service stopped."),
             Lang.T("Le service « Configuration automatique WLAN » (WlanSvc) ne fonctionne pas : la carte Wi-Fi est peut-être désactivée. Activez le Wi-Fi dans Windows puis cliquez sur « Actualiser ».",
                 "The “WLAN AutoConfig” service (WlanSvc) is not running: the Wi-Fi card may be turned off. Turn on Wi-Fi in Windows, then click “Refresh”.")),
@@ -156,8 +156,8 @@ public static class NearbyText
             Lang.T("Autorisez l'accès à la localisation (et aux applications de bureau) dans les paramètres de confidentialité de Windows, puis cliquez sur « Actualiser ».",
                 "Allow access to location (including for desktop apps) in the Windows privacy settings, then click “Refresh”.")),
         WifiAvailability.UnsupportedPlatform => OperatingSystem.IsLinux()
-            ? new(Lang.T("Wi-Fi non disponible sous Linux.", "Wi-Fi not available on Linux."), Lang.T("L'analyse des réseaux Wi-Fi n'existe que sous Windows. Les cibles à tester restent disponibles ci-dessus.", "Wi-Fi network analysis only exists on Windows. The targets to test are still available above."))
-            : new(Lang.T("Wi-Fi non disponible sur ce système.", "Wi-Fi not available on this system."), Lang.T("L'analyse des réseaux Wi-Fi n'existe que sous Windows. Les cibles à tester restent disponibles ci-dessus.", "Wi-Fi network analysis only exists on Windows. The targets to test are still available above.")),
+            ? new(Lang.T("Wi-Fi non disponible sous Linux.", "Wi-Fi not available on Linux."), Lang.T("L'analyse des réseaux Wi-Fi n'existe que sous Windows.", "Wi-Fi network analysis only exists on Windows."))
+            : new(Lang.T("Wi-Fi non disponible sur ce système.", "Wi-Fi not available on this system."), Lang.T("L'analyse des réseaux Wi-Fi n'existe que sous Windows.", "Wi-Fi network analysis only exists on Windows.")),
         _ => new(Lang.T("Analyse Wi-Fi impossible pour le moment.", "Wi-Fi analysis not possible for now."),
             Lang.T("Réessayez avec « Actualiser ». Le détail technique est écrit dans le journal.",
                 "Try again with “Refresh”. The technical details are written to the log.")),

@@ -149,10 +149,13 @@ internal static class WifiIe
         return map;
     }
 
-    public static WifiNetwork Network(WifiBand band, int channel, int width = 20, int secondary = 0, bool connected = false, string? ssid = "net", string mac = "00-11-22-33-44-55")
+    private static int _networks;
+
+    public static WifiNetwork Network(WifiBand band, int channel, int width = 20, int secondary = 0, bool connected = false, string? ssid = "net", string? mac = null, int rssi = -50)
     {
+        mac ??= $"02-00-5E-{Interlocked.Increment(ref _networks) % 256:X2}-53-01";   // un appareil différent à chaque appel
         var elements = new WifiElementInfo(WifiSecurity.Wpa2, width, WifiStandard.WiFi5, 1, null, null) { SecondaryChannelOffset = secondary };
-        return new WifiNetwork(ssid, PhysicalAddress.Parse(mac), -50, band, WifiChannelAnalyzer.Frequency(band, channel), channel, elements,
+        return new WifiNetwork(ssid, PhysicalAddress.Parse(mac), rssi, band, WifiChannelAnalyzer.Frequency(band, channel), channel, elements,
             MacVendor.Unknown, connected, "Wi-Fi");
     }
 }

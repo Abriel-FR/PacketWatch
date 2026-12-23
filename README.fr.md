@@ -113,9 +113,9 @@ PacketWatch signale aussi une route de retour peut-être différente de l'aller.
 
 ### Choisir le bon Wi-Fi
 
-L'onglet **Wi-Fi** montre les réseaux Wi-Fi autour de vous, les canaux qu'ils occupent et le plus libre de votre bande (Windows, avec une carte Wi-Fi).
+L'onglet **Wi-Fi** dessine les réseaux Wi-Fi autour de vous, canal par canal, et vous dit si un autre canal est moins chargé que le vôtre (Windows, avec une carte Wi-Fi).
 
-<img src="docs/images/wifi.png" alt="Wi-Fi à proximité : le canal 6 est partagé avec quatre autres réseaux, le canal 11 est presque libre" width="100%">
+<img src="docs/images/wifi.png" alt="Onglet Wi-Fi : le canal 6 est partagé avec quatre autres réseaux, le canal 11 est presque libre" width="100%">
 
 | Autour de vous | Réglage de départ sur la box |
 | --- | --- |

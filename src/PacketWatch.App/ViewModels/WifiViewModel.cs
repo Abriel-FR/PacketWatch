@@ -26,16 +26,20 @@ public sealed partial class WifiViewModel : ObservableObject, IDisposable
     private readonly IWifiScanner _wifiScanner;
     private readonly Func<NearbyTestRequest, Task> _test;
     private readonly Action<string>? _openUri;
+    private readonly Func<OtherRoute?>? _otherRoute;
 
     private CancellationTokenSource? _cts;
     private WifiScanResult? _wifi;
+    private NearbyTestRequest? _gateway;
     private bool _disposed;
 
     /// <param name="wifiScanner">Analyse Wi-Fi.</param>
     /// <param name="test">Ouvre un onglet de test.</param>
     /// <param name="openUri">Ouvre un lien <c>ms-settings:</c> ; <c>null</c> : boutons sans effet.</param>
-    public WifiViewModel(IWifiScanner wifiScanner, Func<NearbyTestRequest, Task> test, Action<string>? openUri = null)
+    /// <param name="otherRoute">Connexion du poste sans Wi-Fi, relue à chaque analyse ; <c>null</c> si elle n'est pas connue.</param>
+    public WifiViewModel(IWifiScanner wifiScanner, Func<NearbyTestRequest, Task> test, Action<string>? openUri = null, Func<OtherRoute?>? otherRoute = null)
     {
+        _otherRoute = otherRoute;
         _wifiScanner = wifiScanner;
         _test = test;
         _openUri = openUri;
@@ -44,27 +48,62 @@ public sealed partial class WifiViewModel : ObservableObject, IDisposable
     /// <summary>Dernière analyse (heure : <see cref="WifiScanResult.CapturedAt"/>), jointe au rapport Excel si elle date du test ; <c>null</c> avant la première.</summary>
     public WifiScanResult? LastWifi => _wifi;
 
-    // ── Wi-Fi à proximité ────────────────────────────────────────────────
+    // ── En-tête ──────────────────────────────────────────────────────────
 
-    public ObservableCollection<WifiRowViewModel> WifiRows { get; } = [];
+    /// <summary>« Canal 6 chargé, le 11 est plus libre », ou la raison pour laquelle l'analyse est impossible.</summary>
+    [ObservableProperty] public partial string Title { get; private set; } = Lang.T("Analyse en cours…", "Analyzing…");
+    [ObservableProperty] public partial string Detail { get; private set; } = "";
+    [ObservableProperty] public partial RouteTone Tone { get; private set; }
 
     [ObservableProperty] public partial bool IsScanning { get; private set; }
     [ObservableProperty] public partial string ScanningText { get; private set; } = "";
-    [ObservableProperty] public partial string WifiHeaderText { get; private set; } = "";
-    [ObservableProperty] public partial bool ShowWifiTable { get; private set; }
-    [ObservableProperty] public partial bool ShowFilter { get; private set; }
-    [ObservableProperty] public partial string? WifiEmptyText { get; private set; }
 
-    /// <summary>Indisponibilité (§V2.4.2) : message propre dans la section, jamais une erreur.</summary>
-    [ObservableProperty] public partial bool HasWifiMessage { get; private set; }
-    [ObservableProperty] public partial string WifiMessageTitle { get; private set; } = "";
-    [ObservableProperty] public partial string WifiMessageDetail { get; private set; } = "";
+    /// <summary>Réseau connecté, avec ses caractéristiques ; <c>null</c> si aucun.</summary>
+    [ObservableProperty] public partial WifiRowViewModel? Own { get; private set; }
+
+    /// <summary>« Tester la box » ; <c>null</c> sans box connue.</summary>
+    [ObservableProperty] public partial string? TestBoxText { get; private set; }
+
+    // ── Analyse impossible ───────────────────────────────────────────────
+
+    /// <summary>Indisponibilité (§V2.4.2) : la page dit pourquoi et quoi faire, jamais une erreur.</summary>
+    [ObservableProperty] public partial bool IsUnavailable { get; private set; }
+
+    /// <summary>« Chercher à nouveau » ; <c>null</c> quand une nouvelle analyse ne changerait rien.</summary>
+    [ObservableProperty] public partial string? RetryText { get; private set; }
+
+    /// <summary>Clé USB : seulement s'il manque une carte.</summary>
+    [ObservableProperty] public partial bool ShowUsbHint { get; private set; }
+
+    /// <summary>Lancer PacketWatch depuis un autre poste.</summary>
+    [ObservableProperty] public partial bool ShowOtherComputerHint { get; private set; }
+
     [ObservableProperty] public partial bool ShowLocationLink { get; private set; }
-    [ObservableProperty] public partial string? ConnectionText { get; private set; }
-    [ObservableProperty] public partial bool CanTestConnectionGateway { get; private set; }
 
-    /// <summary>Note « seul le réseau connecté peut être testé » : absente sous Linux (analyse non prise en charge).</summary>
-    [ObservableProperty] public partial bool ShowWindowsNote { get; private set; }
+    /// <summary>Lien vers les paramètres Wi-Fi de Windows : service arrêté.</summary>
+    [ObservableProperty] public partial bool ShowWifiSettingsLink { get; private set; }
+
+    // ── Canaux ───────────────────────────────────────────────────────────
+
+    /// <summary>Analyse affichée (graphique et liste).</summary>
+    [ObservableProperty] public partial bool IsAvailable { get; private set; }
+
+    /// <summary>« 13 points d'accès, analyse à 18:24:05 ».</summary>
+    [ObservableProperty] public partial string CountText { get; private set; } = "";
+
+    /// <summary>2,4 GHz, 5 GHz, puis 6 GHz s'il est capté.</summary>
+    [ObservableProperty] public partial IReadOnlyList<WifiBandViewModel> Bands { get; private set; } = [];
+
+    [ObservableProperty] public partial bool ShowChannels { get; private set; }
+
+    // ── Réseaux ──────────────────────────────────────────────────────────
+
+    public ObservableCollection<WifiRowViewModel> WifiRows { get; } = [];
+
+    /// <summary>Filtre « 6 GHz » : seulement si un réseau y est capté.</summary>
+    [ObservableProperty] public partial bool Has6GHz { get; private set; }
+
+    [ObservableProperty] public partial string? WifiEmptyText { get; private set; }
 
     [ObservableProperty] public partial WifiBandFilter Filter { get; private set; }
 
@@ -72,13 +111,6 @@ public sealed partial class WifiViewModel : ObservableObject, IDisposable
     public bool IsFilter24 => Filter == WifiBandFilter.Band2_4GHz;
     public bool IsFilter5 => Filter == WifiBandFilter.Band5GHz;
     public bool IsFilter6 => Filter == WifiBandFilter.Band6GHz;
-
-    // ── Occupation des canaux ────────────────────────────────────────────
-
-    public ObservableCollection<ChannelBandViewModel> Bands { get; } = [];
-
-    [ObservableProperty] public partial bool ShowChannels { get; private set; }
-    [ObservableProperty] public partial string ChannelSummary { get; private set; } = "";
 
     // ── Cycle de vie de l'onglet ─────────────────────────────────────────
 
@@ -154,63 +186,84 @@ public sealed partial class WifiViewModel : ObservableObject, IDisposable
     private void ApplyWifi(WifiScanResult result)
     {
         _wifi = result;
-        var available = result.Availability == WifiAvailability.Available;
-        var message = NearbyFormat.Availability(result.Availability);
-        HasWifiMessage = message is not null;
-        WifiMessageTitle = message?.Title ?? "";
-        WifiMessageDetail = message?.Detail ?? "";
-        ShowLocationLink = result.Availability == WifiAvailability.LocationDenied;
-        ShowWindowsNote = result.Availability != WifiAvailability.UnsupportedPlatform;
-
-        var connection = result.Connection;
-        ConnectionText = !available && connection is not null ? NearbyFormat.Connection(connection) : null;
-        CanTestConnectionGateway = !available && connection?.Gateway is not null;
-
-        var count = result.Networks.Count;
-        WifiHeaderText = available
-            ? Lang.T($"{(count == 1 ? "1 point d'accès" : $"{count} points d'accès")} · analyse à {result.CapturedAt.ToLocalTime():HH:mm:ss}",
-                $"{(count == 1 ? "1 access point" : $"{count} access points")} · analyzed at {result.CapturedAt.ToLocalTime():HH:mm:ss}")
-            : "";
-        ShowFilter = available && count > 0;
-        ApplyFilter();
-
-        Bands.Clear();
-        ShowChannels = available && count > 0;
-        if (ShowChannels)
+        IsAvailable = result.Availability == WifiAvailability.Available;
+        IsUnavailable = !IsAvailable;
+        var advice = IsAvailable ? WifiAdvisor.Advise(result.Networks) : null;
+        if (IsAvailable)
         {
-            foreach (var band in NearbyFormat.ChannelBands(result.Networks, result.Channels)) Bands.Add(band);
-            ChannelSummary = WifiChannelAnalyzer.Summarize(result.Networks, result.Channels);
+            (Title, Detail, Tone) = WifiAdviceText.Describe(result, advice);
+            RetryText = null;
+            ShowUsbHint = ShowOtherComputerHint = false;
         }
         else
         {
-            ChannelSummary = "";
+            ApplyUnavailable(result);
         }
 
+        ShowLocationLink = result.Availability == WifiAvailability.LocationDenied;
+        ShowWifiSettingsLink = result.Availability == WifiAvailability.ServiceStopped;
+        Own = result.Networks.FirstOrDefault(n => n.IsConnected) is { } own ? new WifiRowViewModel(own) : null;
+
+        if (result.Connection is { Gateway: { } gateway } connection)
+        {
+            // Lot 26 : carte Wi-Fi connectée imposée à l'onglet ouvert.
+            _gateway = new NearbyTestRequest(gateway.ToString(), connection.InterfaceName);
+            TestBoxText = Lang.T("Tester la box", "Test the router");
+        }
+        else if (IsUnavailable && _otherRoute?.Invoke() is { Gateway: { } other } route)
+        {
+            _gateway = new NearbyTestRequest(other, route.InterfaceName);
+            TestBoxText = route.IsWired ? Lang.T("Tester la box par câble", "Test the router by cable") : Lang.T("Tester la box", "Test the router");
+        }
+        else
+        {
+            _gateway = null;
+            TestBoxText = null;
+        }
+
+        var count = result.Networks.Count;
+        CountText = Lang.T($"{(count == 1 ? "1 point d'accès" : $"{count} points d'accès")}, analyse à {result.CapturedAt.ToLocalTime():HH:mm:ss}",
+            $"{(count == 1 ? "1 access point" : $"{count} access points")}, analyzed at {result.CapturedAt.ToLocalTime():HH:mm:ss}");
+        ShowChannels = IsAvailable && count > 0;
+        Bands = ShowChannels ? WifiBandViewModel.From(result.Networks, advice) : [];
+        Has6GHz = result.Networks.Any(n => n.Band == WifiBand.Band6GHz);
+        if (!Has6GHz && Filter == WifiBandFilter.Band6GHz) Filter = WifiBandFilter.All;
+        ApplyFilter();
+    }
+
+    private void ApplyUnavailable(WifiScanResult result)
+    {
+        var message = NearbyFormat.Availability(result.Availability)!;
+        (Title, Detail, Tone) = (message.Title.TrimEnd('.'), message.Detail, RouteTone.Silent);
+        RetryText = Lang.T("Actualiser", "Refresh");
+        ShowUsbHint = result.Availability == WifiAvailability.NoAdapter;
+        ShowOtherComputerHint = result.Availability is WifiAvailability.NoAdapter or WifiAvailability.ServiceMissing or WifiAvailability.UnsupportedPlatform;
+        if (result.Availability == WifiAvailability.UnsupportedPlatform) RetryText = null;
+        if (result.Availability == WifiAvailability.NoAdapter)
+        {
+            RetryText = Lang.T("Chercher à nouveau", "Look again");
+            Title = Lang.T("Pas de carte Wi-Fi sur ce poste", "No Wi-Fi card on this computer");
+            Detail = (_otherRoute?.Invoke() is { IsWired: true } route ? Lang.T($"Ce poste est relié par câble ({route.Label}). ", $"This computer is connected by cable ({route.Label}). ") : "")
+                + Lang.T("Rien à corriger : seule l'analyse des réseaux Wi-Fi demande une carte.", "Nothing to fix: only the analysis of Wi-Fi networks needs a card.");
+        }
+        else if (result.Connection is { } connection)
+        {
+            Detail += " " + NearbyFormat.Connection(connection) + ".";
+        }
     }
 
     private void ApplyFilter()
     {
         WifiRows.Clear();
-        var result = _wifi;
-        if (result is null || result.Availability != WifiAvailability.Available)
+        if (_wifi is not { Availability: WifiAvailability.Available } result)
         {
-            ShowWifiTable = false;
             WifiEmptyText = null;
             return;
         }
 
-        var canTestGateway = result.Connection?.Gateway is not null;
-        foreach (var n in result.Networks)
-        {
-            if (!Matches(n.Band, Filter)) continue;
-            WifiRows.Add(new WifiRowViewModel(n, canTestGateway));
-        }
-
-        ShowWifiTable = WifiRows.Count > 0;
-        WifiEmptyText = WifiRows.Count > 0 ? null
-            : result.Networks.Count == 0 ? Lang.T("Aucun réseau Wi-Fi détecté. Cliquez sur « Actualiser » pour lancer un balayage.",
-                "No Wi-Fi network detected. Click “Refresh” to run a scan.")
-            : Lang.T("Aucun point d'accès dans cette bande.", "No access point in this band.");
+        foreach (var n in result.Networks.Where(n => Matches(n.Band, Filter)).OrderByDescending(n => n.RssiDbm).ThenByDescending(n => n.IsConnected))
+            WifiRows.Add(new WifiRowViewModel(n));
+        WifiEmptyText = WifiRows.Count > 0 || result.Networks.Count == 0 ? null : Lang.T("Aucun réseau dans cette bande.", "No network in this band.");
     }
 
     private static bool Matches(WifiBand band, WifiBandFilter filter) => filter switch
@@ -241,14 +294,9 @@ public sealed partial class WifiViewModel : ObservableObject, IDisposable
         _ => WifiBandFilter.All,
     };
 
-    /// <summary>« Tester la passerelle » du réseau Wi-Fi connecté.</summary>
+    /// <summary>« Tester la box » : par le réseau Wi-Fi connecté, sinon par la carte qui relie le poste.</summary>
     [RelayCommand]
-    private Task TestGatewayAsync()
-    {
-        if (_wifi?.Connection is not { Gateway: { } gw } connection || _disposed) return Task.CompletedTask;
-        // Lot 26 : carte Wi-Fi connectée imposée à l'onglet ouvert.
-        return _test(new NearbyTestRequest(gw.ToString(), connection.InterfaceName));
-    }
+    private Task TestGatewayAsync() => _gateway is { } gateway && !_disposed ? _test(gateway) : Task.CompletedTask;
 
     [RelayCommand]
     private void OpenWifiSettings() => Open("ms-settings:network-wifi");
@@ -266,7 +314,7 @@ public sealed partial class WifiViewModel : ObservableObject, IDisposable
 /// <summary>Une ligne du tableau Wi-Fi.</summary>
 public sealed class WifiRowViewModel
 {
-    internal WifiRowViewModel(WifiNetwork n, bool canTestGateway)
+    internal WifiRowViewModel(WifiNetwork n)
     {
         Network = n;
         var quality = n.Quality;
@@ -283,22 +331,26 @@ public sealed class WifiRowViewModel
         Bar3 = level >= 3 ? SignalBrush : NearbyBrushes.Off;
         Bar4 = level >= 4 ? SignalBrush : NearbyBrushes.Off;
         SignalText = $"{n.RssiDbm} dBm";
-        SsidText = n.IsHidden ? Lang.T("(réseau masqué)", "(hidden network)") : n.Ssid!;
+        SsidText = NameOf(n);
         SsidBrush = n.IsHidden ? NearbyBrushes.Muted : NearbyBrushes.Text;
         IsConnected = n.IsConnected;
+        OwnText = n.IsConnected ? "   " + Lang.T("votre réseau", "your network") : "";
         SecurityText = NearbyFormat.Security(n.Elements.Security);
         SecurityBrush = n.IsOpen ? NearbyBrushes.Bad : NearbyBrushes.Text;
-        BandText = n.Channel > 0 ? $"{WifiChannelAnalyzer.BandName(n.Band)} · {n.Channel}" : WifiChannelAnalyzer.BandName(n.Band);
+        BandText = n.Channel > 0 ? Lang.T($"{WifiChannelAnalyzer.BandName(n.Band)}, canal {n.Channel}", $"{WifiChannelAnalyzer.BandName(n.Band)}, channel {n.Channel}")
+            : WifiChannelAnalyzer.BandName(n.Band);
         WidthText = n.Elements.ChannelWidthMhz > 0 ? $"{n.Elements.ChannelWidthMhz} MHz" : DisplayFormat.None;
         StandardText = NearbyFormat.Standard(n.Elements.Standard, n.Band);
         RateText = NearbyFormat.Rate(n.Elements.MaxRateMbps);
-        VendorText = NearbyFormat.Vendor(n.Vendor) ?? DisplayFormat.None;
-        ModelText = NearbyFormat.Model(n.Elements.Wps) ?? DisplayFormat.None;
-        ModelBrush = ModelText == DisplayFormat.None ? NearbyBrushes.Silent : NearbyBrushes.Text;
+        // Modèle annoncé en WPS par certaines box, à la suite du fabricant.
+        var vendor = string.Join(", ", new[] { NearbyFormat.Vendor(n.Vendor), NearbyFormat.Model(n.Elements.Wps) }.Where(t => !string.IsNullOrEmpty(t)));
+        VendorText = vendor.Length == 0 ? DisplayFormat.None : vendor;
         BssidText = NearbyFormat.Mac(n.Bssid);
-        CanTestGateway = n.IsConnected && canTestGateway;
         RowBackground = n.IsConnected ? NearbyBrushes.ConnectedRow : NearbyBrushes.Transparent;
     }
+
+    /// <summary>Nom affiché d'un réseau, même masqué.</summary>
+    internal static string NameOf(WifiNetwork n) => n.IsHidden ? Lang.T("(réseau masqué)", "(hidden network)") : n.Ssid!;
 
     public WifiNetwork Network { get; }
     public string SignalText { get; }
@@ -310,6 +362,9 @@ public sealed class WifiRowViewModel
     public string SsidText { get; }
     public IBrush SsidBrush { get; }
     public bool IsConnected { get; }
+
+    /// <summary>« votre réseau », à la suite du nom ; vide pour les autres.</summary>
+    public string OwnText { get; }
     public string SecurityText { get; }
     public IBrush SecurityBrush { get; }
     public string BandText { get; }
@@ -317,15 +372,13 @@ public sealed class WifiRowViewModel
     public string StandardText { get; }
     public string RateText { get; }
     public string VendorText { get; }
-    public string ModelText { get; }
-    public IBrush ModelBrush { get; }
     public string BssidText { get; }
-    public bool CanTestGateway { get; }
     public IBrush RowBackground { get; }
 }
 
-/// <summary>Barres d'une bande dans « Occupation des canaux ».</summary>
-public sealed record ChannelBandViewModel(string Name, string Verdict, IReadOnlyList<ChannelBarViewModel> Bars);
-
-/// <summary>Une barre : nombre de points d'accès qui chevauchent le canal.</summary>
-public sealed record ChannelBarViewModel(string ChannelText, string CountText, double BarHeight, IBrush Brush, int Count, bool IsConnected);
+/// <summary>Connexion du poste quand l'analyse Wi-Fi est impossible.</summary>
+/// <param name="Label">« Ethernet, 1 Gb/s ».</param>
+/// <param name="InterfaceName">Carte imposée au test de la box.</param>
+/// <param name="IsWired">Reliée par câble.</param>
+/// <param name="Gateway">Adresse de la box ; <c>null</c> si inconnue.</param>
+public sealed record OtherRoute(string Label, string? InterfaceName, bool IsWired, string? Gateway);

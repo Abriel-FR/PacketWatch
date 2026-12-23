@@ -2,107 +2,210 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="using:PacketWatch.App.Localization"
              xmlns:vm="using:PacketWatch.App.ViewModels"
+             xmlns:v="using:PacketWatch.App.Views"
+             xmlns:c="using:PacketWatch.App.Controls"
              x:Class="PacketWatch.App.Views.WifiView"
              x:DataType="vm:WifiViewModel">
 
-  <!-- Onglet « Wi-Fi » (§V2.4.2) -->
+  <!-- Onglet « Wi-Fi » (§V2.4.2) : conseil et réseau connecté, canaux, liste des réseaux ; sans analyse possible, la raison et quoi faire -->
   <UserControl.Styles>
-    <Style Selector="Border.section">
-      <Setter Property="Background" Value="{StaticResource PanelBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="14" />
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.h2">
       <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="TextBlock.muted">
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBlock.mono">
+    <Style Selector="TextBlock.mono, SelectableTextBlock.mono">
       <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
     </Style>
     <Style Selector="Button.small">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="Background" Value="{StaticResource ButtonBrush}" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="11,0" />
       <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.primary">
-      <Setter Property="Background" Value="#1F2D3D" />
-      <Setter Property="BorderBrush" Value="#1F6FEB" />
-      <Setter Property="BorderThickness" Value="1" />
-    </Style>
-    <!-- Filtre de bande : boutons accolés, le choix courant en bleu -->
-    <Style Selector="Button.seg">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="Padding" Value="10,0" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="CornerRadius" Value="0" />
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Background" Value="#2A323B" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource HostEventBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource HostEventBrush}" />
+    </Style>
+    <Style Selector="Button.action">
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Caractéristiques du réseau connecté -->
+    <Style Selector="StackPanel.fact">
+      <Setter Property="Spacing" Value="3" />
+      <Setter Property="Margin" Value="0,4,32,4" />
+    </Style>
+    <!-- Filtre de bande : le choix courant sur fond clair -->
+    <Style Selector="Button.seg">
+      <Setter Property="Height" Value="24" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="11,0" />
+      <Setter Property="FontSize" Value="12.5" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.seg.on">
-      <Setter Property="Background" Value="#1F2D3D" />
+      <Setter Property="Background" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
-    <Style Selector="Border.badge">
-      <Setter Property="Background" Value="#2A323B" />
-      <Setter Property="CornerRadius" Value="3" />
-      <Setter Property="Padding" Value="6,1" />
+    <!-- Colonnes de la liste : mêmes largeurs dans l'en-tête et les lignes, le nom prend le reste -->
+    <Style Selector="DockPanel.network > :is(Control)">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Border.badge > TextBlock">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="Foreground" Value="#C9D1D9" />
+    <Style Selector="DockPanel.network > TextBlock, DockPanel.network > SelectableTextBlock">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Padding" Value="0,0,10,0" />
     </Style>
-    <Style Selector="Border.badge.connected">
-      <Setter Property="Background" Value="#1F3A26" />
+    <Style Selector="DockPanel.network > :is(Control).signal"><Setter Property="Width" Value="116" /></Style>
+    <Style Selector="DockPanel.network > :is(Control).band"><Setter Property="Width" Value="140" /></Style>
+    <Style Selector="DockPanel.network > :is(Control).width"><Setter Property="Width" Value="78" /></Style>
+    <Style Selector="DockPanel.network > :is(Control).security"><Setter Property="Width" Value="142" /></Style>
+    <Style Selector="DockPanel.network > :is(Control).standard"><Setter Property="Width" Value="102" /></Style>
+    <Style Selector="DockPanel.network > :is(Control).rate"><Setter Property="Width" Value="118" /></Style>
+    <Style Selector="DockPanel.network > :is(Control).vendor"><Setter Property="Width" Value="200" /></Style>
+    <Style Selector="DockPanel.network > :is(Control).mac"><Setter Property="Width" Value="146" /></Style>
+    <Style Selector="v|WifiView.noVendor DockPanel.network > :is(Control).vendor, v|WifiView.noRate DockPanel.network > :is(Control).rate, v|WifiView.noRate DockPanel.network > :is(Control).standard, v|WifiView.noMac DockPanel.network > :is(Control).mac">
+      <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="Border.badge.connected > TextBlock">
-      <Setter Property="Foreground" Value="#56D364" />
+    <!-- Fenêtre étroite : le réseau connecté passe sous le conseil -->
+    <Style Selector="StackPanel.advice">
+      <Setter Property="DockPanel.Dock" Value="Left" />
+      <Setter Property="Width" Value="440" />
+      <Setter Property="Margin" Value="0,0,32,0" />
     </Style>
-    <!-- Tableau Wi-Fi -->
-    <Style Selector="Grid.wifirow > TextBlock">
-      <Setter Property="Margin" Value="8,0" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="FontSize" Value="12" />
+    <Style Selector="v|WifiView.narrow StackPanel.advice">
+      <Setter Property="DockPanel.Dock" Value="Top" />
+      <Setter Property="Width" Value="NaN" />
+      <Setter Property="Margin" Value="0,0,0,10" />
     </Style>
-    <Style Selector="Grid.wifihead > TextBlock">
-      <Setter Property="Margin" Value="8,0" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="FontWeight" Value="Medium" />
-      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-    </Style>
-    <Style Selector="Border.note">
-      <Setter Property="Background" Value="#20272F" />
+    <Style Selector="Border.own">
       <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="12,10" />
+      <Setter Property="BorderThickness" Value="1,0,0,0" />
+      <Setter Property="Padding" Value="32,0,0,0" />
+    </Style>
+    <Style Selector="v|WifiView.narrow Border.own">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
     </Style>
   </UserControl.Styles>
 
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-    <StackPanel Spacing="12" Margin="0,0,0,4">
+  <Grid RowDefinitions="Auto,*">
 
-      <!-- Wi-Fi à proximité (§V2.4.2) -->
-      <Border Classes="section">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
-            <TextBlock Classes="h2" Text="{x:Static l:Ui.NearbyWifi}" />
-            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding WifiHeaderText}" />
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsScanning}">
-              <ProgressBar IsIndeterminate="True" Width="60" MinWidth="0" Height="3" VerticalAlignment="Center" />
-              <TextBlock Classes="muted" Text="{Binding ScanningText}" />
+    <!-- 1. Conseil et réseau connecté -->
+    <DockPanel x:Name="Header" Margin="20,18,20,16" IsVisible="{Binding !IsUnavailable}">
+      <StackPanel Classes="advice" Spacing="5" VerticalAlignment="Center">
+        <DockPanel>
+          <Ellipse Width="13" Height="13" Margin="0,3,10,0" VerticalAlignment="Center"
+                   Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+          <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </DockPanel>
+        <TextBlock Classes="muted" FontSize="13" Text="{Binding Detail}" TextWrapping="Wrap" />
+      </StackPanel>
+      <Border Classes="own" IsVisible="{Binding Own, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="action accent" Margin="0" VerticalAlignment="Center" Content="{Binding TestBoxText}"
+                  Command="{Binding TestGatewayCommand}" ToolTip.Tip="{x:Static l:Ui.TestGatewayTip}"
+                  IsVisible="{Binding TestBoxText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <WrapPanel VerticalAlignment="Center">
+            <StackPanel Classes="fact">
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.ConnectedTo}" />
+              <TextBlock Text="{Binding Own.SsidText}" FontWeight="SemiBold" Foreground="{StaticResource HostEventBrush}" TextTrimming="CharacterEllipsis" MaxWidth="200" />
             </StackPanel>
-            <Border Grid.Column="4" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
-                    CornerRadius="4" ClipToBounds="True" IsVisible="{Binding ShowFilter}">
+            <StackPanel Classes="fact">
+              <TextBlock Classes="muted" Text="Signal" />
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Height="14">
+                  <Border Width="3" Height="4" VerticalAlignment="Bottom" Background="{Binding Own.Bar1}" />
+                  <Border Width="3" Height="7" VerticalAlignment="Bottom" Background="{Binding Own.Bar2}" />
+                  <Border Width="3" Height="10" VerticalAlignment="Bottom" Background="{Binding Own.Bar3}" />
+                  <Border Width="3" Height="14" VerticalAlignment="Bottom" Background="{Binding Own.Bar4}" />
+                </StackPanel>
+                <TextBlock Classes="mono" Text="{Binding Own.SignalText}" Foreground="{Binding Own.SignalBrush}" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Classes="fact">
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.BandAndChannel}" />
+              <TextBlock Text="{Binding Own.BandText}" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel Classes="fact">
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.ChannelWidth}" />
+              <TextBlock Text="{Binding Own.WidthText}" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel Classes="fact">
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.Standard}" />
+              <TextBlock Text="{Binding Own.StandardText}" FontWeight="SemiBold" />
+            </StackPanel>
+          </WrapPanel>
+        </DockPanel>
+      </Border>
+    </DockPanel>
+
+    <ScrollViewer Grid.Row="1" IsVisible="{Binding IsAvailable}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+
+        <!-- 2. Canaux autour de vous -->
+        <Border Background="{StaticResource PanelBrush}" Padding="20,12,20,8">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="small" Margin="12,0,0,0" Content="{x:Static l:Ui.Refresh}" Command="{Binding RefreshWifiCommand}"
+                      ToolTip.Tip="{x:Static l:Ui.RefreshWifiTip}" />
+              <Panel DockPanel.Dock="Right">
+                <TextBlock Classes="muted" Text="{Binding CountText}" IsVisible="{Binding !IsScanning}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsScanning}">
+                  <ProgressBar IsIndeterminate="True" Width="60" MinWidth="0" Height="3" VerticalAlignment="Center" />
+                  <TextBlock Classes="muted" Text="{Binding ScanningText}" />
+                </StackPanel>
+              </Panel>
+              <TextBlock Classes="h2" Text="{x:Static l:Ui.ChannelsAround}" Margin="0,0,12,0" />
+              <TextBlock x:Name="Hint" Classes="muted" Text="{x:Static l:Ui.ChannelsHint}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{x:Static l:Ui.ChannelsHint}" />
+            </DockPanel>
+            <ItemsControl x:Name="Charts" ItemsSource="{Binding Bands}" IsVisible="{Binding ShowChannels}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <c:WifiBandsPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:WifiBandViewModel">
+                  <DockPanel>
+                    <DockPanel DockPanel.Dock="Top">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Margin="0,0,6,0" />
+                      <TextBlock Classes="muted" FontSize="13" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <c:WifiChannelChart Band="{Binding}" Height="218" AutomationProperties.Name="{Binding Name}" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- 3. Réseaux -->
+        <StackPanel Margin="20,12,20,12" IsVisible="{Binding ShowChannels}">
+          <DockPanel Margin="0,0,0,2">
+            <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{x:Static l:Ui.SortedBySignal}" />
+            <TextBlock Classes="h2" Text="{x:Static l:Ui.Networks}" Margin="0,0,14,0" />
+            <Border Background="{StaticResource FieldBrush}" CornerRadius="5" Padding="2" HorizontalAlignment="Left">
               <StackPanel Orientation="Horizontal">
                 <Button Classes="seg" Classes.on="{Binding IsFilterAll}" Content="{x:Static l:Ui.AllBands}"
                         Command="{Binding SetFilterCommand}" CommandParameter="all" />
@@ -110,197 +213,108 @@
                         Command="{Binding SetFilterCommand}" CommandParameter="2.4" />
                 <Button Classes="seg" Classes.on="{Binding IsFilter5}" Content="5 GHz"
                         Command="{Binding SetFilterCommand}" CommandParameter="5" />
-                <Button Classes="seg" Classes.on="{Binding IsFilter6}" Content="6 GHz"
+                <Button Classes="seg" Classes.on="{Binding IsFilter6}" Content="6 GHz" IsVisible="{Binding Has6GHz}"
                         Command="{Binding SetFilterCommand}" CommandParameter="6" />
               </StackPanel>
             </Border>
-            <Button Grid.Column="5" Classes="small" Content="{x:Static l:Ui.Refresh}" Command="{Binding RefreshWifiCommand}"
-                    ToolTip.Tip="{x:Static l:Ui.RefreshWifiTip}" />
-          </Grid>
-
-          <!-- Indisponibilité : message propre, jamais une erreur -->
-          <Border Classes="note" IsVisible="{Binding HasWifiMessage}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-              <Viewbox Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0">
-                <Canvas Width="24" Height="24">
-                  <Path Stroke="#F2E03D" StrokeThickness="2" StrokeLineCap="Round"
-                        Data="M12,3 A9,9 0 1 1 11.99,3 Z M12,8 V13 M12,16.5 V16.6" />
-                </Canvas>
-              </Viewbox>
-              <StackPanel Grid.Column="1" Spacing="6">
-                <TextBlock Text="{Binding WifiMessageTitle}" FontWeight="SemiBold" FontSize="13" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding WifiMessageDetail}" FontSize="12" Foreground="#C9D1D9" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding ConnectionText}" FontSize="12" Foreground="#C9D1D9" TextWrapping="Wrap"
-                           IsVisible="{Binding ConnectionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
-                  <Button Classes="small" Content="{x:Static l:Ui.LocationSettings}"
-                          Command="{Binding OpenLocationSettingsCommand}" IsVisible="{Binding ShowLocationLink}" />
-                  <Button Classes="small primary" Content="{x:Static l:Ui.TestGateway}"
-                          Command="{Binding TestGatewayCommand}" IsVisible="{Binding CanTestConnectionGateway}" />
-                </StackPanel>
-              </StackPanel>
-            </Grid>
+          </DockPanel>
+          <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Height="30">
+            <DockPanel Classes="network" Margin="8,0">
+              <TextBlock DockPanel.Dock="Left" Classes="muted signal" Text="Signal" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted mac" Text="MAC (BSSID)" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted vendor" Text="{x:Static l:Ui.Vendor}" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted rate" Text="{x:Static l:Ui.MaxRate}" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted standard" Text="{x:Static l:Ui.Standard}" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted security" Text="{x:Static l:Ui.Security}" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted width" Text="{x:Static l:Ui.ChannelWidth}" />
+              <TextBlock DockPanel.Dock="Right" Classes="muted band" Text="{x:Static l:Ui.BandAndChannel}" />
+              <TextBlock Classes="muted" Text="{x:Static l:Ui.NetworkColumn}" />
+            </DockPanel>
           </Border>
-
-          <TextBlock Classes="muted" Text="{Binding WifiEmptyText}"
+          <TextBlock Classes="muted" Margin="0,12,0,0" Text="{Binding WifiEmptyText}"
                      IsVisible="{Binding WifiEmptyText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-          <!-- Tableau (colonnes alignées par SharedSizeGroup), défilement horizontal si la fenêtre est étroite -->
-          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                        IsVisible="{Binding ShowWifiTable}">
-            <StackPanel Grid.IsSharedSizeScope="True">
-              <Grid Classes="wifihead" Height="28">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cSig" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cSsid" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cSec" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cBand" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cWidth" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cStd" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cRate" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cVendor" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cModel" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cMac" />
-                  <ColumnDefinition Width="Auto" SharedSizeGroup="cAct" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="Signal" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="SSID" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" Text="{x:Static l:Ui.Security}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="3" Text="{x:Static l:Ui.BandChannel}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="4" Text="{x:Static l:Ui.ChannelWidth}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="5" Text="{x:Static l:Ui.Standard}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="6" Text="{x:Static l:Ui.MaxRate}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                <TextBlock Grid.Column="7" Text="{x:Static l:Ui.Vendor}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="8" Text="{x:Static l:Ui.Model}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="9" Text="{x:Static l:Ui.MacBssid}" VerticalAlignment="Center" />
-              </Grid>
-              <ItemsControl ItemsSource="{Binding WifiRows}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:WifiRowViewModel">
-                    <Border BorderBrush="#2A323B" BorderThickness="0,1,0,0" Background="{Binding RowBackground}">
-                      <Grid Classes="wifirow" MinHeight="40">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cSig" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cSsid" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cSec" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cBand" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cWidth" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cStd" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cRate" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cVendor" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cModel" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cMac" />
-                          <ColumnDefinition Width="Auto" SharedSizeGroup="cAct" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center" Spacing="6">
-                          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Height="14">
-                            <Border Width="3" Height="4" VerticalAlignment="Bottom" Background="{Binding Bar1}" />
-                            <Border Width="3" Height="7" VerticalAlignment="Bottom" Background="{Binding Bar2}" />
-                            <Border Width="3" Height="10" VerticalAlignment="Bottom" Background="{Binding Bar3}" />
-                            <Border Width="3" Height="14" VerticalAlignment="Bottom" Background="{Binding Bar4}" />
-                          </StackPanel>
-                          <TextBlock Classes="mono" Text="{Binding SignalText}" Foreground="{Binding SignalBrush}"
-                                     FontSize="12" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0" Spacing="6" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding SsidText}" Foreground="{Binding SsidBrush}" FontWeight="Medium"
-                                     FontSize="12" VerticalAlignment="Center" />
-                          <Border Classes="badge connected" IsVisible="{Binding IsConnected}">
-                            <TextBlock Text="{x:Static l:Ui.Connected}" />
-                          </Border>
-                        </StackPanel>
-                        <TextBlock Grid.Column="2" Text="{Binding SecurityText}" Foreground="{Binding SecurityBrush}" />
-                        <TextBlock Grid.Column="3" Text="{Binding BandText}" />
-                        <TextBlock Grid.Column="4" Text="{Binding WidthText}" />
-                        <TextBlock Grid.Column="5" Text="{Binding StandardText}" />
-                        <TextBlock Grid.Column="6" Classes="mono" Text="{Binding RateText}" HorizontalAlignment="Right" />
-                        <TextBlock Grid.Column="7" Text="{Binding VendorText}" MaxWidth="220" TextTrimming="CharacterEllipsis"
-                                   ToolTip.Tip="{Binding VendorText}" />
-                        <TextBlock Grid.Column="8" Text="{Binding ModelText}" Foreground="{Binding ModelBrush}" />
-                        <SelectableTextBlock Grid.Column="9" Text="{Binding BssidText}" FontFamily="{StaticResource MonoFont}"
-                                             FontSize="12" Foreground="#C9D1D9" Margin="8,0" VerticalAlignment="Center" />
-                        <Button Grid.Column="10" Classes="small primary" Margin="8,6" Content="{x:Static l:Ui.TestGateway}"
-                                IsVisible="{Binding CanTestGateway}"
-                                Command="{Binding $parent[ItemsControl].((vm:WifiViewModel)DataContext).TestGatewayCommand}"
-                                ToolTip.Tip="{x:Static l:Ui.TestGatewayTip}" />
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </ScrollViewer>
-
-          <!-- Note permanente -->
-          <Border Classes="note" IsVisible="{Binding ShowWindowsNote}">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-              <Viewbox Width="16" Height="16" VerticalAlignment="Center">
-                <Canvas Width="24" Height="24">
-                  <Path Stroke="#58A6FF" StrokeThickness="2" StrokeLineCap="Round"
-                        Data="M12,3 A9,9 0 1 1 11.99,3 Z M12,11 V16 M12,8 V8.1" />
-                </Canvas>
-              </Viewbox>
-              <TextBlock Grid.Column="1" FontSize="12" LineHeight="18" TextWrapping="Wrap" VerticalAlignment="Center"
-                         Text="{x:Static l:Ui.WifiFootnote}" />
-              <Button Grid.Column="2" Classes="small" Content="{x:Static l:Ui.WifiSettings}"
-                      Command="{Binding OpenWifiSettingsCommand}" VerticalAlignment="Center" />
-            </Grid>
-          </Border>
-        </StackPanel>
-      </Border>
-
-      <!-- Occupation des canaux -->
-      <Border Classes="section" IsVisible="{Binding ShowChannels}">
-        <StackPanel Spacing="12">
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <TextBlock Classes="h2" Text="{x:Static l:Ui.ChannelUse}" />
-            <TextBlock Classes="muted" Text="{x:Static l:Ui.ChannelUseHint}" />
-          </StackPanel>
-          <ItemsControl ItemsSource="{Binding Bands}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <UniformGrid Rows="1" ColumnSpacing="24" />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+          <ItemsControl x:Name="Networks" ItemsSource="{Binding WifiRows}">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ChannelBandViewModel">
-                <StackPanel Spacing="6">
-                  <TextBlock FontSize="12" TextWrapping="Wrap">
-                    <Run Text="{Binding Name}" Foreground="#C9D1D9" />
-                    <Run Text="·" Foreground="{StaticResource MutedTextBrush}" />
-                    <Run Text="{Binding Verdict}" Foreground="{StaticResource MutedTextBrush}" />
-                  </TextBlock>
-                  <ItemsControl ItemsSource="{Binding Bars}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <UniformGrid Rows="1" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:ChannelBarViewModel">
-                        <Grid RowDefinitions="84,Auto" Margin="2,0">
-                          <Border Grid.Row="0" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1"
-                                  Margin="-2,0" />
-                          <StackPanel Grid.Row="0" VerticalAlignment="Bottom" Spacing="3" Margin="0,0,0,1">
-                            <TextBlock Text="{Binding CountText}" FontSize="10" HorizontalAlignment="Center"
-                                       Foreground="{StaticResource MutedTextBrush}" />
-                            <Border Height="{Binding BarHeight}" MaxWidth="26" Background="{Binding Brush}"
-                                    CornerRadius="2,2,0,0" />
-                          </StackPanel>
-                          <TextBlock Grid.Row="1" Text="{Binding ChannelText}" FontSize="10" Margin="0,4,0,0"
-                                     HorizontalAlignment="Center" FontFamily="{StaticResource MonoFont}"
-                                     Foreground="{StaticResource MutedTextBrush}" />
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
+              <DataTemplate x:DataType="vm:WifiRowViewModel">
+                <Border BorderBrush="{StaticResource ButtonBrush}" BorderThickness="0,0,0,1" Height="34" Background="{Binding RowBackground}">
+                  <DockPanel Classes="network" Margin="8,0">
+                    <StackPanel DockPanel.Dock="Left" Classes="signal" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Height="14">
+                        <Border Width="3" Height="4" VerticalAlignment="Bottom" Background="{Binding Bar1}" />
+                        <Border Width="3" Height="7" VerticalAlignment="Bottom" Background="{Binding Bar2}" />
+                        <Border Width="3" Height="10" VerticalAlignment="Bottom" Background="{Binding Bar3}" />
+                        <Border Width="3" Height="14" VerticalAlignment="Bottom" Background="{Binding Bar4}" />
+                      </StackPanel>
+                      <TextBlock Classes="mono" Text="{Binding SignalText}" Foreground="{Binding SignalBrush}" />
+                    </StackPanel>
+                    <SelectableTextBlock DockPanel.Dock="Right" Classes="mono mac" Text="{Binding BssidText}" FontSize="12"
+                                         Foreground="{StaticResource MutedTextBrush}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="vendor" Text="{Binding VendorText}" ToolTip.Tip="{Binding VendorText}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="mono rate" FontSize="13" Text="{Binding RateText}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="standard" Text="{Binding StandardText}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="security" Text="{Binding SecurityText}" Foreground="{Binding SecurityBrush}" ToolTip.Tip="{Binding SecurityText}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="width" Text="{Binding WidthText}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="band" Text="{Binding BandText}" />
+                    <TextBlock ToolTip.Tip="{Binding SsidText}"><Run Text="{Binding SsidText}" Foreground="{Binding SsidBrush}" FontWeight="SemiBold" /><Run
+                        Text="{Binding OwnText}" Foreground="{StaticResource HostEventBrush}" FontSize="12" /></TextBlock>
+                  </DockPanel>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <TextBlock Text="{Binding ChannelSummary}" FontSize="12" Foreground="#C9D1D9" TextWrapping="Wrap" />
+          <WrapPanel Margin="0,10,0,0">
+            <TextBlock Classes="muted" Text="{x:Static l:Ui.WifiFootnote}" TextWrapping="Wrap" Margin="0,0,10,0" />
+            <Button Classes="link" Content="{x:Static l:Ui.WifiSettings}" Command="{Binding OpenWifiSettingsCommand}" />
+          </WrapPanel>
         </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Analyse impossible : la raison en titre, puis quoi faire -->
+    <Grid x:Name="Unavailable" Grid.RowSpan="2" RowDefinitions="Auto,*" IsVisible="{Binding IsUnavailable}">
+      <DockPanel Margin="20,18">
+        <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="24,0,0,0">
+          <Button Classes="action" Margin="8,3,0,3" Content="{Binding RetryText}" Command="{Binding RefreshWifiCommand}" ToolTip.Tip="{x:Static l:Ui.RefreshWifiTip}"
+                  IsVisible="{Binding RetryText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button Classes="action" Margin="8,3,0,3" Content="{x:Static l:Ui.WifiSettings}" Command="{Binding OpenWifiSettingsCommand}" IsVisible="{Binding ShowWifiSettingsLink}" />
+          <Button Classes="action" Margin="8,3,0,3" Content="{x:Static l:Ui.LocationSettings}" Command="{Binding OpenLocationSettingsCommand}" IsVisible="{Binding ShowLocationLink}" />
+          <Button Classes="action accent" Margin="8,3,0,3" Content="{Binding TestBoxText}" Command="{Binding TestGatewayCommand}"
+                  IsVisible="{Binding TestBoxText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </WrapPanel>
+        <StackPanel Spacing="5" VerticalAlignment="Center">
+          <DockPanel>
+            <Ellipse Width="13" Height="13" Margin="0,3,10,0" VerticalAlignment="Center"
+                     Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+            <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+          </DockPanel>
+          <TextBlock Classes="muted" FontSize="13" Text="{Binding Detail}" TextWrapping="Wrap" />
+        </StackPanel>
+      </DockPanel>
+      <Border Grid.Row="1" Background="{StaticResource PanelBrush}">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <StackPanel VerticalAlignment="Center" Margin="20,24" Spacing="26" MaxWidth="760">
+            <Viewbox MaxWidth="620" Opacity="0.32">
+              <Canvas Width="620" Height="150">
+                <Path Stroke="{StaticResource MutedTextBrush}" StrokeThickness="1.5" StrokeDashArray="3.5,3.5"
+                      Data="M60,140 C78,140 76,70 102,70 H178 C204,70 202,140 220,140 M190,140 C208,140 206,35 232,35 H308 C334,35 332,140 350,140 M330,140 C348,140 346,95 372,95 H448 C474,95 472,140 490,140 M430,140 C448,140 446,55 472,55 H548 C574,55 572,140 590,140" />
+                <Path Stroke="{StaticResource SignalSilentBrush}" StrokeThickness="1" Data="M20,140 H600" />
+              </Canvas>
+            </Viewbox>
+            <UniformGrid Rows="1" ColumnSpacing="40">
+              <StackPanel Spacing="5" IsVisible="{Binding ShowUsbHint}">
+                <TextBlock Classes="h2" Text="{x:Static l:Ui.UsbHintTitle}" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" FontSize="13" Text="{x:Static l:Ui.UsbHint}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="5" IsVisible="{Binding ShowOtherComputerHint}">
+                <TextBlock Classes="h2" Text="{x:Static l:Ui.LaptopHintTitle}" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" FontSize="13" Text="{x:Static l:Ui.LaptopHint}" TextWrapping="Wrap" />
+                <Button Classes="link" FontSize="13" Margin="0,3,0,0" Content="{x:Static l:Ui.WifiGuide}"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenGuideCommand}" />
+              </StackPanel>
+            </UniformGrid>
+          </StackPanel>
+        </ScrollViewer>
       </Border>
-    </StackPanel>
-  </ScrollViewer>
+    </Grid>
+  </Grid>
 </UserControl>
