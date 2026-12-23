@@ -12,7 +12,7 @@ using PacketWatch.Core.Wifi;
 namespace PacketWatch.UiTests;
 
 /// <summary>Test fictif de 60 s vers une destination à 12 équipements, avec une coupure de 2 s. Aucun accès au réseau.</summary>
-internal sealed class ShownTest(SessionOptions options) : IMonitoringSession
+internal sealed class ShownTest(SessionOptions options, StabilityState stability) : IMonitoringSession
 {
     private readonly ResultStore _store = new();
 
@@ -21,7 +21,7 @@ internal sealed class ShownTest(SessionOptions options) : IMonitoringSession
     public SessionInfo? Info { get; private set; }
     public IResultStore Results => _store;
     public StatisticsSnapshot Statistics => new(300, 290, 10, 9, 12, 60, 10, 20_000, 1.5);
-    public StabilityState Stability => StabilityState.MajorInstability;
+    public StabilityState Stability => stability;
     public IPathTracker? Path { get; } = new LongPath();
     public IHostMonitor? Host => null;
     public bool IsSaved { get; private set; }
@@ -82,7 +82,7 @@ internal sealed class ShownTest(SessionOptions options) : IMonitoringSession
         public event EventHandler<PathChangedEventArgs>? PathChanged { add { } remove { } }
 
         public PathSnapshot Snapshot() => new(PathState.Tracking, IPAddress.Parse("192.0.2.10"),
-            [.. Enumerable.Range(1, 12).Select(Hop)], 60, true, 0, 0, []);
+            [.. Enumerable.Range(1, 12).Select(Hop)], 60, true, 0, 0, []) { ReplyTtl = 44 };   // retour de 20 routeurs, contre 11 à l'aller
 
         public IHopSampleStore? GetSamples(int hop) => null;
         public void Start(IPAddress target, long clockStart) { }
@@ -110,9 +110,9 @@ internal sealed class ShownTest(SessionOptions options) : IMonitoringSession
         }
     }
 
-    internal sealed class Factory : IMonitoringSessionFactory
+    internal sealed class Factory(StabilityState stability = StabilityState.MajorInstability) : IMonitoringSessionFactory
     {
-        public IMonitoringSession Create(SessionOptions options) => new ShownTest(options);
+        public IMonitoringSession Create(SessionOptions options) => new ShownTest(options, stability);
     }
 
     internal sealed class NoTargets : INearbyTargetsProvider

@@ -157,6 +157,10 @@ figcaption b{color:var(--muted)}
 .app h6{margin:0 0 6px;font:600 13.5px/1.3 var(--f-body);color:var(--fg)} .app h6.syn{border-top:1px solid var(--line);margin-top:8px;padding-top:9px}
 .app .side{padding:10px 14px} .app .side p{margin:0 0 5px;font-size:12px;line-height:1.45}
 .rc{display:grid;grid-template-columns:62px minmax(0,1fr);font-size:12px;line-height:1.4;margin-bottom:6px} .rc .h{font-family:var(--f-mono);font-size:11px;color:var(--muted)} .rc b,.rc div span{display:block} .rc div span{color:var(--muted)}
+.lane{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:start} .lane+.lane{margin-top:12px}
+.lane>em{font-style:normal;font-size:11px;color:var(--muted);line-height:1.35;padding-top:2px} .lane>em b{display:block;color:var(--fg);font-size:12px}
+.pt.stop::before{background:repeating-linear-gradient(90deg,var(--lost) 0 5px,transparent 5px 10px)} .pt.none::before{background:none} .pt.none i{background:var(--panel);box-shadow:0 0 0 2px var(--dim)}
+.pt .cut{position:absolute;left:calc(50% - 4px);top:1px;width:19px;height:19px;border-radius:50%;background:var(--panel);color:var(--lost);font:700 15px/18px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--lost)}
 .foot{display:flex;justify-content:space-between;flex-wrap:wrap;padding-left:24px;border-top:1px solid var(--line);background:#0F141B} .app .foot .legend,.app .foot .stats{border:0;padding-left:12px}
 .svc{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;white-space:nowrap}
 #serviceMock .svc:last-child{border-bottom:0}
@@ -414,7 +418,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   </ul>
   <h3>New in version 1.2</h3>
   <ul>
-    <li><strong>Test a service</strong>: a website or a server does not reply? The <em>Service</em> line of the test checks DNS, ping, port then HTTPS in order, and names the step that blocks, with a lead to follow. See <a href="#service">Testing a service</a>.</li>
+    <li><strong>Test a service</strong>: a website or a server does not reply? The <em>Service</em> line of the test checks DNS, ping, port then HTTPS in order, and names the step that blocks, with a lead to follow. If the port is blocked, the route shows at which device. See <a href="#service">Testing a service</a>.</li>
     <li><strong>New test screen</strong>: the full <a href="#fenetre">route</a> at the top, “What happened” and a summary next to the grid.</li>
     <li><strong>All points</strong>: router, provider, Internet and destination pinged at the same moment, in the same grid. This view replaces the “Multi-target diagnostic” tab. See <a href="#points">All points</a>.</li>
     <li><strong>Language</strong>: two flags and a switch, at the top right.</li>
@@ -749,6 +753,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li>The <strong>explanation box</strong> below the hops puts the situation into plain words (“losses starting from hop 3”, “the router limits its replies”).</li>
     <li>Drag the separator with the mouse: the wider the panel, the further back its mini grids go. Double-click: default width. The width is shared by all tabs.</li>
   </ul>
+  <h3 id="retour">Return route possibly different</h3>
+  <p>Replies do not always take the same route as the way out (asymmetric routing), which disturbs some firewalls. PacketWatch estimates the number of routers crossed on the way back from the reply to the ping. From a gap of 3 routers with the way out, a blue box reports it below the path. This is a lead to check with the network team, not proof: the estimate assumes a common server setting. In IPv6, Windows does not give this information.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -966,6 +972,34 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td class="nw"><strong>HTTPS</strong></td><td>the certificate is valid and the website replies</td><td>certificate expired, issued for another name or unknown to the computer; server error (code 500 and above)</td></tr>
     </tbody>
   </table></div>
+  <h3 id="blocage">Seeing where the port is blocked</h3>
+  <p>Once the port is tested, a second line appears under the route of the ping: it follows the connection itself, device by device. A red cross marks the place where it stops, and the <strong>Network path</strong> panel opens with the ping and the port side by side. This is how a firewall or a microsegmentation rule shows up: the ping goes through, the port does not.</p>
+  <figure>
+    <div class="scroll"><div class="win" style="min-width:860px" id="laneMock">
+      <div style="padding:14px 16px 12px">
+        <div class="lane"><em><b>Ping</b>goes through</em><div class="route"><div class="pt key " style="--c:var(--good)"><i></i><b>This computer</b><span class="ip">10.10.1.50</span><span>Ethernet, 1 Gb/s</span></div><div class="pt key " style="--c:var(--good)"><i></i><b>Gateway</b><span class="ip">10.10.1.1</span><span>1.0 ms, loss 0%</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relay</b><span class="ip">10.0.0.2</span><span>3.0 ms, loss 0%</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relay</b><span class="ip">10.0.8.1</span><span>4.0 ms, loss 0%</span></div><div class="pt key last " style="--c:var(--good)"><i></i><b>Destination</b><span class="ip">10.20.4.15</span><span>6.0 ms, loss 0%</span></div></div></div>
+        <div class="lane"><em><b>Port 1433</b>stops on the way</em><div class="route"><div class="pt key " style="--c:var(--good)"><i></i><span>traffic starts</span></div><div class="pt key " style="--c:var(--good)"><i></i><span>lets through</span></div><div class="pt stop" style="--c:var(--good)"><i></i><span class="cut">×</span><span>last to reply</span></div><div class="pt none" style="--c:var(--dim)"><i></i><span>nothing received</span></div><div class="pt key last none" style="--c:var(--dim)"><i></i><span>no reply</span></div></div></div>
+      </div>
+    </div></div>
+    <figcaption><b>Fig. 11</b> · top, the route of the ping; bottom, the connection to port 1433, blocked at 10.0.0.2 or just after it</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Conclusion</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><strong>The traffic goes through</strong></td><td>the port accepts the connection; look at the application or the account</td></tr>
+      <tr><td class="nw"><strong>Refused at the server</strong></td><td>service stopped, wrong port, or the server's firewall refusing</td></tr>
+      <tr><td class="nw"><strong>Refused before the server</strong></td><td>a device on the route refuses this port; the server saw nothing</td></tr>
+      <tr><td class="nw"><strong>The traffic is lost from…</strong></td><td>nothing after this device although the ping goes further: probably filtered there or just after</td></tr>
+      <tr><td class="nw"><strong>The traffic is lost just before the server</strong></td><td>every relay replies, but not the server: usually its firewall or microsegmentation</td></tr>
+      <tr><td class="nw"><strong>Blocked, location unknown</strong></td><td>the port does not reply and this computer cannot read the routers' replies</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>A blocking firewall is often the last device that replies: hence “at this device or just after it”.</li>
+    <li>When the port is blocked, PacketWatch sends one connection request per device on the route. When it replies, nothing more is sent.</li>
+    <li>Windows 10 version 2004 or later is required. Otherwise, the <strong>Service</strong> line only gives the step that blocks.</li>
+  </ul>
+  <div class="note-box tip"><b>“Allow these replies…”</b>By default, the Windows firewall discards the routers' replies: PacketWatch then knows that a port is blocked, but not always where. This button adds a rule that lets in two router messages (ICMPv4, types 3 and 11); Windows asks for an administrator's approval, once per computer. It is optional, no port is opened, and the rule “PacketWatch - router replies (ICMPv4)” can be removed from the inbound rules of the Windows firewall.</div>
   <h3>Which port?</h3>
   <p><code>443</code> website · <code>3389</code> remote desktop · <code>445</code> Windows file sharing · <code>22</code> SSH · <code>9100</code> printer. The HTTPS step is done for ports 443 and 8443. For a secure website on another port, type the full address: <code>https://srv-01:9443</code>.</p>
   <ul>
@@ -987,7 +1021,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="tab plus">+</span><span class="tab plus" style="align-self:stretch;outline:2px solid var(--host);outline-offset:-3px;border-radius:7px"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M0,1 H4.6 L6,2.6 H12 V11 H0 Z"/></svg></span><span class="tab plus" style="align-self:stretch"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M0,1 H5 V11 H0 Z M7,1 H12 V11 H7 Z M8.2,2.2 V9.8 H10.8 V2.2 Z"/></svg></span><span class="sp"></span></div>
       <div class="cmp" style="padding:0"><div class="saved"><b>Read-only snapshot</b><span class="k-muted">This test comes from a file: it can be neither restarted nor changed. To run a new test, open a new tab with “+”.</span></div></div>
     </div></div>
-    <figcaption><b>Fig. 11</b> · the folder, outlined in blue, opens a saved test in its own tab</figcaption>
+    <figcaption><b>Fig. 12</b> · the folder, outlined in blue, opens a saved test in its own tab</figcaption>
   </figure>
   <ul>
     <li><span class="ui">Save</span>, to the left of the export, writes a <code>.pwtest</code> file. Nothing is saved automatically. The test can be running: it continues, and the file holds the measurements received up to the moment it is saved.</li>
@@ -1017,7 +1051,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <div class="box"><h6>Where it changes</h6><div class="pts"><div class="src"><div class="rail"><i></i></div><b>Router</b><span class="v">192.168.1.254</span><span class="v"><i class="c r"></i>3.00% · 9.0 ms</span><span class="v"><i class="c"></i>0.00% · 2.0 ms</span><span class="k-good">The change is here</span></div><div class=""><div class="rail"><i></i></div><b>Provider</b><span class="v">203.0.113.1</span><span class="v"><i class="c r"></i>3.00% · 16 ms</span><span class="v"><i class="c"></i>0.00% · 6.0 ms</span><span class="k-good">same difference</span></div><div class=""><div class="rail"><i></i></div><b>Internet</b><span class="v">1.1.1.1</span><span class="v"><i class="c r"></i>3.00% · 21 ms</span><span class="v"><i class="c"></i>0.00% · 9.0 ms</span><span class="k-good">same difference</span></div><div class=""><div class="rail"><i></i></div><b>Destination</b><span class="v">8.8.8.8</span><span class="v"><i class="c r"></i>3.00% · 24 ms</span><span class="v"><i class="c"></i>0.00% · 11 ms</span><span class="k-good">same difference</span></div></div></div>
       <div class="box"><h6>Paths side by side</h6><p>2 different devices. The provider sometimes changes the route without any change on your side.</p><div class="rt"><div class="hp"><span class="k-muted">1</span><b>Router</b><span class="v">192.168.1.254</span><span class="k-muted">9.0 ms · loss 3%</span></div><em class="k-good">faster</em><div class="hp"><span class="k-muted">1</span><b>Router</b><span class="v">192.168.1.254</span><span class="k-muted">2.0 ms · loss 0%</span></div><div class="hp"><span class="k-muted">2</span><b>Provider</b><span class="v">203.0.113.1</span><span class="k-muted">16 ms · loss 3%</span></div><em class="k-good">faster</em><div class="hp"><span class="k-muted">2</span><b>Provider</b><span class="v">203.0.113.1</span><span class="k-muted">6.0 ms · loss 0%</span></div><div class="hp"><span class="k-muted">3</span><b>Relay</b><span class="v">198.51.100.68</span><span class="k-muted">19 ms · loss 3%</span></div><em class="k-medium">replaced</em><div class="hp"><span class="k-muted">3</span><b>Relay</b><span class="v">198.51.100.21</span><span class="k-muted">8.0 ms · loss 0%</span></div><div class="hp"><span class="k-muted">4</span><b>Relay</b><span class="v">198.51.100.90</span><span class="k-muted">21 ms · loss 3%</span></div><em class="k-medium">gone</em><span class="k-muted" style="padding:5px 10px">not in this test</span><div class="hp"><span class="k-muted">5</span><b>Destination</b><span class="v">8.8.8.8</span><span class="k-muted">24 ms · loss 3%</span></div><em class="k-good">faster</em><div class="hp"><span class="k-muted">4</span><b>Destination</b><span class="v">8.8.8.8</span><span class="k-muted">11 ms · loss 0%</span></div></div></div>
     </div></div></div>
-    <figcaption><b>Fig. 12</b> · the router was already losing pings in the reference, and no longer in the compared test (made-up data)</figcaption>
+    <figcaption><b>Fig. 13</b> · the router was already losing pings in the reference, and no longer in the compared test (made-up data)</figcaption>
   </figure>
   <h3>Reading the conclusion</h3>
   <ul>

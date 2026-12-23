@@ -1,8 +1,11 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PacketWatch.Core.Localization;
+using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Service;
 
 namespace PacketWatch.App.ViewModels;
@@ -46,16 +49,22 @@ public sealed partial class ServiceStepViewModel(ServiceStep step) : ObservableO
 public sealed partial class ServiceLineViewModel : ObservableObject
 {
     private readonly IServiceTester _tester;
+    private readonly IServiceRouteTracer _tracer;
+    private readonly IRouterReplyPermission _permission;
     private readonly Action<Action> _postToUi;
     private CancellationTokenSource? _run;
     private ServiceTarget? _last;   // dernier service testé : garde le https:// d'un port inhabituel
 
     /// <param name="tester">Test d'un service.</param>
+    /// <param name="tracer">Recherche de l'endroit où la connexion s'arrête.</param>
+    /// <param name="permission">Règle du pare-feu Windows nécessaire à cette recherche.</param>
     /// <param name="postToUi">Planifie une action sur le thread UI.</param>
     /// <param name="retest">« Tester » : relance vers la destination du test affiché (fourni par l'onglet).</param>
-    internal ServiceLineViewModel(IServiceTester tester, Action<Action> postToUi, Func<Task> retest)
+    internal ServiceLineViewModel(IServiceTester tester, IServiceRouteTracer tracer, IRouterReplyPermission permission, Action<Action> postToUi, Func<Task> retest)
     {
         _tester = tester;
+        _tracer = tracer;
+        _permission = permission;
         _postToUi = postToUi;
         _retest = retest;
     }
@@ -91,6 +100,40 @@ public sealed partial class ServiceLineViewModel : ObservableObject
     [ObservableProperty] public partial bool IsServiceOk { get; private set; }
 
     [ObservableProperty] public partial bool IsServiceBlocked { get; private set; }
+
+    /// <summary>Jusqu'où va la connexion au port ; <c>null</c> tant que ce n'est pas connu.</summary>
+    [ObservableProperty] public partial ServiceRoute? Route { get; private set; }
+
+    /// <summary>Le pare-feu Windows cache les réponses des routeurs et la règle qui les laisse entrer n'existe pas encore.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AllowRepliesCommand))]
+    public partial bool CanAllowReplies { get; private set; }
+
+    /// <summary>Suite d'une demande d'autorisation qui n'a pas abouti.</summary>
+    [ObservableProperty] public partial string? PermissionText { get; private set; }
+
+    /// <summary><see cref="Route"/> a changé, <see cref="CanAllowReplies"/> est à jour (thread UI).</summary>
+    internal event EventHandler? RouteChanged;
+
+    /// <summary>« Autoriser ces réponses… » : Windows demande l'accord d'un administrateur, puis le service est retesté.</summary>
+    [RelayCommand(CanExecute = nameof(CanAllowReplies))]
+    private async Task AllowRepliesAsync()
+    {
+        PermissionText = null;
+        switch (await _permission.RequestAsync())
+        {
+            case PermissionResult.Granted:
+                await _retest();
+                break;
+            case PermissionResult.Declined:
+                PermissionText = Lang.T("Autorisation refusée : rien n'a été modifié.", "Permission declined: nothing was changed.");
+                break;
+            default:
+                PermissionText = Lang.T("Windows n'a pas ajouté la règle. Ce réglage est peut-être géré par votre entreprise.",
+                    "Windows did not add the rule. This setting may be managed by your organization.");
+                break;
+        }
+    }
 
     /// <summary>Test démarré dans l'onglet : le bouton devient disponible.</summary>
     internal bool HasTest
@@ -137,7 +180,10 @@ public sealed partial class ServiceLineViewModel : ObservableObject
     }
 
     /// <summary>Teste <paramref name="target"/> ; un test déjà en cours est abandonné. Ne lève pas d'exception.</summary>
-    internal async Task RunAsync(ServiceTarget target, ServiceTestOptions options)
+    /// <param name="target">Service à tester.</param>
+    /// <param name="options">Adresse et carte du test.</param>
+    /// <param name="getPath">Route du ping, dès qu'elle est connue ; <c>null</c> sans relevé du chemin.</param>
+    internal async Task RunAsync(ServiceTarget target, ServiceTestOptions options, Func<CancellationToken, Task<PathSnapshot?>>? getPath = null)
     {
         Clear();
         _last = target;
@@ -160,6 +206,7 @@ public sealed partial class ServiceLineViewModel : ObservableObject
             Advice = ServiceText.Explanation(report);
             IsServiceOk = report.Blocking is null;
             IsServiceBlocked = !IsServiceOk;
+            if (getPath is not null) await LocateAsync(report, options, getPath, run);
         }
         catch (OperationCanceledException)
         {
@@ -177,6 +224,38 @@ public sealed partial class ServiceLineViewModel : ObservableObject
         }
     }
 
+    /// <summary>Compare la connexion au port avec la route du ping, puis précise la conclusion.</summary>
+    private async Task LocateAsync(ServiceReport report, ServiceTestOptions options, Func<CancellationToken, Task<PathSnapshot?>> getPath, CancellationTokenSource run)
+    {
+        var port = report[ServiceStep.Port];
+        if (port.Status is not (ServiceStepStatus.Ok or ServiceStepStatus.Failed)) return;
+        if ((options.Address ?? report[ServiceStep.Dns].Address) is not { } address) return;
+        var path = await getPath(run.Token);
+        if (path is null || !ReferenceEquals(_run, run)) return;
+
+        var verdict = Verdict;
+        if (port.Status == ServiceStepStatus.Failed) Verdict = Lang.T("Recherche du blocage…", "Locating the block…");
+        ServiceRoute? route = null;
+        var canAllow = false;
+        try
+        {
+            route = await _tracer.TraceAsync(new IPEndPoint(address, report.Target.Port), options.Source, port, path, run.Token);
+            canAllow = route is { AreRepliesHidden: true } && address.AddressFamily == AddressFamily.InterNetwork
+                && !await _permission.IsGrantedAsync(run.Token);
+        }
+        finally
+        {
+            if (ReferenceEquals(_run, run)) Verdict = verdict;
+        }
+
+        if (route is null || !ReferenceEquals(_run, run)) return;
+        Verdict = ServiceRouteText.Verdict(route) ?? verdict;
+        if (route.IsBlocked) Advice = ServiceRouteText.Title(route) + Environment.NewLine + ServiceRouteText.Detail(route, canAllow);
+        CanAllowReplies = canAllow;
+        Route = route;
+        RouteChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     /// <summary>Arrête le test en cours ; un résultat complet reste affiché.</summary>
     internal void Stop()
     {
@@ -190,8 +269,12 @@ public sealed partial class ServiceLineViewModel : ObservableObject
         run?.Cancel();
         HasSteps = false;
         Verdict = Advice = null;
-        IsServiceOk = IsServiceBlocked = false;
+        IsServiceOk = IsServiceBlocked = CanAllowReplies = false;
+        PermissionText = null;
         UpdateCanRetest();
+        if (Route is null) return;
+        Route = null;
+        RouteChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateCanRetest() => CanRetest = _hasTest && _run is null;

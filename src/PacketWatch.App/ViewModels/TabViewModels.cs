@@ -148,6 +148,8 @@ internal sealed record TestTabServices(
     TestTabShared Shared,
     IReadOnlyList<IntervalOption> Intervals,
     IServiceTester ServiceTester,
+    IServiceRouteTracer RouteTracer,
+    IRouterReplyPermission RouterReplies,
     Func<string, Task<string?>>? PickSavePath);
 
 /// <summary>Entrée de la liste « Interface » : automatique (route) ou carte imposée.</summary>

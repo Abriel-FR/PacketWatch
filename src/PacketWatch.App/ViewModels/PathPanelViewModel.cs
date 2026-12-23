@@ -8,6 +8,7 @@ using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
+using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 
 namespace PacketWatch.App.ViewModels;
@@ -69,6 +70,76 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string FindingDetail { get; private set; } = "";
     [ObservableProperty] public partial bool HasFinding { get; private set; }
 
+    // ── Port testé, comparé à la route du ping ───────────────────────────
+
+    /// <summary>Ligne « Service » de l'onglet : route du port et bouton « Autoriser ces réponses… ».</summary>
+    public ServiceLineViewModel? Service { get; internal set; }
+
+    /// <summary>Une ligne par équipement : ping d'un côté, port de l'autre.</summary>
+    [ObservableProperty] public partial IReadOnlyList<PortHopRow> PortHops { get; private set; } = [];
+
+    [ObservableProperty] public partial string PortName { get; private set; } = "";
+
+    /// <summary>Le port est bloqué : le tableau ping / port est disponible.</summary>
+    [ObservableProperty] public partial bool CanCompare { get; private set; }
+
+    /// <summary>Le tableau ping / port remplace les mesures du ping.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CompareText))]
+    public partial bool IsComparing { get; private set; }
+
+    public string CompareText => IsComparing ? Lang.T("Mesures du ping", "Ping details") : PortName;
+
+    [ObservableProperty] public partial bool HasConclusion { get; private set; }
+    [ObservableProperty] public partial string ConclusionTitle { get; private set; } = "";
+    [ObservableProperty] public partial string ConclusionDetail { get; private set; } = "";
+    [ObservableProperty] public partial RouteTone ConclusionTone { get; private set; }
+
+    /// <summary>Piste d'une route de retour différente, valable avec ou sans port testé.</summary>
+    [ObservableProperty] public partial bool HasReturnHint { get; private set; }
+    [ObservableProperty] public partial string ReturnTitle { get; private set; } = "";
+    [ObservableProperty] public partial string ReturnDetail { get; private set; } = "";
+
+    [RelayCommand]
+    private void ToggleCompare() => IsComparing = CanCompare && !IsComparing;
+
+    /// <summary>Route du port connue ou effacée : un blocage affiche aussitôt le tableau.</summary>
+    internal void ShowServiceRoute()
+    {
+        var route = Service?.Route;
+        PortName = route is null ? "" : ServiceLaneViewModel.PortName(route.Port);
+        HasConclusion = route is not null;
+        CanCompare = IsComparing = route is { IsBlocked: true };
+        OnPropertyChanged(nameof(CompareText));
+        if (route is not null)
+        {
+            ConclusionTitle = ServiceRouteText.Title(route);
+            ConclusionDetail = ServiceRouteText.Detail(route, Service!.CanAllowReplies);
+            ConclusionTone = route.Verdict switch
+            {
+                ServiceRouteVerdict.Passes => RouteTone.Good,
+                ServiceRouteVerdict.Unlocated => RouteTone.Bad,
+                _ => RouteTone.Lost,
+            };
+        }
+
+        ApplyPortHops(_last);
+    }
+
+    private void ApplyPortHops(PathSnapshot? snapshot) =>
+        PortHops = Service?.Route is { IsBlocked: true } route && snapshot is not null
+            ? [.. snapshot.Hops.Select(h => PortHopRow.From(h, route))]
+            : [];
+
+    private void ApplyReturnHint(PathSnapshot? snapshot)
+    {
+        var route = ReturnRoute.From(snapshot);
+        HasReturnHint = route is { IsProbablyDifferent: true };
+        if (!HasReturnHint) return;
+        ReturnTitle = ServiceRouteText.ReturnTitle;
+        ReturnDetail = ServiceRouteText.ReturnDetail(route!);
+    }
+
     /// <summary>Tours affichés par chaque mini-grille (colonne de droite = dernier tour).</summary>
     [ObservableProperty] public partial int DisplayedRounds { get; private set; } = new PathOptions().DisplayedRounds;
 
@@ -98,6 +169,8 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
         }
 
         Hops.Clear();
+        PortHops = [];
+        HasReturnHint = false;
         UpdateDisplayedRounds();
         IsAvailable = _tracker is not null;
         RefreshFromTracker();
@@ -238,6 +311,8 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
 
         ApplyHeader(snapshot, info);
         ApplyFindings(snapshot);
+        ApplyPortHops(snapshot);
+        ApplyReturnHint(snapshot);
 
         var hops = snapshot.Hops;
         while (Hops.Count > hops.Count) Hops.RemoveAt(Hops.Count - 1);
@@ -337,6 +412,28 @@ public sealed partial class PathPanelViewModel : ObservableObject, IDisposable
         _disposed = true;
         Detach();
         _timer.Dispose();
+    }
+}
+
+/// <summary>Un équipement du tableau ping / port.</summary>
+/// <param name="Number">Numéro sur la route.</param>
+/// <param name="Address">Adresse, ou « Ne répond pas ».</param>
+/// <param name="Ping">Latence moyenne du ping, ou « muet ».</param>
+/// <param name="PingTone">Couleur de <paramref name="Ping"/>.</param>
+/// <param name="Port">« répond », « rien reçu ».</param>
+/// <param name="PortTone">Couleur de <paramref name="Port"/>.</param>
+/// <param name="IsCut">La connexion s'arrête juste avant cet équipement : trait rouge.</param>
+public sealed record PortHopRow(string Number, string Address, string Ping, RouteTone PingTone, string Port, RouteTone PortTone, bool IsCut)
+{
+    internal static PortHopRow From(PathHop hop, ServiceRoute route)
+    {
+        var address = (hop.Current ?? hop.Responders.MaxBy(r => r.LastRound))?.Address.ToString() ?? Lang.T("Ne répond pas", "Does not reply");
+        var passes = hop.Number <= route.LastHop && !(hop.Role == HopRole.Destination && route.IsPingReached);
+        var isHidden = route.Verdict == ServiceRouteVerdict.Unlocated && hop.Role != HopRole.Destination;
+        return new PortHopRow(hop.Number.ToString(DisplayFormat.Culture), address,
+            hop.IsSilent ? Lang.T("muet", "silent") : DisplayFormat.AvgRtt(hop.Statistics.AvgRttMs), hop.IsSilent ? RouteTone.Silent : RouteTone.Good,
+            ServiceRouteText.Cell(route, hop), passes ? RouteTone.Good : isHidden ? RouteTone.Silent : RouteTone.Lost,
+            route.StopsAfterLast && hop.Number == route.LastHop + 1);
     }
 }
 

@@ -49,7 +49,8 @@ public sealed class TtlPingSender : ITtlPingSender, ISourceBoundSender
                     new PingOptions(Math.Clamp(ttl, 1, 255), dontFragment: false), guard.Token)
                 .ConfigureAwait(false);
 
-            return Map(reply.Status, reply.Address, target, Stopwatch.GetElapsedTime(start).TotalMilliseconds, timeoutMs);
+            var outcome = Map(reply.Status, reply.Address, target, Stopwatch.GetElapsedTime(start).TotalMilliseconds, timeoutMs);
+            return reply.Status == IPStatus.Success ? outcome with { ReplyTtl = reply.Options?.Ttl } : outcome;
         }
         catch (OperationCanceledException)
         {

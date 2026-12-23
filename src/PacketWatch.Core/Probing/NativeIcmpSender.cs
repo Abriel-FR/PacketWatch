@@ -155,7 +155,8 @@ public sealed class NativeIcmpSender : IPingSender, ITtlPingSender, ISourceBound
         }
 
         var from = status == IPStatus.TimedOut ? null : reply.From;
-        return TtlPingSender.Map(status!.Value, from, target, reply.ElapsedMs, timeoutMs);
+        var outcome = TtlPingSender.Map(status!.Value, from, target, reply.ElapsedMs, timeoutMs);
+        return status == IPStatus.Success ? outcome with { ReplyTtl = reply.ReplyTtl } : outcome;
     }
 
     // ------------------------------------------------------------------ Envoi

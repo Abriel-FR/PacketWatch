@@ -17,6 +17,9 @@ namespace PacketWatch.Core.NetworkPath;
 public readonly record struct TtlPingOutcome(ProbeStatus Status, IPAddress? Responder, bool IsDestination, ushort RttMs)
 {
     public bool IsSuccess => Status == ProbeStatus.Success && Responder is not null;
+
+    /// <summary>Durée de vie restante de la réponse de la destination (IPv4) ; <c>null</c> si inconnue. Voir <see cref="ReturnRoute"/>.</summary>
+    public int? ReplyTtl { get; init; }
 }
 
 /// <summary>

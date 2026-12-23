@@ -11,7 +11,10 @@ using PacketWatch.App.ViewModels;
 using PacketWatch.App.Views;
 using PacketWatch.Core.Analysis;
 using PacketWatch.Core.Localization;
+using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Saving;
+using PacketWatch.Core.Service;
+using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
 namespace PacketWatch.UiTests;
@@ -31,17 +34,19 @@ public static class HeadlessApp
 [Collection(HeadlessApp.Collection)]
 public sealed class TestScreenTests
 {
-    private static async Task Show(double width, double height, UiLanguage language, Action<Window, TestTabViewModel> check)
+    private static async Task Show(double width, double height, UiLanguage language, Action<Window, TestTabViewModel> check, string destination = "exemple.fr",
+        IServiceTester? service = null, IServiceRouteTracer? route = null, IRouterReplyPermission? permission = null)
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessApp));
         await session.Dispatch(() =>
         {
             Lang.Use(language);
-            var vm = new MainWindowViewModel(new ShownTest.Factory(), a => Dispatcher.UIThread.Post(a), null,
-                new ShownTest.NoTargets(), new ShownTest.NoWifi(), null, new ShownTest.NoCards());
+            var vm = new MainWindowViewModel(service is null ? new ShownTest.Factory() : new ShownTest.Factory(StabilityState.Stable), a => Dispatcher.UIThread.Post(a), null,
+                new ShownTest.NoTargets(), new ShownTest.NoWifi(), null, new ShownTest.NoCards(),
+                serviceTester: service, routeTracer: route, routerReplies: permission);
             var window = new MainWindow { DataContext = vm, Width = width, Height = height };
             window.Show();
-            var tab = vm.OpenTestTab("exemple.fr", null)!;
+            var tab = vm.OpenTestTab(destination, null)!;
             tab.StartCommand.Execute(null);
             Render(window);
             check(window, tab);
@@ -154,6 +159,115 @@ public sealed class TestScreenTests
         var losses = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.LostOfSentText);
         Assert.True(InWindow(losses, window).Bottom <= height + 0.5, "statistiques hors de la fenêtre");
     });
+
+    // ── Port testé, sous la route du ping ────────────────────────────────
+
+    /// <summary>Port 1433 sans réponse : DNS et ping corrects.</summary>
+    private sealed class BlockedPort : IServiceTester
+    {
+        public int Runs { get; private set; }
+
+        public Task<ServiceReport> RunAsync(ServiceTarget target, ServiceTestOptions options, IProgress<ServiceStepResult>? progress, CancellationToken cancellationToken)
+        {
+            Runs++;
+            return Task.FromResult(new ServiceReport(target,
+            [
+                new(ServiceStep.Dns, ServiceStepStatus.Ok) { Address = options.Address, ElapsedMs = 8 },
+                new(ServiceStep.Ping, ServiceStepStatus.Ok) { ElapsedMs = 12 },
+                new(ServiceStep.Port, ServiceStepStatus.Failed, ServiceIssue.PortTimeout),
+                new(ServiceStep.Https, ServiceStepStatus.NotRun),
+            ]));
+        }
+    }
+
+    private sealed class KnownRoute(Func<int, ServiceRoute> route) : IServiceRouteTracer
+    {
+        public Task<ServiceRoute?> TraceAsync(System.Net.IPEndPoint target, System.Net.IPAddress? source, ServiceStepResult port, PathSnapshot path,
+                                              CancellationToken cancellationToken) => Task.FromResult<ServiceRoute?>(route(target.Port));
+    }
+
+    private sealed class Permission(PermissionResult result) : IRouterReplyPermission
+    {
+        public Task<bool> IsGrantedAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<PermissionResult> RequestAsync() => Task.FromResult(result);
+    }
+
+    [Theory]
+    [InlineData(1380, 700, UiLanguage.French)]
+    [InlineData(1920, 1040, UiLanguage.English)]
+    [InlineData(1024, 700, UiLanguage.French)]
+    [InlineData(900, 560, UiLanguage.English)]
+    public Task Blocked_port_is_drawn_under_the_ping_route(double width, double height, UiLanguage language) => Show(width, height, language, (window, tab) =>
+    {
+        WaitFor(() => tab.Service.Route is not null);
+        Render(window);
+
+        var points = RoutePoints(window);
+        AssertAligned(points, window);
+        AssertBranch(points, tab, window);
+        var lane = window.GetVisualDescendants().OfType<ItemsControl>().Single(c => c.Name == "PortLane");
+        Assert.Equal(points.Length, tab.Route.Lane.Points.Count);
+        var circles = lane.GetVisualDescendants().OfType<Ellipse>().Where(e => e.IsEffectivelyVisible).ToArray();
+        var cross = lane.GetVisualDescendants().OfType<Panel>().Single(p => p.Classes.Contains("cross") && p.IsEffectivelyVisible);
+        var y = InWindow(circles[0], window).Center.Y;
+        Assert.All(circles, c => Assert.Equal(y, InWindow(c, window).Center.Y, 0.01));
+        Assert.Equal(y, InWindow(cross, window).Center.Y, 0.01);
+        // Chaque point du port est sous un point du ping ; la croix est à mi-chemin de deux points.
+        var pingX = points.Select(p => InWindow(p.GetVisualDescendants().OfType<Ellipse>().First(e => e.IsEffectivelyVisible), window).Center.X).ToArray();
+        Assert.All(circles.Where(c => c.Parent != cross), c => Assert.Contains(pingX, x => Math.Abs(x - InWindow(c, window).Center.X) < 1));
+        var cut = tab.Route.Lane.Points.ToList().FindIndex(p => p.IsCutAfter);
+        Assert.Equal((pingX[cut] + pingX[cut + 1]) / 2, InWindow(cross, window).Center.X, 1.0);
+
+        var grid = window.GetVisualDescendants().OfType<SignalGrid>().Single();
+        Assert.True(grid.Bounds.Height >= 40, $"grille de {grid.Bounds.Height} px");
+        var losses = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.LostOfSentText);
+        Assert.True(InWindow(losses, window).Bottom <= height + 0.5, "statistiques hors de la fenêtre");
+
+        // Le détail s'ouvre seul ; un bouton rend les mesures du ping.
+        Assert.True(tab.Side.IsPath);
+        var texts = VisibleTexts(window);
+        Assert.Contains("1433", string.Join('|', texts), StringComparison.Ordinal);
+        Assert.Contains(tab.Path.ConclusionTitle, texts);
+        Assert.Contains(Lang.T("Service bloqué", "Service blocked"), texts);
+        Assert.Equal(StabilityState.MajorInstability, tab.Stability);   // pastille rouge de l'onglet
+        Assert.Contains(tab.Path.ReturnDetail, texts);
+        Assert.Contains("20", tab.Path.ReturnDetail, StringComparison.Ordinal);
+        Assert.Equal(12, tab.Path.PortHops.Count);
+        Assert.Equal(4, tab.Path.PortHops.ToList().FindIndex(h => h.IsCut));
+        tab.Path.ToggleCompareCommand.Execute(null);
+        Render(window);
+        Assert.Contains(tab.Path.Hops[0].Average, VisibleTexts(window));
+        Assert.Contains(tab.Path.ConclusionTitle, VisibleTexts(window));
+    }, "exemple.fr:1433", new BlockedPort(), new KnownRoute(port => new ServiceRoute(port, ServiceRouteVerdict.LostOnTheWay, 4, 12)
+    {
+        Last = System.Net.IPAddress.Parse("198.51.100.4"), Next = System.Net.IPAddress.Parse("198.51.100.8"), Answering = [1, 2, 3, 4],
+    }));
+
+    [Theory]
+    [InlineData(PermissionResult.Granted)]
+    [InlineData(PermissionResult.Declined)]
+    [InlineData(PermissionResult.Failed)]
+    public Task Hidden_replies_offer_a_permission(PermissionResult result)
+    {
+        var service = new BlockedPort();
+        return Show(1380, 700, UiLanguage.French, (window, tab) =>
+        {
+            WaitFor(() => tab.Service.Route is not null);
+            Render(window);
+            Assert.Contains("Bloqué, endroit inconnu", VisibleTexts(window));
+            var allow = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AllowRepliesButton" && b.IsEffectivelyVisible);
+            Assert.Equal(1, service.Runs);
+            var footer = InWindow(window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.LostOfSentText), window).Top;
+            Assert.True(InWindow(allow, window).Bottom < footer, "bouton caché par une longue route");
+
+            allow.Command!.Execute(null);
+            WaitFor(() => result == PermissionResult.Granted ? service.Runs == 2 : tab.Service.PermissionText is not null);
+            Render(window);
+            Assert.Equal(result == PermissionResult.Granted ? 2 : 1, service.Runs);
+            if (result != PermissionResult.Granted) Assert.Contains(tab.Service.PermissionText!, VisibleTexts(window));
+        }, "exemple.fr:1433", service, new KnownRoute(port => new ServiceRoute(port, ServiceRouteVerdict.Unlocated, 0, 12) { AreRepliesHidden = true }),
+            new Permission(result));
+    }
 
     [Fact]
     public Task Grid_follows_the_splitter() => Show(1920, 1040, UiLanguage.French, (window, tab) =>

@@ -63,7 +63,9 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
         Path.SnapshotChanged += OnPathChanged;
         Host = new HostPanelViewModel(services.PostToUi, services.Shared.HostRefreshInterval, services.Shared.IsWindows);
         Host.CorrelationChanged += OnCorrelationChanged;
-        Service = new ServiceLineViewModel(services.ServiceTester, services.PostToUi, RetestServiceAsync);
+        Service = new ServiceLineViewModel(services.ServiceTester, services.RouteTracer, services.RouterReplies, services.PostToUi, RetestServiceAsync);
+        Service.RouteChanged += OnServiceRouteChanged;
+        Path.Service = Service;
         IsPathEnabled = services.Shared.PathEnabled;
         SupportsInterfaceSelection = services.Interfaces.SupportsSelection;
         InterfaceListTooltip = SupportsInterfaceSelection
@@ -674,7 +676,29 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
             PingTimeoutMs = _services.Shared.TimeoutMs,
             Address = session?.Info?.TargetAddress,
             Source = session?.Options.SourceInterface is null ? null : session.Info?.Route?.SourceAddress,
-        });
+        }, session?.Path is { } path ? token => WaitForPathAsync(path, token) : null);
+
+    /// <summary>Route du ping ; au démarrage du test, elle n'est connue qu'après une à deux secondes. <c>null</c> si elle tarde trop.</summary>
+    private static async Task<PathSnapshot?> WaitForPathAsync(IPathTracker path, CancellationToken cancellationToken)
+    {
+        const int stepMs = 200, maxMs = 8000;
+        for (var waited = 0; ; waited += stepMs)
+        {
+            var snapshot = path.Snapshot();
+            if (snapshot.Hops.Count > 0) return snapshot;
+            if (snapshot.State == PathState.Stopped || waited >= maxMs) return null;
+            await Task.Delay(stepMs, cancellationToken);
+        }
+    }
+
+    /// <summary>Route du port connue ou effacée. Un blocage ouvre le détail, sauf si l'utilisateur regarde déjà autre chose que la synthèse.</summary>
+    private void OnServiceRouteChanged(object? sender, EventArgs e)
+    {
+        if (_disposed) return;
+        Path.ShowServiceRoute();
+        if (Service.Route is { IsBlocked: true } && Side.IsRecap) Side.ShowPathCommand.Execute(null);
+        Refresh();
+    }
 
     // ── Événements du Core (hors thread UI, sous le verrou de la session) ──
 
@@ -867,6 +891,15 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
             StabilityDetail = "";
             StabilityTooltip = null;
         }
+
+        // Le ping va bien, le service non : c'est ce qui compte. Des pertes ou une coupure restent annoncées d'abord.
+        if (Service.Route is { IsBlocked: true, IsPingReached: true } route
+            && s.Stability is (StabilityState.Stable or StabilityState.MinorInstability or StabilityState.Unknown))
+        {
+            Stability = StabilityState.MajorInstability;   // pastille rouge
+            StabilityText = Lang.T("Service bloqué", "Service blocked");
+            StabilityDetail = Lang.T($"Le ping va au bout, mais pas le port {route.Port}.", $"The ping goes through, but not port {route.Port}.");
+        }
     }
 
     /// <summary>Cause probable recalculée par le segment « Poste » (thread UI) : texte de l'indicateur mis à jour.</summary>
@@ -894,6 +927,7 @@ public sealed partial class TestTabViewModel : TabViewModel, IAsyncDisposable
                 Host = s.Host?.Current,
                 IsHostSuspected = Host.HasCause,
                 LossThresholdPercent = Path.LossThresholdPercent,
+                Service = Service.Route,
                 Internet = s.Points.FirstOrDefault(p => p.Role == TestPointRole.Internet),
             });
         }

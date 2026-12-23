@@ -7,6 +7,7 @@ using PacketWatch.Core.Export;
 using PacketWatch.Core.Host;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
+using PacketWatch.Core.Service;
 using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
@@ -34,6 +35,12 @@ internal sealed record RoutePoint(string Name, string Address, string Detail, Ro
 {
     /// <summary>Ouvre le détail du poste ; les autres points ouvrent le chemin réseau.</summary>
     public bool IsComputer { get; init; }
+
+    /// <summary>Premier équipement du point (ou du groupe) ; 0 pour ce poste et la destination.</summary>
+    public int FirstHop { get; init; }
+
+    /// <summary>Plusieurs équipements réunis en un point.</summary>
+    public bool IsGroup { get; init; }
 }
 
 /// <summary>Mesures lues pour dessiner la route.</summary>
@@ -54,6 +61,9 @@ internal sealed record RouteInput(SessionInfo Info, StatisticsSnapshot Statistic
 
     /// <summary>Repère Internet interrogé avec la destination ; <c>null</c> pour une destination du réseau local.</summary>
     public TestPoint? Internet { get; init; }
+
+    /// <summary>Route du port testé ; <c>null</c> sans service.</summary>
+    public ServiceRoute? Service { get; init; }
 
     public double LossThresholdPercent { get; init; } = new PathOptions().HopLossPercent;
 }
@@ -83,6 +93,9 @@ public sealed partial class RouteViewModel : ObservableObject
     private const double PointCenter = 13.5;
 
     public ObservableCollection<RoutePointViewModel> Points { get; } = [];
+
+    /// <summary>Seconde ligne : la connexion au port testé.</summary>
+    public ServiceLaneViewModel Lane { get; } = new();
 
     /// <summary>Un test est affiché.</summary>
     [ObservableProperty] public partial bool HasRoute { get; private set; }
@@ -138,6 +151,7 @@ public sealed partial class RouteViewModel : ObservableObject
         HasRoute = points.Count > 0;
         CellWidth = HasRoute && _width > 0 ? _width / points.Count : double.NaN;
         ShowBranch(input?.Internet, points);
+        Lane.Show(input?.Service, points);
     }
 
     private void ShowBranch(TestPoint? internet, IReadOnlyList<RoutePoint> points)
@@ -254,7 +268,7 @@ public sealed partial class RouteViewModel : ObservableObject
                 : hop.Role == HopRole.PrivateNetwork ? Lang.T("Réseau privé", "Private network")
                 : Lang.T("Relais", "Relay");
             var detail = hop.IsSilent ? NoReply : Measure(hop.Statistics.AvgRttMs, hop.RecentLossPercent);
-            var point = new RoutePoint(name, address?.ToString() ?? "", detail, Tone(hop, input), isGateway || (isOperator && !hop.IsSilent), Describe(hop, address, detail));
+            var point = new RoutePoint(name, address?.ToString() ?? "", detail, Tone(hop, input), isGateway || (isOperator && !hop.IsSilent), Describe(hop, address, detail)) { FirstHop = hop.Number };
             steps.Add(new Step(hop, point));
         }
 
@@ -331,7 +345,7 @@ public sealed partial class RouteViewModel : ObservableObject
         var detail = answering.Length == 0 ? NoReply
             : Measure(answering[^1].Hop.Statistics.AvgRttMs, answering.Max(s => s.Hop.RecentLossPercent));
         return new RoutePoint(name, "", detail, group.Max(s => s.Point.Tone), false,
-            string.Join(Environment.NewLine, group.Select(s => s.Point.Tooltip)));
+            string.Join(Environment.NewLine, group.Select(s => s.Point.Tooltip))) { FirstHop = group[0].Hop.Number, IsGroup = true };
     }
 
     // ── Textes ───────────────────────────────────────────────────────────
