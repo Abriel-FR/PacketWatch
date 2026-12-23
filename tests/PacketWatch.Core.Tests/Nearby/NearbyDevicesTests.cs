@@ -93,6 +93,15 @@ public sealed class NearbyDevicesTests
     }
 
     [Fact]
+    public void A_nameless_dns_server_is_not_an_unknown_device()
+    {
+        var dns = new NearbyTargetViewModel(Target("2001:db8::53", TargetRoles.Dns), null, false);
+        Assert.True(dns.IsRecognized);
+        Assert.Equal("Serveur DNS", dns.NameText);
+        Assert.NotEqual(DeviceKind.Unknown, dns.Icon);
+    }
+
+    [Fact]
     public void Addresses_of_the_same_machine_share_its_name()
     {
         var snapshot = Snapshot() with
@@ -140,7 +149,7 @@ public sealed class NearbyDevicesTests
         Assert.Equal(2, tab.Targets.Count);
         Assert.True(tab.IsDiscovering);
         Assert.False(tab.RefreshTargetsCommand.CanExecute(null));
-        Assert.Equal("Équipement voisin", tab.Targets[1].RoleText);
+        Assert.Equal("Téléphone ou tablette", tab.Targets[1].RoleText);
         Assert.Equal([Route.SourceAddress], discovery.Sources);
 
         discovery.Answer.SetResult([Found("192.168.1.30", Tv)]);

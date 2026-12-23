@@ -51,7 +51,7 @@ public sealed record NearbyTarget(
         {
             if (Roles != TargetRoles.Neighbor) return Device;
             var guess = DeviceNameClues.Identify(Device?.Model) ?? DeviceNameClues.Identify(Device?.Name)
-                        ?? DeviceNameClues.Identify(HostName) ?? MacVendorClues.Identify(Vendor.Vendor);
+                        ?? DeviceNameClues.Identify(HostName) ?? MacVendorClues.Identify(Vendor);
             if (guess is null || Device is null) return guess ?? Device;
             // L'appareil s'annonce autrement que ses indices : ils ne sont pas fiables, leur modèle non plus.
             if (Device.Kind != DeviceKind.Unknown && Device.Kind != guess.Kind) return Device;

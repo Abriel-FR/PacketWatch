@@ -5,7 +5,7 @@ namespace PacketWatch.Core.Discovery;
 /// <summary>
 /// Type et modèle déduits d'un nom d'hôte (« redmi-note-11-pro.home » : un téléphone), ou du nom ou modèle annoncé par un
 /// appareil qui ne dit pas son type.
-/// Seuls des noms sans équivoque sont retenus : mieux vaut un appareil inconnu qu'un appareil mal nommé.
+/// Les marques et modèles connus passent d'abord, puis les mots courants (« salon-tv », « pc-bureau », « nas2 »).
 /// </summary>
 public static class DeviceNameClues
 {
@@ -13,6 +13,21 @@ public static class DeviceNameClues
     private static readonly string[] OwnerWords = ["de", "du", "d", "of", "von"];
 
     private static readonly string[] FreeboxPlayers = ["pop", "mini", "delta", "devialet", "revolution", "one"];
+
+    /// <summary>Mots courants, sans leur numéro final. L'ordre compte : « android-tv » est une télé, « tv-server » aussi.</summary>
+    private static readonly (DeviceKind Kind, string[] Words)[] CommonWords =
+    [
+        (DeviceKind.Television, ["tv", "tele", "television", "decodeur", "decodeurtv", "stb", "firetv", "androidtv", "googletv", "shield"]),
+        (DeviceKind.Printer, ["printer", "imprimante", "print", "copieur", "epson", "brother"]),
+        (DeviceKind.Camera, ["camera", "cam", "webcam", "ipcam", "doorbell", "sonnette", "nvr", "dvr"]),
+        (DeviceKind.Speaker, ["speaker", "enceinte", "soundbar", "sonos", "echo"]),
+        (DeviceKind.SmartHome, ["thermostat", "ampoule", "bulb", "lamp", "plug", "prise", "esp", "esp32", "esp8266", "zigbee", "homeassistant", "aspirateur", "vacuum", "roborock"]),
+        (DeviceKind.GameConsole, ["nintendo", "steamdeck", "console"]),
+        (DeviceKind.Router, ["router", "routeur", "repeater", "repeteur", "extender", "freebox", "livebox", "bbox", "fritz", "unifi", "ap"]),
+        (DeviceKind.Nas, ["nas", "synology", "qnap"]),
+        (DeviceKind.Computer, ["pc", "laptop", "notebook", "desktop", "ordinateur", "ordi", "workstation", "server", "serveur", "srv", "mac", "macmini", "thinkpad", "ubuntu", "debian", "windows"]),
+        (DeviceKind.Phone, ["android", "phone", "telephone", "smartphone", "tablet", "tablette", "samsung", "xiaomi", "huawei", "honor", "oppo", "vivo"]),
+    ];
 
     private const int MaxModelWords = 5;
 
@@ -73,7 +88,14 @@ public static class DeviceNameClues
             && first.AsSpan(3).IndexOfAnyExcept("0123456789abcdef") < 0)
             return new(DeviceKind.Printer, null, "Brother");
         if (first.StartsWith("shelly", StringComparison.Ordinal)) return new(DeviceKind.SmartHome, null, "Shelly");
-        return first is "tasmota" ? new(DeviceKind.SmartHome, null, "Tasmota") : null;
+        if (first is "tasmota") return new(DeviceKind.SmartHome, null, "Tasmota");
+
+        foreach (var (kind, common) in CommonWords)
+        {
+            if (words.Any(w => common.Contains(w) || common.Contains(w.TrimEnd("0123456789".ToCharArray())))) return new(kind, null, null);
+        }
+
+        return null;
     }
 
     /// <summary>« redmi-note-11-pro-5g » : « Redmi Note 11 Pro 5G », sans le nom du propriétaire.</summary>

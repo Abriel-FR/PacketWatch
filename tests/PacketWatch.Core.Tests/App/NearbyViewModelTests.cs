@@ -84,10 +84,11 @@ public sealed class NearbyViewModelTests
         Assert.EndsWith("Profil LAN", gw.DetailText, StringComparison.Ordinal);
 
         var random = h.Vm.Targets[1];
-        Assert.Equal("Équipement voisin", random.RoleText);
+        Assert.Equal("Téléphone ou tablette", random.RoleText);
         Assert.Equal("Nom inconnu", random.NameText);
         Assert.Equal("adresse aléatoire possible", random.VendorText);
-        Assert.False(random.IsRecognized);
+        Assert.True(random.IsRecognized);
+        Assert.Contains("Type déduit du nom ou de l'adresse MAC", random.DetailText, StringComparison.Ordinal);
     }
 
     [Fact]

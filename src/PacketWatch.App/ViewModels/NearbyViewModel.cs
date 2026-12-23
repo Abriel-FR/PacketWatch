@@ -255,10 +255,14 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
         Address = target.Address;
         Destination = target.Address.ToString();
         var kind = target.Roles == TargetRoles.Neighbor && target.Identity is { } device ? NearbyText.Kind(device.Kind) : null;
-        IsRecognized = kind is not null || target.Roles.HasFlag(TargetRoles.Gateway);
-        Icon = target.Roles.HasFlag(TargetRoles.Gateway) ? DeviceKind.Router : target.Identity?.Kind ?? DeviceKind.Unknown;
+        var isServer = (target.Roles & (TargetRoles.Dns | TargetRoles.Dhcp)) != 0;
+        IsRecognized = kind is not null || isServer || target.Roles.HasFlag(TargetRoles.Gateway);
+        Icon = target.Roles.HasFlag(TargetRoles.Gateway) ? DeviceKind.Router
+            : target.Identity is { Kind: not DeviceKind.Unknown } known ? known.Kind
+            : isServer ? DeviceKind.Nas   // dessin d'un boîtier de serveur
+            : DeviceKind.Unknown;
         RoleText = kind ?? NearbyFormat.HomeRole(target.Roles, target.Address);
-        NameText = NearbyText.Name(target) ?? Lang.T("Nom inconnu", "Unknown name");
+        NameText = NearbyText.Name(target) ?? (target.Roles == TargetRoles.Dns ? Lang.T("Serveur DNS", "DNS server") : Lang.T("Nom inconnu", "Unknown name"));
         VendorText = NearbyFormat.ModelOrVendor(target);
         IsVendorKnown = target.Identity?.Model is not null || NearbyFormat.Vendor(target.Vendor) is not null;
         SeenText = target.LastSeenAgo is { } ago ? Lang.T($"il y a {NearbyFormat.Ago(ago)}", $"{NearbyFormat.Ago(ago)} ago")
@@ -375,7 +379,7 @@ internal static class NearbyFormat
         if (!string.IsNullOrWhiteSpace(t.HostName) && NearbyText.Name(t) != t.HostName.Trim()) parts.Add(t.HostName.Trim());
         if (t.LastSeenAgo is { } ago) parts.Add(Lang.T($"Vu il y a {Ago(ago)}", $"Seen {Ago(ago)} ago"));
         if (t.Mac is not null) parts.Add("MAC " + Mac(t.Mac));
-        if (t.IsKindGuessed) parts.Add(Lang.T("Type déduit du nom ou du fabricant", "Type guessed from the name or vendor"));
+        if (t.IsKindGuessed) parts.Add(Lang.T("Type déduit du nom ou de l'adresse MAC", "Type guessed from the name or MAC address"));
         if (parts.Count == 0 && t.Device is not null) parts.Add(Lang.T("S'est présenté sur le réseau", "Introduced itself on the network"));
         return parts.Count == 0 ? DisplayFormat.None : string.Join(" · ", parts);
     }
