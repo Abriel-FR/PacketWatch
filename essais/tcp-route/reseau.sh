@@ -53,5 +53,6 @@ done
 sleep 2
 echo "reseau pret, Windows=$WIN"
 ip netns exec srv ping -c1 -W2 $WIN || true
+ip -4 -o addr show eth0 | awk '{print $4}' | cut -d/ -f1 > /mnt/c/ip.txt
 touch /tmp/pret
 sleep 1800
