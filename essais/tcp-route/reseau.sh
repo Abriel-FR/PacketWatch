@@ -2,7 +2,7 @@
 # Réseau d'essai dans WSL2 : Windows -> R1 (WSL) -> R2 -> R3 (pare-feu) -> R4 -> serveur 10.77.4.10 (saut 5).
 # Retour long pour l'asymétrie : serveur -> X1..X6 -> R1, vers 10.77.4.11 seulement.
 set -e
-apk add --no-cache iproute2 iptables python3 >/dev/null
+apk add --no-cache iproute2 iptables python3 tcpdump >/dev/null
 sysctl -qw net.ipv4.ip_forward=1 net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0 net.ipv4.icmp_ratelimit=0
 WIN=$(ip route | awk '/^default/{print $3}')
 ns() { ip netns add $1; ip netns exec $1 sysctl -qw net.ipv4.ip_forward=1 net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0 net.ipv4.icmp_ratelimit=0; ip -n $1 link set lo up; }
@@ -54,5 +54,6 @@ sleep 2
 echo "reseau pret, Windows=$WIN"
 ip netns exec srv ping -c1 -W2 $WIN || true
 ip -4 -o addr show eth0 | awk '{print $4}' | cut -d/ -f1 > /mnt/c/ip.txt
+tcpdump -ni eth0 -c 60 'icmp[0]==11 or icmp[0]==3 or (tcp[tcpflags] & (tcp-syn|tcp-rst) != 0)' > /mnt/c/trace.txt 2>&1 &
 touch /tmp/pret
 sleep 1800

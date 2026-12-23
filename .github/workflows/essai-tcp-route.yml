@@ -43,9 +43,7 @@ jobs:
           "IP WSL : $ip"
           route add 10.77.0.0 mask 255.255.0.0 $ip
           tracert -d -h 7 -w 1000 10.77.4.10
-          $global:LASTEXITCODE = 0
-      - name: Compte sans droits administrateur
-        run: |
+          # Tout dans la meme etape : le reseau WSL disparait avec elle.
           $pw = 'Ab1!' + [guid]::NewGuid()
           $sec = ConvertTo-SecureString $pw -AsPlainText -Force
           New-LocalUser essai -Password $sec | Out-Null
@@ -56,12 +54,15 @@ jobs:
             Start-Process C:\essai\TcpRoute.exe -ArgumentList $a -Credential $cred -WorkingDirectory C:\essai -Wait -RedirectStandardOutput C:\o.txt -RedirectStandardError C:\e.txt
             Get-Content C:\o.txt, C:\e.txt
           }
-          '===== reseau d''essai'
-          Essai 10.77.4.10, 8, 443, 8080, 1433, 3389, 1521, 5432
-          '===== retour par une autre route'
-          Essai 10.77.4.11, 8, 443
-          '===== Internet depuis GitHub'
-          Essai 1.1.1.1, 20, 443
-      - name: Meme essai en administrateur
-        if: always()
-        run: C:\essai\TcpRoute.exe 10.77.4.10 6 443 1433
+          '===== PARE-FEU WINDOWS ACTIF'
+          Essai 10.77.4.10, 6, 443, 8080, 1433, 3389, 1521, 5432
+          '===== RETOUR PAR UNE AUTRE ROUTE'
+          Essai 10.77.4.11, 6, 443
+          '===== PARE-FEU WINDOWS COUPE'
+          Set-NetFirewallProfile -All -Enabled False
+          Essai 10.77.4.10, 6, 443, 1433
+          '===== ADMINISTRATEUR'
+          C:\essai\TcpRoute.exe 10.77.4.10 6 443
+          '===== TRACE'
+          Get-Content C:\trace.txt
+          $global:LASTEXITCODE = 0

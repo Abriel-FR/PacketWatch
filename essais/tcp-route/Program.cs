@@ -3,11 +3,11 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 
-const int IpProtoTcp = 6, FailConnectOnIcmpError = 18, IcmpErrorInfo = 19;   // ws2ipdef.h, Windows 10 2004
-const int TimeoutMs = 3000;
+const int TimeoutMs = 2000;
 
 Console.OutputEncoding = Encoding.UTF8;
 var admin = OperatingSystem.IsWindows() && new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
@@ -35,29 +35,58 @@ async Task PingRoute()
 
 async Task TcpRoute(int port)
 {
-    Console.WriteLine($"-- tcp {target}:{port}");
-    var lines = await Task.WhenAll(Enumerable.Range(1, max).Select(ttl => Probe(port, (short)ttl)));
-    foreach (var (ttl, text, end) in lines)
+    foreach (var mode in new[] { "ConnectEx", "connect", "sonde" })
     {
-        Console.WriteLine($"  {ttl,2} {text}");
-        if (end) break;
+        Console.WriteLine($"-- tcp {target}:{port} [{mode}]");
+        var lines = await Task.WhenAll(Enumerable.Range(1, max).Select(ttl => Task.Factory.StartNew(() => Probe(port, (short)ttl, mode), TaskCreationOptions.LongRunning)));
+        foreach (var (ttl, text, end) in lines)
+        {
+            Console.WriteLine($"  {ttl,2} {text}");
+            if (end) break;
+        }
     }
 }
 
-async Task<(int Ttl, string Text, bool End)> Probe(int port, short ttl)
+(int Ttl, string Text, bool End) Probe(int port, short ttl, string mode)
 {
     using var socket = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { Ttl = ttl };
-    var option = "";
-    try { socket.SetRawSocketOption(IpProtoTcp, FailConnectOnIcmpError, BitConverter.GetBytes(1)); }
-    catch (SocketException ex) { option = $" [option refusee : {ex.SocketErrorCode}]"; }
+    var set = Native.WSASetFailConnectOnIcmpError(socket.Handle, 1);
+    var option = set == 0 ? "" : $" [option refusee : {Marshal.GetLastPInvokeError()}]";
 
     var start = Stopwatch.GetTimestamp();
-    var connect = socket.ConnectAsync(target, port);
-    var done = await Task.WhenAny(connect, Task.Delay(TimeoutMs)) == connect;
+    var error = "SansReponse";
+    var icmp = "";
+    if (mode == "ConnectEx")
+    {
+        var connect = socket.ConnectAsync(target, port);
+        try { if (connect.Wait(TimeoutMs)) error = "Ouvert"; }
+        catch (AggregateException ex) { error = ex.InnerException is SocketException se ? se.SocketErrorCode.ToString() : ex.InnerException!.GetType().Name; }
+        icmp = Icmp(socket);
+    }
+    else if (mode == "connect")
+    {
+        // connect() bloquant ; la fermeture depuis un autre fil borne l'attente
+        using var limit = new Timer(_ => socket.Dispose(), null, TimeoutMs + 500, Timeout.Infinite);
+        try { socket.Connect(target, port); error = "Ouvert"; }
+        catch (SocketException se) { error = se.SocketErrorCode.ToString(); }
+        catch (ObjectDisposedException) { error = "SansReponse"; }
+        icmp = Icmp(socket);
+    }
+    else
+    {
+        socket.Blocking = false;
+        try { socket.Connect(target, port); } catch (SocketException se) when (se.SocketErrorCode == SocketError.WouldBlock) { }
+        while (Stopwatch.GetElapsedTime(start).TotalMilliseconds < TimeoutMs)
+        {
+            icmp = Icmp(socket);
+            if (socket.Poll(0, SelectMode.SelectWrite)) { error = "Ouvert"; break; }
+            if (socket.Poll(0, SelectMode.SelectError)) { error = ((SocketError)(int)socket.GetSocketOption(SocketOptionLevel.Socket, SocketOptionName.Error)!).ToString(); icmp = Icmp(socket); break; }
+            if (icmp.Contains("type=")) { error = "IcmpRecu"; break; }
+            Thread.Sleep(20);
+        }
+    }
+
     var ms = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-    var error = !done ? "SansReponse" : connect.Exception?.InnerException is SocketException se ? se.SocketErrorCode.ToString() : connect.IsFaulted ? connect.Exception!.InnerException!.GetType().Name : "Ouvert";
-    var icmp = Icmp(socket);
-    if (!done) { socket.Dispose(); try { await connect; } catch (Exception) { /* connexion abandonnée */ } }
     return (ttl, $"{error,-18} {ms,6:0} ms  icmp={icmp}{option}", error is "Ouvert" or "ConnectionRefused");
 }
 
@@ -67,11 +96,16 @@ static string Icmp(Socket socket)
     var info = new byte[36];
     try
     {
-        var n = socket.GetRawSocketOption(IpProtoTcp, IcmpErrorInfo, info);
-        var v6 = BitConverter.ToUInt16(info, 0) == 23;
-        var from = new IPAddress(v6 ? info.AsSpan(8, 16) : info.AsSpan(4, 4));
-        return $"{from} type={info[32]} code={info[33]} ({n} octets)";
+        if (Native.WSAGetIcmpErrorInfo(socket.Handle, info) != 0) return $"aucun ({(SocketError)Marshal.GetLastPInvokeError()})";
     }
-    catch (SocketException ex) { return $"aucun ({ex.SocketErrorCode})"; }
     catch (ObjectDisposedException) { return "socket fermee"; }
+    if (info.All(x => x == 0)) return "vide";
+    var v6 = BitConverter.ToUInt16(info, 0) == 23;
+    return $"{new IPAddress(v6 ? info.AsSpan(8, 16) : info.AsSpan(4, 4))} type={info[32]} code={info[33]}";
+}
+
+internal static class Native
+{
+    [DllImport("ws2_32.dll", SetLastError = true)] internal static extern int WSASetFailConnectOnIcmpError(nint socket, uint enabled);
+    [DllImport("ws2_32.dll", SetLastError = true)] internal static extern int WSAGetIcmpErrorInfo(nint socket, byte[] info);
 }
