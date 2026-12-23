@@ -72,7 +72,7 @@ public sealed partial class XlsxReportExporter
                      .String(t.Mac is null ? null : NearbyText.Mac(t.Mac))
                      .String(t.LastSeenAgo is { } ago ? NearbyText.Ago(ago) : null)
                      .String(t.Profile.DisplayName)
-                     .String(NearbyText.Device(t.Device));
+                     .String(NearbyText.Device(t.Identity));
                 counter.Add();
             }
 

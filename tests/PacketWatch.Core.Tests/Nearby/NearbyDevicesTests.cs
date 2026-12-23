@@ -67,6 +67,47 @@ public sealed class NearbyDevicesTests
         Assert.Null(NearbyText.Kind(DeviceKind.Unknown));
     }
 
+    [Fact]
+    public void A_telling_host_name_identifies_a_silent_neighbor_only()
+    {
+        var phone = Target("192.168.1.31", TargetRoles.Neighbor, "redmi-note-11-pro.home");
+        Assert.Equal(new DeviceIdentity(DeviceKind.Phone, null, "Redmi Note 11 Pro"), phone.Identity);
+        Assert.True(phone.IsKindGuessed);
+        Assert.Null((phone with { Roles = TargetRoles.Neighbor | TargetRoles.Dns }).Identity);
+
+        // Ce que l'appareil annonce passe avant ce que son nom laisse croire.
+        Assert.Equal(Tv, (phone with { Device = Tv }).Identity);
+        Assert.False((phone with { Device = Tv }).IsKindGuessed);
+        var named = phone with { Device = new DeviceIdentity(DeviceKind.Unknown, "Mon téléphone", null) };
+        Assert.Equal(new DeviceIdentity(DeviceKind.Phone, "Mon téléphone", "Redmi Note 11 Pro"), named.Identity);
+    }
+
+    [Fact]
+    public void The_vendor_is_the_last_clue()
+    {
+        var silent = Target("192.168.1.40", TargetRoles.Neighbor) with { Vendor = new MacVendor("Nintendo Co.,Ltd", false) };
+        Assert.Equal(new DeviceIdentity(DeviceKind.GameConsole, null, null), silent.Identity);
+        Assert.Equal(DeviceKind.Phone, (silent with { HostName = "pixel-7.home" }).Identity?.Kind);
+        Assert.Equal(DeviceKind.Phone, (silent with { Device = new DeviceIdentity(DeviceKind.Unknown, null, "Redmi Note 11") }).Identity?.Kind);
+        Assert.Null((silent with { Vendor = MacVendor.Unknown }).Identity);
+    }
+
+    [Fact]
+    public void Addresses_of_the_same_machine_share_its_name()
+    {
+        var snapshot = Snapshot() with
+        {
+            Targets =
+            [
+                Target("fe80::1", TargetRoles.Gateway, null, "F4:CA:E5:11:22:30"),
+                Target("192.168.1.254", TargetRoles.Gateway | TargetRoles.Dns, null, "F4:CA:E5:11:22:30") with { Device = new DeviceIdentity(DeviceKind.Router, "Freebox Server", null) },
+                Target("192.168.1.31", TargetRoles.Neighbor, null, "00:11:32:00:00:01"),
+                Target("2001:db8::53", TargetRoles.Dns),
+            ],
+        };
+        Assert.Equal(["Freebox Server", "Freebox Server", null, null], NearbyDevices.ShareNames(snapshot).Targets.Select(NearbyText.Name));
+    }
+
     // ── Onglet ───────────────────────────────────────────────────────────
 
     private sealed class FakeTargets : INearbyTargetsProvider

@@ -180,7 +180,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
     private void ShowTargets(NearbyTargetsSnapshot snapshot)
     {
-        _targets = snapshot;
+        _targets = snapshot = NearbyDevices.ShareNames(snapshot);
         Targets.Clear();
         foreach (var t in snapshot.Targets.Where(t => !t.Roles.HasFlag(TargetRoles.InternetLandmark)))
             Targets.Add(new NearbyTargetViewModel(t, snapshot.Route, IsCurrentTarget(t.Address)));
@@ -254,13 +254,13 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
         Target = target;
         Address = target.Address;
         Destination = target.Address.ToString();
-        var kind = target.Roles == TargetRoles.Neighbor && target.Device is { } device ? NearbyText.Kind(device.Kind) : null;
+        var kind = target.Roles == TargetRoles.Neighbor && target.Identity is { } device ? NearbyText.Kind(device.Kind) : null;
         IsRecognized = kind is not null || target.Roles.HasFlag(TargetRoles.Gateway);
-        Icon = target.Roles.HasFlag(TargetRoles.Gateway) ? DeviceKind.Router : target.Device?.Kind ?? DeviceKind.Unknown;
+        Icon = target.Roles.HasFlag(TargetRoles.Gateway) ? DeviceKind.Router : target.Identity?.Kind ?? DeviceKind.Unknown;
         RoleText = kind ?? NearbyFormat.HomeRole(target.Roles, target.Address);
         NameText = NearbyText.Name(target) ?? Lang.T("Nom inconnu", "Unknown name");
         VendorText = NearbyFormat.ModelOrVendor(target);
-        IsVendorKnown = target.Device?.Model is not null || NearbyFormat.Vendor(target.Vendor) is not null;
+        IsVendorKnown = target.Identity?.Model is not null || NearbyFormat.Vendor(target.Vendor) is not null;
         SeenText = target.LastSeenAgo is { } ago ? Lang.T($"il y a {NearbyFormat.Ago(ago)}", $"{NearbyFormat.Ago(ago)} ago")
             : target.Device is not null ? Lang.T("s'est présenté", "announced")
             : DisplayFormat.None;
@@ -345,9 +345,9 @@ internal static class NearbyFormat
         return (others & ~TargetRoles.Neighbor) == 0 ? box : $"{box} · {Role(others, address)}";
     }
 
-    /// <summary>Modèle annoncé par l'appareil, sinon fabricant d'après l'adresse MAC.</summary>
+    /// <summary>Modèle annoncé par l'appareil ou lu dans son nom, sinon fabricant d'après l'adresse MAC.</summary>
     public static string ModelOrVendor(NearbyTarget t) =>
-        t.Device?.Model ?? Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : DisplayFormat.None);
+        t.Identity?.Model ?? Vendor(t.Vendor) ?? (t.Mac is not null ? Lang.T("fabricant inconnu", "unknown vendor") : DisplayFormat.None);
 
     /// <summary>« Route par défaut · Wi-Fi », « Vu il y a 8 s · MAC 00:11:32:AA:BB:CC », « DNS public ».</summary>
     public static string TargetDetail(NearbyTarget t, RouteInfo? route)
@@ -375,6 +375,7 @@ internal static class NearbyFormat
         if (!string.IsNullOrWhiteSpace(t.HostName) && NearbyText.Name(t) != t.HostName.Trim()) parts.Add(t.HostName.Trim());
         if (t.LastSeenAgo is { } ago) parts.Add(Lang.T($"Vu il y a {Ago(ago)}", $"Seen {Ago(ago)} ago"));
         if (t.Mac is not null) parts.Add("MAC " + Mac(t.Mac));
+        if (t.IsKindGuessed) parts.Add(Lang.T("Type déduit du nom ou du fabricant", "Type guessed from the name or vendor"));
         if (parts.Count == 0 && t.Device is not null) parts.Add(Lang.T("S'est présenté sur le réseau", "Introduced itself on the network"));
         return parts.Count == 0 ? DisplayFormat.None : string.Join(" · ", parts);
     }

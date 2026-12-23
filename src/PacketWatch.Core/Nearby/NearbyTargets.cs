@@ -39,6 +39,28 @@ public sealed record NearbyTarget(
 {
     /// <summary>Ce que l'appareil dit de lui-même (mDNS, UPnP) ; <c>null</c> s'il ne s'est pas présenté.</summary>
     public DeviceIdentity? Device { get; init; }
+
+    /// <summary>
+    /// Ce que l'appareil dit de lui-même, complété par ce que laissent voir ses noms (<see cref="DeviceNameClues"/>), puis le
+    /// fabricant de sa carte (<see cref="MacVendorClues"/>) ; <c>null</c> si rien n'est connu. La box et les serveurs gardent
+    /// leur rôle : seul un voisin est deviné.
+    /// </summary>
+    public DeviceIdentity? Identity
+    {
+        get
+        {
+            if (Roles != TargetRoles.Neighbor) return Device;
+            var guess = DeviceNameClues.Identify(Device?.Model) ?? DeviceNameClues.Identify(Device?.Name)
+                        ?? DeviceNameClues.Identify(HostName) ?? MacVendorClues.Identify(Vendor.Vendor);
+            if (guess is null || Device is null) return guess ?? Device;
+            // L'appareil s'annonce autrement que ses indices : ils ne sont pas fiables, leur modèle non plus.
+            if (Device.Kind != DeviceKind.Unknown && Device.Kind != guess.Kind) return Device;
+            return Device with { Kind = guess.Kind, Model = Device.Model ?? guess.Model };
+        }
+    }
+
+    /// <summary>Le type est déduit d'un nom ou du fabricant, l'appareil ne l'a pas annoncé.</summary>
+    public bool IsKindGuessed => (Device?.Kind ?? DeviceKind.Unknown) == DeviceKind.Unknown && (Identity?.Kind ?? DeviceKind.Unknown) != DeviceKind.Unknown;
 }
 
 /// <summary>Résultat d'un relevé des cibles.</summary>
