@@ -7,8 +7,9 @@
     <InternalsVisibleTo Include="PacketWatch.Core.Tests" />
   </ItemGroup>
   <!-- Lot 16a : base des fabricants (registre IEEE MA-L), générée sur le poste par
-       « dotnet run tools/MacVendors/GenerateMacVendors.cs ». Absente : compilation normale, fabricants inconnus. -->
+       « dotnet run tools/MacVendors/GenerateMacVendors.cs ». Absente : compilation normale, fabricants inconnus.
+       WithCulture : sans lui, « .bin » passe sous Windows pour un code de langue et la base n'est pas dans l'exécutable. -->
   <ItemGroup Condition="Exists('Nearby\Resources\mac-vendors.bin.gz')">
-    <EmbeddedResource Include="Nearby\Resources\mac-vendors.bin.gz" LogicalName="PacketWatch.Core.mac-vendors.bin.gz" />
+    <EmbeddedResource Include="Nearby\Resources\mac-vendors.bin.gz" LogicalName="PacketWatch.Core.mac-vendors.bin.gz" WithCulture="false" />
   </ItemGroup>
 </Project>
