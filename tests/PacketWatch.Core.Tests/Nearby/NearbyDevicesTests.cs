@@ -87,7 +87,7 @@ public sealed class NearbyDevicesTests
     }
 
     private static NearbyViewModel Tab(FakeDiscovery discovery) => new(new FakeTargets(),
-        WifiFixtures.Scanner(WifiFixtures.Api(WifiFixtures.Synthetic)), (string _) => Task.CompletedTask, null, discovery);
+        _ => Task.CompletedTask, discovery);
 
     [Fact]
     public async Task Cards_are_usable_at_once_and_completed_when_devices_answer()
@@ -96,7 +96,7 @@ public sealed class NearbyDevicesTests
         using var tab = Tab(discovery);
         var loading = tab.ActivateAsync(null);
 
-        Assert.Equal(3, tab.Targets.Count);
+        Assert.Equal(2, tab.Targets.Count);
         Assert.True(tab.IsDiscovering);
         Assert.False(tab.RefreshTargetsCommand.CanExecute(null));
         Assert.Equal("Équipement voisin", tab.Targets[1].RoleText);
@@ -110,9 +110,9 @@ public sealed class NearbyDevicesTests
         Assert.True(tab.RefreshTargetsCommand.CanExecute(null));
         Assert.True(card.IsRecognized);
         Assert.Equal("Télé ou box TV", card.RoleText);
-        Assert.Equal("TV du salon", card.TitleText);
-        Assert.Equal("192.168.1.30 · Samsung QE55", card.SubtitleText);
-        Assert.Equal("android-3f2a.lan · MAC 00:11:32:AA:BB:CC", card.DetailText);
+        Assert.Equal("TV du salon", card.NameText);
+        Assert.Equal("Samsung QE55", card.VendorText);
+        Assert.StartsWith("android-3f2a.lan · MAC 00:11:32:AA:BB:CC", card.DetailText, StringComparison.Ordinal);
         Assert.Equal("192.168.1.30", card.Destination);
         Assert.Equal(Tv, tab.LastTargets!.Targets[1].Device);
     }
@@ -124,14 +124,14 @@ public sealed class NearbyDevicesTests
         discovery.Answer.SetException(new InvalidOperationException("panne simulée"));
         using var tab = Tab(discovery);
         await tab.ActivateAsync(null);
-        Assert.Equal(3, tab.Targets.Count);
+        Assert.Equal(2, tab.Targets.Count);
         Assert.False(tab.IsDiscovering);
 
         discovery.Answer = new();
         var loading = tab.ActivateAsync(null);
         tab.Deactivate();
         await loading;
-        Assert.Equal(3, tab.Targets.Count);
+        Assert.Equal(2, tab.Targets.Count);
         Assert.False(tab.IsDiscovering);
     }
 }

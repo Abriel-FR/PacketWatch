@@ -386,7 +386,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="lab">Outils</div>
   <ol>
     <li><a href="#onglets">Onglets et choix de la carte</a></li>
-    <li><a href="#proximite">Réseaux à proximité</a></li>
+    <li><a href="#proximite">Accueil et onglet Wi-Fi</a></li>
     <li><a href="#wifi">Choisir la bonne fréquence Wi-Fi</a></li>
     <li><a href="#service">Tester un service</a></li>
     <li><a href="#enregistrer">Enregistrer et rouvrir un test</a></li>
@@ -445,9 +445,9 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="eyebrow">En 1 minute</div>
   <h2>Démarrage rapide</h2>
   <ol>
-    <li>Double-cliquez sur <code>PacketWatch.exe</code>. L'application s'ouvre en anglais : cliquez sur l'<strong>interrupteur entre les deux drapeaux</strong>, en haut à droite, pour la passer en français, comme dans ce guide. L'onglet <strong>Réseaux à proximité</strong> s'ouvre et liste ce que vous pouvez tester.</li>
-    <li>Cliquez sur <span class="ui">Tester</span> à côté d'une cible (votre box, par exemple), <em>ou</em> sur <span class="ui">+</span> et tapez une destination : <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>…</li>
-    <li>Appuyez sur <kbd>Entrée</kbd> ou <span class="ui">▶ Démarrer</span>. La grille se remplit, cinq symboles par seconde.</li>
+    <li>Double-cliquez sur <code>PacketWatch.exe</code>. L'application s'ouvre en anglais : cliquez sur l'<strong>interrupteur entre les deux drapeaux</strong>, en haut à droite, pour la passer en français, comme dans ce guide. L'<strong>accueil</strong> s'ouvre : état de la connexion, appareils du réseau et derniers tests.</li>
+    <li>Tapez une destination : <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>… <em>ou</em> cliquez sur un raccourci (<span class="ui">Ma box</span>, <span class="ui">Internet</span>) ou sur <span class="ui">Tester</span> à côté d'un appareil.</li>
+    <li>Appuyez sur <kbd>Entrée</kbd> ou <span class="ui">Tester</span>. Un onglet s'ouvre et la grille se remplit, cinq symboles par seconde.</li>
     <li>Regardez le <strong>voyant</strong> en haut à gauche : <span class="k-good">vert</span>, tout va bien ; <span class="k-medium">jaune</span>, <span class="k-lost">rouge</span> ou gris, il se passe quelque chose. La grille vous dit quand, la synthèse à droite vous dit où.</li>
     <li>Quand vous avez ce qu'il vous faut : <span class="ui">⏹ Arrêter</span> puis <span class="ui">Exporter les données</span> pour joindre un rapport Excel à votre ticket.</li>
   </ol>
@@ -483,7 +483,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <header><h3>Ma connexion est-elle stable ?</h3><span class="tag">test simple · 5 à 10 min · 200 ms</span></header>
     <div class="in">
       <div><h4>Faire</h4><ol>
-        <li>Ouvrez un test vers la <strong>box</strong> (bouton <span class="ui">Tester</span> de la passerelle dans Réseaux à proximité).</li>
+        <li>Ouvrez un test vers la <strong>box</strong> (raccourci <span class="ui">Ma box</span> de l'accueil).</li>
         <li>Ouvrez un second onglet vers <code>8.8.8.8</code>. Les deux tournent en même temps.</li>
         <li>Laissez tourner 5 à 10 minutes en utilisant le poste normalement.</li>
       </ol></div>
@@ -584,7 +584,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="scroll"><div class="win app pin" id="appMock">
       <div class="tabs" style="position:relative">
         <span class="callout">1</span>
-        <span class="tab">📡 Réseaux à proximité</span>
+        <span class="tab">⌂ Accueil</span><span class="tab">📡 Wi-Fi</span>
         <span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · Ethernet <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--good)"></i>192.168.1.254 · Wi-Fi <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--bad)"></i>srv-prod-01 · Auto… <span class="x">×</span></span>
@@ -639,7 +639,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <figcaption><b>Fig. 1</b> · un onglet de test vers 8.8.8.8, carte Ethernet imposée, deux autres tests en parallèle</figcaption>
   </figure>
   <ol class="zones">
-    <li><span class="num">1</span><span><strong>Onglets</strong> : Réseaux à proximité, puis un onglet par test. La pastille reprend la couleur du voyant. <span class="ui">+</span> ouvre un nouveau test, le dossier un <a href="#enregistrer">test enregistré</a>, les deux colonnes une <a href="#comparer">comparaison</a>, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
+    <li><span class="num">1</span><span><strong>Onglets</strong> : <a href="#proximite">Accueil et Wi-Fi</a>, puis un onglet par test. La pastille reprend la couleur du voyant. <span class="ui">+</span> ouvre un nouveau test, le dossier un <a href="#enregistrer">test enregistré</a>, les deux colonnes une <a href="#comparer">comparaison</a>, <span class="ui">?</span> ouvre ce guide dans le navigateur, même sans Internet.</span></li>
     <li><span class="num">2</span><span><strong>Barre de contrôle</strong> : destination, carte réseau, intervalle, Démarrer (ou Pause et Arrêter), enregistrement, export. Dans une fenêtre étroite, les deux derniers boutons n'ont plus que leur icône.</span></li>
     <li><span class="num">3</span><span><strong>Voyant et route</strong> : l'état de la dernière minute, puis chaque point traversé, de ce poste à la destination, avec sa latence et sa perte. La branche du haut mène à un repère Internet. Cliquez sur <strong>Ce poste</strong> pour <a href="#poste">sa carte et ses compteurs</a>, sur tout autre point pour le <a href="#chemin">chemin réseau</a> : c'est rappelé sous la route.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (facultatif) : un port à tester en plus du ping, avec l'étape qui bloque. Voir <a href="#service">Tester un service</a>.</span></li>
@@ -803,7 +803,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <thead><tr><th>Catégorie</th><th>Événements affichés</th><th>Piste habituelle</th></tr></thead>
     <tbody>
       <tr><td class="nw">lien réseau</td><td>Lien coupé (durée, nombre de coupures) · Lien rétabli · Vitesse changée : 1 Gb/s → 100 Mb/s</td><td>câble, prise murale, port du switch ; une vitesse qui tombe à 100 Mb/s signale souvent un câble abîmé</td></tr>
-      <tr><td class="nw">Wi-Fi</td><td>Point d'accès Wi-Fi changé · Wi-Fi déconnecté / connecté · Signal Wi-Fi faible (sous −75 dBm pendant 10 s)</td><td>itinérance entre bornes, éloignement, obstacle, saturation du canal (voir Réseaux à proximité)</td></tr>
+      <tr><td class="nw">Wi-Fi</td><td>Point d'accès Wi-Fi changé · Wi-Fi déconnecté / connecté · Signal Wi-Fi faible (sous −75 dBm pendant 10 s)</td><td>itinérance entre bornes, éloignement, obstacle, saturation du canal (voir l'onglet Wi-Fi)</td></tr>
       <tr><td class="nw">adresse / DHCP</td><td>Adresse changée · Passerelle changée · DNS changés · Bail DHCP renouvelé · MAC de la passerelle changée</td><td>conflit d'adresse, serveur DHCP instable, box remplacée ou deux équipements qui se disputent la passerelle</td></tr>
       <tr><td class="nw">VPN / interface de sortie</td><td>VPN monté · VPN tombé · Interface de sortie changée</td><td>client VPN qui se reconnecte, bascule automatique Wi-Fi ↔ câble</td></tr>
       <tr><td class="nw">erreurs de la carte</td><td>Erreurs de carte : n reçus en erreur… (rafale de n relevés)</td><td>câble, connecteur, pilote ou carte défaillants</td></tr>
@@ -864,21 +864,25 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <!-- ================================================================ -->
 <section id="proximite">
   <div class="eyebrow">Outils · 2</div>
-  <h2>Réseaux à proximité</h2>
-  <p>Premier onglet, affiché au lancement : ce qu'il y a autour du poste, pour savoir quoi tester. Il ne fait qu'informer ; seul <span class="ui">Tester</span> agit, et PacketWatch ne change jamais de réseau.</p>
+  <h2>Accueil et onglet Wi-Fi</h2>
+  <p>Deux onglets toujours présents. L'<strong>accueil</strong>, affiché au lancement, sert à démarrer un test et montre d'un coup d'œil si la connexion va bien. L'onglet <strong>Wi-Fi</strong> montre les réseaux qui émettent autour du poste. PacketWatch ne change jamais de réseau.</p>
+  <h4>Nouveau test</h4>
+  <p>Tapez une adresse, un site ou <code>serveur:1433</code> pour tester aussi un <a href="#service">port</a>, choisissez au besoin la carte réseau, puis <kbd>Entrée</kbd>. En dessous, la box et <code>8.8.8.8</code>, <code>1.1.1.1</code>, <code>9.9.9.9</code> se testent en un clic.</p>
+  <h4>État de la connexion</h4>
+  <p>À chaque ouverture de l'accueil, PacketWatch envoie cinq pings à la box et cinq à <code>1.1.1.1</code>, puis dit ce qu'il en est : tout va bien, connexion irrégulière, Internet ou box qui ne répond pas, poste déconnecté. Si <code>1.1.1.1</code> ignore les pings, il essaie de s'y connecter sur le port 443. Ce contrôle dure moins de quatre secondes : pour une panne qui va et vient, lancez un vrai test.</p>
   <div class="two">
     <div>
-      <h4>Cibles à tester</h4>
+      <h4>Appareils du réseau</h4>
       <ul>
-        <li><strong>Passerelle</strong> : votre box ou routeur.</li>
-        <li><strong>DNS, DHCP</strong> : souvent la box elle-même.</li>
-        <li><strong>Équipements voisins</strong> vus récemment, et appareils qui se présentent d'eux-mêmes : imprimante, télé, enceinte, NAS, console… avec leur type en bleu, leur nom et leur modèle.</li>
-        <li><strong>Repères Internet</strong> : <code>8.8.8.8</code>, <code>1.1.1.1</code>, <code>9.9.9.9</code>.</li>
+        <li><strong>Box</strong>, serveurs DNS et DHCP de la connexion.</li>
+        <li><strong>Équipements voisins</strong> vus récemment, et appareils qui se présentent d'eux-mêmes : imprimante, télé, enceinte, NAS, console… avec leur icône en bleu, leur nom et leur modèle.</li>
       </ul>
-      <p><span class="ui">Tester</span> ouvre un onglet de test vers la cible, avec la carte qui y mène. Si un onglet existe déjà pour la même cible et la même carte, le bouton devient <span class="ui">Voir le test</span>.</p>
+      <p><span class="ui">Tester</span> ouvre un onglet de test vers l'appareil, avec la carte qui y mène. Si ce test est en cours, le bouton devient <span class="ui">Voir le test</span>. Une fenêtre étroite montre moins de colonnes ; survolez le nom pour lire le reste.</p>
+      <h4>Derniers tests</h4>
+      <p>Les dix derniers, avec leur perte sur toute la durée. <span class="ui">Relancer</span> refait le même test (destination, port et carte) ; <span class="ui">Rouvrir</span> apparaît si vous l'aviez <a href="#enregistrer">enregistré</a>. La liste reste sur ce poste, et <span class="ui">Effacer la liste</span> la supprime sans toucher aux fichiers enregistrés.</p>
     </div>
     <div>
-      <h4>Wi-Fi à proximité <span class="muted" style="font-weight:400">(Windows, carte Wi-Fi)</span></h4>
+      <h4>Onglet Wi-Fi <span class="muted" style="font-weight:400">(Windows, carte Wi-Fi)</span></h4>
       <ul>
         <li>Pour chaque réseau : SSID, signal, bande et canal, sécurité (Ouvert en orange), largeur, norme, débit max annoncé, fabricant et modèle.</li>
         <li>Signal : −60 dBm ou mieux = bon ; −60 à −70 = moyen ; −70 à −80 = faible ; en dessous = très faible.</li>
@@ -887,8 +891,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </ul>
     </div>
   </div>
-  <div class="note-box"><b>Comment les appareils sont reconnus</b>À l'ouverture de l'onglet et à chaque <span class="ui">Actualiser</span>, PacketWatch demande une fois à la ronde « qui est là ? » (mDNS et UPnP), comme un téléphone qui cherche une imprimante, puis écoute trois secondes. Il ne balaie aucune adresse. Un appareil éteint, en veille ou qui ne s'annonce pas reste un « équipement voisin », ou n'apparaît pas.</div>
-  <p class="muted">Partie Wi-Fi vide ? Le message donne la raison : pas de carte Wi-Fi, service Wi-Fi arrêté (PC fixe, serveur), localisation refusée par Windows (voir FAQ) ou Linux.</p>
+  <div class="note-box"><b>Comment les appareils sont reconnus</b>À l'ouverture de l'accueil et à chaque <span class="ui">Actualiser</span>, PacketWatch demande une fois à la ronde « qui est là ? » (mDNS et UPnP), comme un téléphone qui cherche une imprimante, puis écoute trois secondes. Il ne balaie aucune adresse. Un appareil éteint, en veille ou qui ne s'annonce pas reste un « équipement voisin », ou n'apparaît pas.</div>
+  <p class="muted">Onglet Wi-Fi vide ? Le message donne la raison : pas de carte Wi-Fi, service Wi-Fi arrêté (PC fixe, serveur), localisation refusée par Windows (voir FAQ) ou Linux.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -898,7 +902,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <p>Un Wi-Fi lent ou instable vient souvent d'un canal trop partagé, ou d'une bande mal adaptée à l'endroit. PacketWatch montre ce qui émet autour de vous ; le réglage se fait ensuite sur votre box ou votre borne. PacketWatch ne change rien lui-même.</p>
 
   <h3>1. Regarder autour de soi</h3>
-  <p>Dans <strong>Réseaux à proximité</strong>, placez-vous à l'endroit où le Wi-Fi pose problème et cliquez sur <span class="ui">Actualiser</span> dans la partie Wi-Fi.</p>
+  <p>Ouvrez l'onglet <strong>Wi-Fi</strong>, placez-vous à l'endroit où le Wi-Fi pose problème et cliquez sur <span class="ui">Actualiser</span>.</p>
   <figure><div class="scroll"><div class="win wf" id="wifiMock"></div></div>
   <figcaption><b>Fig. 6</b> · un immeuble : votre réseau (en bleu) partage le canal 6 avec quatre autres, alors que le canal 11 est presque libre</figcaption></figure>
   <ul>
@@ -1017,14 +1021,14 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <p>Un export se lit dans Excel. Un test <strong>enregistré</strong> se rouvre dans PacketWatch, sur ce poste ou sur un autre, comme si vous veniez de l'arrêter.</p>
   <figure>
     <div class="scroll"><div class="win app" id="savedMock">
-      <div class="tabs" style="padding-left:10px"><span class="tab">📡 Réseaux à proximité</span><span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · 22/12 14:02 <span class="x">×</span></span>
+      <div class="tabs" style="padding-left:10px"><span class="tab">⌂ Accueil</span><span class="tab">📡 Wi-Fi</span><span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · 22/12 14:02 <span class="x">×</span></span>
         <span class="tab plus">+</span><span class="tab plus" style="align-self:stretch;outline:2px solid var(--host);outline-offset:-3px;border-radius:7px"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M0,1 H4.6 L6,2.6 H12 V11 H0 Z"/></svg></span><span class="tab plus" style="align-self:stretch"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M0,1 H5 V11 H0 Z M7,1 H12 V11 H7 Z M8.2,2.2 V9.8 H10.8 V2.2 Z"/></svg></span><span class="sp"></span></div>
       <div class="cmp" style="padding:0"><div class="saved"><b>Instantané en lecture seule</b><span class="k-muted">Ce test vient d'un fichier : il ne peut être ni relancé ni modifié. Pour refaire un test, ouvrez un nouvel onglet avec « + ».</span></div></div>
     </div></div>
     <figcaption><b>Fig. 12</b> · le dossier, entouré en bleu, rouvre un test enregistré dans son propre onglet</figcaption>
   </figure>
   <ul>
-    <li><span class="ui">Enregistrer</span>, à gauche de l'export, écrit un fichier <code>.pwtest</code>. Rien n'est enregistré automatiquement. Le test peut être en cours : il continue, et le fichier contient les mesures reçues jusqu'à l'enregistrement.</li>
+    <li><span class="ui">Enregistrer</span>, à gauche de l'export, écrit un fichier <code>.pwtest</code>. Aucune mesure n'est enregistrée automatiquement. Le test peut être en cours : il continue, et le fichier contient les mesures reçues jusqu'à l'enregistrement.</li>
     <li>Le <strong>dossier</strong>, à droite de <span class="ui">+</span>, rouvre un fichier dans un nouvel onglet. Son titre est <code>destination · date</code>.</li>
     <li>Vous retrouvez la grille, <a href="#points">tous les points</a>, le <a href="#chemin">chemin réseau</a>, <a href="#poste">ce poste</a> tel qu'il était, « Ce qui s'est passé », la synthèse et les statistiques. L'export fonctionne aussi. Sont absents : le résultat de la ligne Service et les réseaux à proximité.</li>
     <li>Un test rouvert est un instantané en <strong>lecture seule</strong> : il n'envoie rien sur le réseau, et ne peut être ni relancé ni modifié. Une phrase au-dessus de la grille le rappelle. Pour refaire le test, ouvrez un nouvel onglet avec <span class="ui">+</span>.</li>
@@ -1163,7 +1167,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Le relevé du chemin ou du poste charge-t-il le réseau ?</summary><p>Très peu : un petit ping par saut et par seconde pour le chemin, aucune émission pour le poste (simple lecture de l'état de la carte). Pour les couper : <code>--no-path</code>, <code>--no-host</code>.</p></details>
   <details class="faq"><summary>Windows affiche un avertissement au premier lancement.</summary><p>C'est fréquent pour un outil interne non signé. Si le fichier vient de votre équipe : « Informations complémentaires » puis « Exécuter quand même ». Aucun droit administrateur ni installation ne sont nécessaires.</p></details>
   <details class="faq"><summary>Comment passer l'application en français ?</summary><p>PacketWatch s'ouvre en anglais au premier lancement. Cliquez sur l'interrupteur entre les deux drapeaux, en haut à droite : la fenêtre se rouvre en français, et ce choix est conservé. Si un onglet de test ou de comparaison est ouvert, le changement attend le prochain lancement pour ne rien effacer. Les rapports exportés et ce guide suivent la langue de l'application.</p></details>
-  <details class="faq"><summary>PacketWatch garde-t-il mes réglages ?</summary><p>Oui : la langue, l'intervalle, le format d'export, la taille de la fenêtre et la largeur du panneau de droite sont repris au lancement suivant. Ils sont dans <code>%APPDATA%\PacketWatch\settings.json</code>, sans aucune adresse ni nom de réseau. Pour revenir aux valeurs de départ, fermez PacketWatch et supprimez ce fichier.</p></details>
+  <details class="faq"><summary>PacketWatch garde-t-il mes réglages ?</summary><p>Oui : la langue, l'intervalle, le format d'export, la taille de la fenêtre et la largeur du panneau de droite sont repris au lancement suivant. Ils sont dans <code>%APPDATA%\PacketWatch\settings.json</code>, sans aucune adresse ni nom de réseau. Pour revenir aux valeurs de départ, fermez PacketWatch et supprimez ce fichier.</p><p>La liste « Derniers tests » de l'accueil est à part, dans <code>recent-tests.json</code> : destination, carte, date, durée et perte des dix derniers tests, sans les mesures. Ce fichier ne quitte pas le poste ; <span class="ui">Effacer la liste</span> le supprime.</p></details>
   <details class="faq"><summary>Que dois-je envoyer au support ?</summary><p>Le rapport Excel exporté pendant ou juste après le problème (ou tous les onglets avec <span class="ui">Tout exporter…</span>). Si on vous demande le journal technique : dossier <code>%TEMP%\PacketWatch</code>, à taper dans la barre d'adresse de l'Explorateur.</p></details>
 
   <footer>PacketWatch 1.3 · Network Signal Monitor · guide utilisateur</footer>
@@ -1274,7 +1278,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
      d:'<b>Ensuite :</b> pensez balayage Wi-Fi du poste, tâche planifiée, équipement qui se réinitialise, renouvellement de bail.'},
     {t:'Dégradation progressive',p:pill('var(--lost)','forte'),rows:[['09:00:00','|52:|7'],['09:00:12','|30:4|10:3|13'],['09:00:24',':12-2:10X:15-3:17'],['09:00:36','-8X2:6X3-11X4:26']],
      s:'Le vert laisse place au jaune, puis à l\'orange et aux pertes. Le lien s\'use : signal Wi-Fi qui baisse, congestion qui monte.',
-     d:'<b>Ensuite :</b> détail « Ce poste » (« Signal Wi-Fi faible », vitesse changée) et Réseaux à proximité (canal saturé).'},
+     d:'<b>Ensuite :</b> détail « Ce poste » (« Signal Wi-Fi faible », vitesse changée) et onglet Wi-Fi (canal saturé).'},
     {t:'Pertes précédées d\'un événement du poste',p:pill('var(--host)','poste'),rows:[['09:00:00','|60'],{m:'host',t:'09:00:12',l:'Point d\'accès Wi-Fi changé : Box-5G (F4:CA…) → Box-5G (F4:CB…)'},['09:00:12','|3X7|50','4 pertes dans les 5 s','h']],
      s:'Une ligne <b class="k-host">bleue</b> puis des pertes : le poste a changé d\'état juste avant. Ici, le Wi-Fi a basculé de borne.',
      d:'<b>Ensuite :</b> si cela se répète, l\'encart « Cause probable » apparaît. Agissez sur le poste ou sa connexion, pas sur le réseau.'},

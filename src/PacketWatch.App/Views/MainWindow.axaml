@@ -180,7 +180,7 @@
   </Window.Styles>
 
   <Grid RowDefinitions="Auto,Auto,Auto,*">
-    <!-- Barre des onglets : « Réseaux à proximité », un onglet par test, « + » -->
+    <!-- Barre des onglets : « Accueil », « Wi-Fi », un onglet par test, « + » -->
     <Border Grid.Row="0" Background="{StaticResource ChromeBrush}" />
     <Grid Grid.Row="0" Margin="12,6,12,0" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto">
       <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -199,7 +199,9 @@
                           Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectTabCommand}"
                           CommandParameter="{Binding}">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                      <PathIcon Width="14" Height="14" Margin="0,0,8,0" IsVisible="{Binding IsNearby}"
+                      <PathIcon Width="14" Height="14" Margin="0,0,8,0" IsVisible="{Binding IsHome}"
+                                Data="M12,2.8 L22.4,11.2 L21.1,12.8 L19,11.1 V21 H5 V11.1 L2.9,12.8 L1.6,11.2 Z M12,5.4 L7,9.4 V19 H17 V9.4 Z" />
+                      <PathIcon Width="14" Height="14" Margin="0,0,8,0" IsVisible="{Binding IsWifi}"
                                 Data="M12,18 A1.6,1.6 0 1 1 12,21.2 A1.6,1.6 0 1 1 12,18 Z M7.3,15.2 A6.8,6.8 0 0 1 16.7,15.2 L15.3,16.6 A4.8,4.8 0 0 0 8.7,16.6 Z M4.1,12 A11.3,11.3 0 0 1 19.9,12 L18.5,13.4 A9.3,9.3 0 0 0 5.5,13.4 Z M0.9,8.8 A15.8,15.8 0 0 1 23.1,8.8 L21.7,10.2 A13.8,13.8 0 0 0 2.3,10.2 Z" />
                       <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
                                IsVisible="{Binding HasState}"
@@ -332,8 +334,11 @@
     <!-- Contenu de l'onglet affiché ; un test occupe toute la largeur -->
     <ContentControl Grid.Row="3" Content="{Binding SelectedTab}">
       <ContentControl.DataTemplates>
-        <DataTemplate DataType="vm:NearbyTabViewModel">
-          <v:NearbyView Margin="12" DataContext="{Binding Nearby}" />
+        <DataTemplate DataType="vm:HomeTabViewModel">
+          <v:HomeView DataContext="{Binding Home}" />
+        </DataTemplate>
+        <DataTemplate DataType="vm:WifiTabViewModel">
+          <v:WifiView Margin="12" DataContext="{Binding Wifi}" />
         </DataTemplate>
         <DataTemplate DataType="vm:TestTabViewModel">
           <v:TestTabView />

@@ -15,8 +15,8 @@ public sealed class UserGuideTests : IDisposable
     }
 
     [Theory]
-    [InlineData(UiLanguage.French, "guide-utilisateur.html", "lang=\"fr\"", "Réseaux à proximité")]
-    [InlineData(UiLanguage.English, "user-guide.html", "lang=\"en\"", "Nearby networks")]
+    [InlineData(UiLanguage.French, "guide-utilisateur.html", "lang=\"fr\"", "Accueil et onglet Wi-Fi")]
+    [InlineData(UiLanguage.English, "user-guide.html", "lang=\"en\"", "Home page and Wi-Fi tab")]
     public void Guide_follows_the_language_and_uses_no_online_resource(UiLanguage language, string file, string tag, string text)
     {
         using var _ = Lang.Scope(language);

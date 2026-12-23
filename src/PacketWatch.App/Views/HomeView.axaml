@@ -1,0 +1,349 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:PacketWatch.App.Localization"
+             xmlns:vm="using:PacketWatch.App.ViewModels"
+             xmlns:v="using:PacketWatch.App.Views"
+             x:Class="PacketWatch.App.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+
+  <!-- Accueil : nouveau test, état de la connexion, appareils du réseau, derniers tests -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.small">
+      <Setter Property="Background" Value="{StaticResource ButtonBrush}" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="11,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Raccourci : une pastille par adresse -->
+    <Style Selector="Button.chip">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{StaticResource PanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="13" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="11,0" />
+      <Setter Property="Margin" Value="0,0,8,6" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <!-- Action discrète, sans cadre -->
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{StaticResource HostEventBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.link:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.link.quiet">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <!-- Colonnes de la liste des appareils : mêmes largeurs dans l'en-tête et les lignes, le nom prend le reste -->
+    <Style Selector="DockPanel.device > :is(Control)">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="DockPanel.device > :is(Control).action">
+      <Setter Property="Width" Value="96" />
+    </Style>
+    <Style Selector="DockPanel.device > :is(Control).mac">
+      <Setter Property="Width" Value="146" />
+    </Style>
+    <Style Selector="DockPanel.device > :is(Control).seen">
+      <Setter Property="Width" Value="108" />
+    </Style>
+    <Style Selector="DockPanel.device > :is(Control).model">
+      <Setter Property="Width" Value="164" />
+    </Style>
+    <Style Selector="DockPanel.device > :is(Control).address">
+      <Setter Property="Width" Value="134" />
+    </Style>
+    <Style Selector="DockPanel.device > TextBlock, DockPanel.device > SelectableTextBlock">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Padding" Value="0,0,10,0" />
+    </Style>
+    <Style Selector="v|HomeView.noMac DockPanel.device > :is(Control).mac, v|HomeView.noSeen DockPanel.device > :is(Control).seen, v|HomeView.noModel DockPanel.device > :is(Control).model">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TextBlock.model.unknown">
+      <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+    </Style>
+    <Style Selector="Path.icon">
+      <Setter Property="StrokeThickness" Value="2" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{StaticResource SignalSilentBrush}" />
+    </Style>
+    <Style Selector="Path.icon.recognized">
+      <Setter Property="Stroke" Value="{StaticResource HostEventBrush}" />
+    </Style>
+    <!-- Fenêtre étroite : les boutons d'un test passent sous son texte -->
+    <Style Selector="StackPanel.testActions">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="Margin" Value="10,0,0,0" />
+    </Style>
+    <Style Selector="v|HomeView.narrow StackPanel.testActions">
+      <Setter Property="DockPanel.Dock" Value="Bottom" />
+      <Setter Property="Margin" Value="20,6,0,2" />
+    </Style>
+    <Style Selector="UniformGrid.files">
+      <Setter Property="Columns" Value="2" />
+    </Style>
+    <Style Selector="v|HomeView.narrow UniformGrid.files">
+      <Setter Property="Columns" Value="1" />
+    </Style>
+    <Style Selector="StackPanel.verdict">
+      <Setter Property="Width" Value="400" />
+    </Style>
+    <Style Selector="v|HomeView.narrow StackPanel.verdict">
+      <Setter Property="Width" Value="250" />
+    </Style>
+    <Style Selector="ComboBox#InterfaceBox">
+      <Setter Property="Width" Value="220" />
+    </Style>
+    <Style Selector="v|HomeView.narrow ComboBox#InterfaceBox">
+      <Setter Property="Width" Value="170" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,*">
+
+    <!-- 1. Nouveau test. Invitation en blanc : le thème l'affiche à moitié transparente -->
+    <StackPanel Margin="20,20,20,10" Spacing="12">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+        <TextBox x:Name="DestinationBox" Text="{Binding Destination}" PlaceholderText="{x:Static l:Ui.HomeDestinationHint}" PlaceholderForeground="White"
+                 AutomationProperties.Name="{x:Static l:Ui.HomeDestinationHint}" Height="44" FontSize="15" Padding="12,0"
+                 VerticalContentAlignment="Center" />
+        <ComboBox x:Name="InterfaceBox" Grid.Column="1" Height="44" ItemsSource="{Binding Interfaces}"
+                  SelectedItem="{Binding SelectedInterface}" IsEnabled="{Binding SupportsInterfaceSelection}"
+                  AutomationProperties.Name="Interface">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:InterfaceChoice">
+              <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Tooltip}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button x:Name="TestButton" Grid.Column="2" Classes="action accent" Margin="0" Height="44" MinWidth="106" FontSize="15" FontWeight="SemiBold"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Content="{x:Static l:Ui.HomeTest}"
+                Command="{Binding TestCommand}" IsDefault="True" ToolTip.Tip="{x:Static l:Ui.HomeTestTip}" />
+      </Grid>
+      <DockPanel>
+        <TextBlock Classes="muted" Text="{x:Static l:Ui.OneClick}" Margin="0,5,12,0" VerticalAlignment="Top" />
+        <ItemsControl x:Name="Shortcuts" ItemsSource="{Binding Nearby.Shortcuts}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:NearbyShortcut">
+              <Button Classes="chip" Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).Nearby.TestShortcutCommand}"
+                      CommandParameter="{Binding}" ToolTip.Tip="{x:Static l:Ui.HomeTestTip}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock Text="{Binding Label}" IsVisible="{Binding HasLabel}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}"
+                             Foreground="{StaticResource MutedTextBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </StackPanel>
+
+    <!-- 2. État de la connexion -->
+    <Border x:Name="ConnectionStrip" Grid.Row="1" Background="{StaticResource PanelBrush}" Padding="20,16" IsVisible="{Binding Connection.IsAvailable}">
+      <DockPanel>
+        <StackPanel Classes="verdict" Margin="0,0,32,0" VerticalAlignment="Center" Spacing="4">
+          <DockPanel>
+            <Ellipse Width="13" Height="13" Margin="0,3,10,0" VerticalAlignment="Center"
+                     Fill="{Binding Connection.Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+            <TextBlock Text="{Binding Connection.Title}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+          </DockPanel>
+          <TextBlock Classes="muted" FontSize="13" Text="{Binding Connection.Detail}" TextWrapping="Wrap" />
+          <WrapPanel>
+            <TextBlock Classes="muted" Margin="0,0,8,0" Text="{Binding Connection.TimeText}" />
+            <Button Classes="link" Content="{x:Static l:Ui.CheckAgain}" Command="{Binding Connection.CheckCommand}"
+                    ToolTip.Tip="{x:Static l:Ui.CheckTip}" />
+          </WrapPanel>
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Connection.Points}" MaxWidth="840" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RoutePointViewModel">
+              <StackPanel>
+                <!-- Même dessin que la route d'un test -->
+                <Panel Height="27" UseLayoutRounding="False">
+                  <Border Height="3" Width="14" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding !IsFirst}"
+                          Background="{Binding LineBefore, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                  <Border Height="3" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding !IsLast}"
+                          Background="{Binding LineAfter, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                  <Panel Width="27" HorizontalAlignment="Left">
+                    <Ellipse Width="23" Height="23" StrokeThickness="2" Fill="{StaticResource PanelBrush}"
+                             Stroke="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                    <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                  </Panel>
+                </Panel>
+                <StackPanel Margin="2,4,10,0" Spacing="1">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <SelectableTextBlock Text="{Binding Address}" FontFamily="{StaticResource MonoFont}" FontSize="13"
+                                       TextTrimming="CharacterEllipsis" IsVisible="{Binding HasAddress}" />
+                  <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </DockPanel>
+    </Border>
+
+    <Grid x:Name="Lists" Grid.Row="2" ColumnDefinitions="*,440">
+
+      <!-- 3. Appareils du réseau -->
+      <Grid RowDefinitions="Auto,Auto,*" Margin="20,14,20,12">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="small" Content="{x:Static l:Ui.Refresh}" Command="{Binding Nearby.RefreshTargetsCommand}"
+                  ToolTip.Tip="{x:Static l:Ui.RefreshTargetsTip}" />
+          <TextBlock Classes="h2" Text="{x:Static l:Ui.NetworkDevices}" Margin="0,0,10,0"
+                     Background="Transparent" ToolTip.Tip="{x:Static l:Ui.NetworkDevicesTip}" />
+          <TextBlock Classes="muted" Text="{x:Static l:Ui.DiscoveringDevices}" IsVisible="{Binding Nearby.IsDiscovering}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="muted" IsVisible="{Binding !Nearby.IsDiscovering}" TextTrimming="CharacterEllipsis">
+            <TextBlock.Text>
+              <MultiBinding StringFormat="{}{0}, {1}">
+                <Binding Path="Nearby.TargetsCountText" />
+                <Binding Path="Nearby.TargetsTimeText" />
+              </MultiBinding>
+            </TextBlock.Text>
+          </TextBlock>
+        </DockPanel>
+        <TextBlock Grid.Row="1" Grid.RowSpan="2" Classes="muted" Margin="0,12,0,0" VerticalAlignment="Top" TextWrapping="Wrap" Text="{Binding Nearby.TargetsStatus}"
+                   IsVisible="{Binding Nearby.TargetsStatus, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Border Grid.Row="1" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Height="30" Margin="0,4,0,0"
+                IsVisible="{Binding Nearby.Targets.Count}">
+          <DockPanel Classes="device">
+            <Panel DockPanel.Dock="Right" Classes="action" />
+            <TextBlock DockPanel.Dock="Right" Classes="muted mac" Text="MAC" />
+            <TextBlock DockPanel.Dock="Right" Classes="muted seen" Text="{x:Static l:Ui.SeenColumn}" />
+            <TextBlock DockPanel.Dock="Right" Classes="muted model" Text="{x:Static l:Ui.ModelOrVendor}" />
+            <TextBlock DockPanel.Dock="Right" Classes="muted address" Text="{x:Static l:Ui.AddressColumn}" />
+            <TextBlock Classes="muted" Text="{x:Static l:Ui.DeviceColumn}" />
+          </DockPanel>
+        </Border>
+        <ScrollViewer Grid.Row="2" Margin="0,0,-14,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ItemsControl x:Name="Devices" Margin="0,0,14,0" ItemsSource="{Binding Nearby.Targets}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:NearbyTargetViewModel">
+                <Border BorderBrush="{StaticResource ButtonBrush}" BorderThickness="0,0,0,1" Height="46" Background="Transparent">
+                  <DockPanel Classes="device">
+                    <Panel DockPanel.Dock="Right" Classes="action">
+                      <Button Classes="small" HorizontalAlignment="Right" Content="{Binding ActionText}"
+                              Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).Nearby.TestTargetCommand}"
+                              CommandParameter="{Binding}" ToolTip.Tip="{x:Static l:Ui.TestTargetTip}" />
+                    </Panel>
+                    <SelectableTextBlock DockPanel.Dock="Right" Classes="mac" Text="{Binding MacText}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                         Foreground="{StaticResource MutedTextBrush}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="muted seen" FontSize="13" Text="{Binding SeenText}" />
+                    <TextBlock DockPanel.Dock="Right" Classes="model" Classes.unknown="{Binding !IsVendorKnown}" Text="{Binding VendorText}" ToolTip.Tip="{Binding VendorText}" />
+                    <SelectableTextBlock DockPanel.Dock="Right" Classes="address" Text="{Binding Destination}" FontFamily="{StaticResource MonoFont}"
+                                         FontSize="13" ToolTip.Tip="{Binding Destination}" />
+                    <Viewbox Width="20" Height="20" Margin="0,0,12,0">
+                      <Canvas Width="24" Height="24">
+                        <Path Classes="icon" Classes.recognized="{Binding IsRecognized}"
+                              Data="{Binding Icon, Converter={x:Static v:DeviceIconConverter.Instance}}" />
+                      </Canvas>
+                    </Viewbox>
+                    <StackPanel Background="Transparent" ToolTip.Tip="{Binding DetailText}">
+                      <TextBlock Text="{Binding NameText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                      <TextBlock Classes="muted" Text="{Binding RoleText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+
+      <!-- 4. Derniers tests -->
+      <Border Grid.Column="1" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1,0,0,0" Padding="20,14,20,12">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <Border BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="0,0,0,1" Padding="0,0,0,8">
+            <DockPanel MinHeight="26">
+              <Button DockPanel.Dock="Right" Classes="link quiet" Content="{x:Static l:Ui.ClearList}" Command="{Binding Recent.ClearCommand}"
+                      IsVisible="{Binding Recent.HasTests}" ToolTip.Tip="{x:Static l:Ui.ClearListTip}" />
+              <TextBlock Classes="h2" Text="{x:Static l:Ui.RecentTests}" />
+            </DockPanel>
+          </Border>
+          <TextBlock Grid.Row="1" Classes="muted" Margin="0,12,0,0" VerticalAlignment="Top" TextWrapping="Wrap" Text="{x:Static l:Ui.NoRecentTest}"
+                     IsVisible="{Binding !Recent.HasTests}" />
+          <ScrollViewer Grid.Row="1" Margin="0,0,-14,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="RecentList" Margin="0,0,14,0" ItemsSource="{Binding Recent.Tests}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecentTestViewModel">
+                  <Border BorderBrush="{StaticResource ButtonBrush}" BorderThickness="0,0,0,1" Padding="0,7">
+                    <DockPanel>
+                      <StackPanel Classes="testActions" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="small" Content="{x:Static l:Ui.Reopen}" IsVisible="{Binding CanReopen}" ToolTip.Tip="{x:Static l:Ui.ReopenTip}"
+                                Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).Recent.ReopenCommand}" CommandParameter="{Binding}" />
+                        <Button Classes="small" Content="{Binding RestartText}" ToolTip.Tip="{x:Static l:Ui.RestartTestTip}"
+                                Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).Recent.RestartCommand}" CommandParameter="{Binding}" />
+                      </StackPanel>
+                      <Ellipse Width="9" Height="9" Margin="0,0,11,0" VerticalAlignment="Center"
+                               Fill="{Binding State, Converter={x:Static v:StabilityBrushConverter.Instance}}" />
+                      <StackPanel VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{Binding Tooltip}">
+                        <TextBlock TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="12.5">
+                          <Run Text="{Binding Destination}" FontFamily="{StaticResource MonoFont}" FontWeight="SemiBold" />
+                          <Run Text="·" Foreground="{StaticResource MutedTextBrush}" />
+                          <Run Text="{Binding ResultText}" Foreground="{StaticResource MutedTextBrush}" />
+                        </TextBlock>
+                        <TextBlock Classes="muted" Text="{Binding WhenText}" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <UniformGrid Grid.Row="2" Classes="files" ColumnSpacing="8" RowSpacing="6" Margin="0,10,0,0">
+            <Button Classes="action" Margin="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenTestCommand}"
+                    ToolTip.Tip="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenTestTooltip}" ToolTip.ShowOnDisabled="True">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="M0,1 H4.6 L6,2.6 H12 V11 H0 Z" />
+                <TextBlock Text="{x:Static l:Ui.OpenATest}" />
+              </StackPanel>
+            </Button>
+            <Button Classes="action" Margin="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CompareCommand}" ToolTip.Tip="{x:Static l:Ui.CompareTests}">
+              <StackPanel Orientation="Horizontal">
+                <PathIcon Data="M0,1 H5 V11 H0 Z M7,1 H12 V11 H7 Z M8.2,2.2 V9.8 H10.8 V2.2 Z" />
+                <TextBlock Text="{x:Static l:Ui.CompareTitle}" />
+              </StackPanel>
+            </Button>
+          </UniformGrid>
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

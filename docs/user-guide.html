@@ -386,7 +386,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="lab">Tools</div>
   <ol>
     <li><a href="#onglets">Tabs and network card</a></li>
-    <li><a href="#proximite">Nearby networks</a></li>
+    <li><a href="#proximite">Home page and Wi-Fi tab</a></li>
     <li><a href="#wifi">Choosing the right Wi-Fi frequency</a></li>
     <li><a href="#service">Testing a service</a></li>
     <li><a href="#enregistrer">Saving and opening a test</a></li>
@@ -445,9 +445,9 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <div class="eyebrow">In 1 minute</div>
   <h2>Quick start</h2>
   <ol>
-    <li>Double-click <code>PacketWatch.exe</code>. The <strong>Nearby networks</strong> tab opens and lists what you can test. The <strong>switch between the two flags</strong>, at the top right, sets the application to French.</li>
-    <li>Click <span class="ui">Test</span> next to a target (your router, for example), <em>or</em> <span class="ui">+</span> and type a destination: <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>…</li>
-    <li>Press <kbd>Enter</kbd> or <span class="ui">▶ Start</span>. The grid fills up, five symbols per second.</li>
+    <li>Double-click <code>PacketWatch.exe</code>. The <strong>home page</strong> opens: connection status, network devices and recent tests. The <strong>switch between the two flags</strong>, at the top right, sets the application to French.</li>
+    <li>Type a destination: <code>8.8.8.8</code>, <code>192.168.1.254</code>, <code>srv-prod-01.domain.local</code>… <em>or</em> click a shortcut (<span class="ui">My router</span>, <span class="ui">Internet</span>) or <span class="ui">Test</span> next to a device.</li>
+    <li>Press <kbd>Enter</kbd> or <span class="ui">Test</span>. A tab opens and the grid fills up, five symbols per second.</li>
     <li>Look at the <strong>indicator</strong> at the top left: <span class="k-good">green</span>, all is well; <span class="k-medium">yellow</span>, <span class="k-lost">red</span> or gray, something is happening. The grid tells you when, the summary on the right tells you where.</li>
     <li>When you have what you need: <span class="ui">⏹ Stop</span>, then <span class="ui">Export data</span> to attach an Excel report to your ticket.</li>
   </ol>
@@ -483,7 +483,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <header><h3>Is my connection stable?</h3><span class="tag">simple test · 5 to 10 min · 200 ms</span></header>
     <div class="in">
       <div><h4>Do</h4><ol>
-        <li>Open a test to the <strong>router</strong> (<span class="ui">Test</span> button of the gateway in Nearby networks).</li>
+        <li>Open a test to the <strong>router</strong> (<span class="ui">My router</span> shortcut on the home page).</li>
         <li>Open a second tab to <code>8.8.8.8</code>. Both run at the same time.</li>
         <li>Let them run for 5 to 10 minutes while using the computer normally.</li>
       </ol></div>
@@ -584,7 +584,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div class="scroll"><div class="win app pin" id="appMock">
       <div class="tabs" style="position:relative">
         <span class="callout">1</span>
-        <span class="tab">📡 Nearby networks</span>
+        <span class="tab">⌂ Home</span><span class="tab">📡 Wi-Fi</span>
         <span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · Ethernet <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--good)"></i>192.168.1.254 · Wi-Fi <span class="x">×</span></span>
         <span class="tab"><i class="pd" style="background:var(--bad)"></i>srv-prod-01 · Auto… <span class="x">×</span></span>
@@ -639,7 +639,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <figcaption><b>Fig. 1</b> · a test tab to 8.8.8.8, forced Ethernet card, two other tests in parallel</figcaption>
   </figure>
   <ol class="zones">
-    <li><span class="num">1</span><span><strong>Tabs</strong>: Nearby networks, then one tab per test. The dot takes the color of the indicator. <span class="ui">+</span> opens a new test, the folder a <a href="#enregistrer">saved test</a>, the two columns a <a href="#comparer">comparison</a>, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
+    <li><span class="num">1</span><span><strong>Tabs</strong>: <a href="#proximite">Home and Wi-Fi</a>, then one tab per test. The dot takes the color of the indicator. <span class="ui">+</span> opens a new test, the folder a <a href="#enregistrer">saved test</a>, the two columns a <a href="#comparer">comparison</a>, <span class="ui">?</span> opens this guide in the browser, even offline.</span></li>
     <li><span class="num">2</span><span><strong>Control bar</strong>: destination, network card, interval, Start (or Pause and Stop), save, export. In a narrow window, the last two buttons only show their icon.</span></li>
     <li><span class="num">3</span><span><strong>Indicator and route</strong>: the state over the last minute, then every point along the way, from this computer to the destination, with its latency and loss. The upper branch leads to an Internet reference. Click <strong>This computer</strong> for <a href="#poste">its card and counters</a>, any other point for the <a href="#chemin">network path</a>: a reminder is shown below the route.</span></li>
     <li><span class="num">4</span><span><strong>Service</strong> (optional): a port to test in addition to the ping, with the step that blocks. See <a href="#service">Testing a service</a>.</span></li>
@@ -803,7 +803,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <thead><tr><th>Category</th><th>Events displayed</th><th>Usual lead</th></tr></thead>
     <tbody>
       <tr><td class="nw">network link</td><td>Link down (duration, number of link drops) · Link restored · Speed changed: 1 Gb/s → 100 Mb/s</td><td>cable, wall socket, switch port; a speed that drops to 100 Mb/s often means a damaged cable</td></tr>
-      <tr><td class="nw">Wi-Fi</td><td>Wi-Fi access point changed · Wi-Fi disconnected / connected · Weak Wi-Fi signal (below −75 dBm for 10 s)</td><td>roaming between access points, distance, obstacle, congested channel (see Nearby networks)</td></tr>
+      <tr><td class="nw">Wi-Fi</td><td>Wi-Fi access point changed · Wi-Fi disconnected / connected · Weak Wi-Fi signal (below −75 dBm for 10 s)</td><td>roaming between access points, distance, obstacle, congested channel (see the Wi-Fi tab)</td></tr>
       <tr><td class="nw">address / DHCP</td><td>Address changed · Gateway changed · DNS changed · DHCP lease renewed · Gateway MAC changed</td><td>address conflict, unstable DHCP server, router replaced or two devices fighting over the gateway address</td></tr>
       <tr><td class="nw">VPN / output interface</td><td>VPN up · VPN down · Output interface changed</td><td>VPN client reconnecting, automatic switch between Wi-Fi and cable</td></tr>
       <tr><td class="nw">network card errors</td><td>Card errors: n received with errors… (burst of n readings)</td><td>faulty cable, connector, driver or card</td></tr>
@@ -864,21 +864,25 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 <!-- ================================================================ -->
 <section id="proximite">
   <div class="eyebrow">Tools · 2</div>
-  <h2>Nearby networks</h2>
-  <p>First tab, displayed at launch: what surrounds the computer, so you know what to test. It only informs; only <span class="ui">Test</span> acts, and PacketWatch never switches networks.</p>
+  <h2>Home page and Wi-Fi tab</h2>
+  <p>Two tabs that are always there. The <strong>home page</strong>, displayed at launch, is where you start a test, and it shows at a glance whether the connection is fine. The <strong>Wi-Fi</strong> tab shows the networks transmitting around the computer. PacketWatch never switches networks.</p>
+  <h4>New test</h4>
+  <p>Type an address, a website, or <code>server:1433</code> to test a <a href="#service">port</a> as well, choose the network card if needed, then press <kbd>Enter</kbd>. Below, the router and <code>8.8.8.8</code>, <code>1.1.1.1</code>, <code>9.9.9.9</code> can be tested in one click.</p>
+  <h4>Connection status</h4>
+  <p>Each time the home page opens, PacketWatch sends five pings to the router and five to <code>1.1.1.1</code>, then tells you where things stand: all good, uneven connection, Internet or router not responding, computer disconnected. If <code>1.1.1.1</code> ignores pings, it tries to connect to it on port 443. This check takes less than four seconds: for a fault that comes and goes, run a real test.</p>
   <div class="two">
     <div>
-      <h4>Targets to test</h4>
+      <h4>Network devices</h4>
       <ul>
-        <li><strong>Gateway</strong>: your router.</li>
-        <li><strong>DNS, DHCP</strong>: often the router itself.</li>
-        <li><strong>Neighboring devices</strong> seen recently, and devices that introduce themselves: printer, TV, speaker, NAS, console… with their type in blue, their name and their model.</li>
-        <li><strong>Internet landmarks</strong>: <code>8.8.8.8</code>, <code>1.1.1.1</code>, <code>9.9.9.9</code>.</li>
+        <li><strong>Router</strong>, DNS and DHCP servers of the connection.</li>
+        <li><strong>Neighboring devices</strong> seen recently, and devices that introduce themselves: printer, TV, speaker, NAS, console… with a blue icon, their name and their model.</li>
       </ul>
-      <p><span class="ui">Test</span> opens a test tab to the target, with the card that leads to it. If a tab already exists for the same target and card, the button becomes <span class="ui">View test</span>.</p>
+      <p><span class="ui">Test</span> opens a test tab to the device, with the card that leads to it. If that test is running, the button becomes <span class="ui">View test</span>. A narrow window shows fewer columns; hover over the name to read the rest.</p>
+      <h4>Recent tests</h4>
+      <p>The last ten, with their loss over the whole test. <span class="ui">Run again</span> repeats the same test (destination, port and card); <span class="ui">Reopen</span> appears if you had <a href="#enregistrer">saved</a> it. The list stays on this computer, and <span class="ui">Clear the list</span> deletes it without touching the saved files.</p>
     </div>
     <div>
-      <h4>Nearby Wi-Fi <span class="muted" style="font-weight:400">(Windows, Wi-Fi card)</span></h4>
+      <h4>Wi-Fi tab <span class="muted" style="font-weight:400">(Windows, Wi-Fi card)</span></h4>
       <ul>
         <li>For each network: SSID, signal, band and channel, security (Open in orange), width, standard, advertised max rate, vendor and model.</li>
         <li>Signal: −60 dBm or better = good; −60 to −70 = fair; −70 to −80 = weak; below that = very weak.</li>
@@ -887,8 +891,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       </ul>
     </div>
   </div>
-  <div class="note-box"><b>How devices are recognized</b>When the tab opens and each time you click <span class="ui">Refresh</span>, PacketWatch asks everyone “who is there?” (mDNS and UPnP), like a phone looking for a printer, then listens for three seconds. It does not scan any address. A device that is off, asleep or that does not announce itself remains a “neighboring device”, or does not appear.</div>
-  <p class="muted">Is the Wi-Fi part empty? The message gives the reason: no Wi-Fi card, Wi-Fi service stopped (desktop PC, server), location denied by Windows (see FAQ) or Linux.</p>
+  <div class="note-box"><b>How devices are recognized</b>When the home page opens and each time you click <span class="ui">Refresh</span>, PacketWatch asks everyone “who is there?” (mDNS and UPnP), like a phone looking for a printer, then listens for three seconds. It does not scan any address. A device that is off, asleep or that does not announce itself remains a “neighboring device”, or does not appear.</div>
+  <p class="muted">Is the Wi-Fi tab empty? The message gives the reason: no Wi-Fi card, Wi-Fi service stopped (desktop PC, server), location denied by Windows (see FAQ) or Linux.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -898,7 +902,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <p>Slow or unstable Wi-Fi often comes from a channel shared by too many networks, or from a band that does not suit the place. PacketWatch shows what is transmitting around you; the setting is then made on your router or access point. PacketWatch changes nothing itself.</p>
 
   <h3>1. Look around you</h3>
-  <p>In <strong>Nearby networks</strong>, stand where the Wi-Fi is a problem and click <span class="ui">Refresh</span> in the Wi-Fi part.</p>
+  <p>Open the <strong>Wi-Fi</strong> tab, stand where the Wi-Fi is a problem and click <span class="ui">Refresh</span>.</p>
   <figure><div class="scroll"><div class="win wf" id="wifiMock"></div></div>
   <figcaption><b>Fig. 6</b> · an apartment building: your network (in blue) shares channel 6 with four others, while channel 11 is almost free</figcaption></figure>
   <ul>
@@ -1017,14 +1021,14 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <p>An export is read in Excel. A <strong>saved</strong> test opens again in PacketWatch, on this computer or another one, as if you had just stopped it.</p>
   <figure>
     <div class="scroll"><div class="win app" id="savedMock">
-      <div class="tabs" style="padding-left:10px"><span class="tab">📡 Nearby networks</span><span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · 12-22 14:02 <span class="x">×</span></span>
+      <div class="tabs" style="padding-left:10px"><span class="tab">⌂ Home</span><span class="tab">📡 Wi-Fi</span><span class="tab on"><i class="pd" style="background:var(--medium)"></i>8.8.8.8 · 12-22 14:02 <span class="x">×</span></span>
         <span class="tab plus">+</span><span class="tab plus" style="align-self:stretch;outline:2px solid var(--host);outline-offset:-3px;border-radius:7px"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M0,1 H4.6 L6,2.6 H12 V11 H0 Z"/></svg></span><span class="tab plus" style="align-self:stretch"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M0,1 H5 V11 H0 Z M7,1 H12 V11 H7 Z M8.2,2.2 V9.8 H10.8 V2.2 Z"/></svg></span><span class="sp"></span></div>
       <div class="cmp" style="padding:0"><div class="saved"><b>Read-only snapshot</b><span class="k-muted">This test comes from a file: it can be neither restarted nor changed. To run a new test, open a new tab with “+”.</span></div></div>
     </div></div>
     <figcaption><b>Fig. 12</b> · the folder, outlined in blue, opens a saved test in its own tab</figcaption>
   </figure>
   <ul>
-    <li><span class="ui">Save</span>, to the left of the export, writes a <code>.pwtest</code> file. Nothing is saved automatically. The test can be running: it continues, and the file holds the measurements received up to the moment it is saved.</li>
+    <li><span class="ui">Save</span>, to the left of the export, writes a <code>.pwtest</code> file. No measurement is saved automatically. The test can be running: it continues, and the file holds the measurements received up to the moment it is saved.</li>
     <li>The <strong>folder</strong>, to the right of <span class="ui">+</span>, opens a file in a new tab. Its title is <code>destination · date</code>.</li>
     <li>You get back the grid, <a href="#points">all points</a>, the <a href="#chemin">network path</a>, <a href="#poste">this computer</a> as it was, “What happened”, the summary and the statistics. Exporting works too. Not included: the result of the Service line and the nearby networks.</li>
     <li>An opened test is a <strong>read-only</strong> snapshot: it sends nothing on the network, and can be neither restarted nor changed. A sentence above the grid says so. To run the test again, open a new tab with <span class="ui">+</span>.</li>
@@ -1163,7 +1167,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <details class="faq"><summary>Does path or computer monitoring load the network?</summary><p>Very little: one small ping per hop per second for the path, nothing sent for the computer (it simply reads the state of the card). To turn them off: <code>--no-path</code>, <code>--no-host</code>.</p></details>
   <details class="faq"><summary>Windows shows a warning at first launch.</summary><p>This is common for an unsigned tool. If you trust the source of the file: “More info”, then “Run anyway”. No admin rights or installation are needed.</p></details>
   <details class="faq"><summary>How do I switch the application to French?</summary><p>PacketWatch opens in English at first launch. Click the switch between the two flags, at the top right: the window reopens in French, and this choice is kept. If a test or comparison tab is open, the change waits for the next launch so that nothing is erased. Exported reports and this guide follow the language of the application.</p></details>
-  <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the width of the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p></details>
+  <details class="faq"><summary>Does PacketWatch keep my settings?</summary><p>Yes: the language, the interval, the export format, the window size and the width of the right-hand panel are restored at the next launch. They are in <code>%APPDATA%\PacketWatch\settings.json</code>, without any address or network name. To go back to the initial values, close PacketWatch and delete this file.</p><p>The “Recent tests” list of the home page is separate, in <code>recent-tests.json</code>: destination, card, date, duration and loss of the last ten tests, without the measurements. This file never leaves the computer; <span class="ui">Clear the list</span> deletes it.</p></details>
   <details class="faq"><summary>What should I send to support?</summary><p>The Excel report exported during or just after the problem (or all tabs with <span class="ui">Export all…</span>). If you are asked for the technical log: <code>%TEMP%\PacketWatch</code> folder, to type in the address bar of File Explorer. The log is written in French.</p></details>
 
   <footer>PacketWatch 1.3 · Network Signal Monitor · user guide</footer>
@@ -1274,7 +1278,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
      d:'<b>Next:</b> think of a Wi-Fi scan by the computer, a scheduled task, a device that resets itself, a lease renewal.'},
     {t:'Gradual degradation',p:pill('var(--lost)','severe'),rows:[['09:00:00','|52:|7'],['09:00:12','|30:4|10:3|13'],['09:00:24',':12-2:10X:15-3:17'],['09:00:36','-8X2:6X3-11X4:26']],
      s:'Green gives way to yellow, then to orange and losses. The link is wearing out: Wi-Fi signal going down, congestion going up.',
-     d:'<b>Next:</b> “This computer” detail (“Weak Wi-Fi signal”, speed changed) and Nearby networks (congested channel).'},
+     d:'<b>Next:</b> “This computer” detail (“Weak Wi-Fi signal”, speed changed) and Wi-Fi tab (congested channel).'},
     {t:'Losses preceded by a computer event',p:pill('var(--host)','computer'),rows:[['09:00:00','|60'],{m:'host',t:'09:00:12',l:'Wi-Fi access point changed: Home-5G (F4:CA…) → Home-5G (F4:CB…)'},['09:00:12','|3X7|50','4 losses within 5 s','h']],
      s:'A <b class="k-host">blue</b> row, then losses: the computer changed state just before. Here, the Wi-Fi switched access points.',
      d:'<b>Next:</b> if it happens again, the “Probable cause” box appears. Act on the computer or its connection, not on the network.'},

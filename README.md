@@ -43,6 +43,12 @@ The interface is in English at first launch. The switch between the two flags, a
 
 ## Features
 
+### A home page ready to test
+
+<img src="docs/images/en/home.png" alt="Home page: test bar, connection status, network devices and recent tests" width="100%">
+
+Type a destination, or click your router, a network device or a recent test. The connection status is shown as soon as it opens.
+
 ### A grid you read at a glance
 
 <img src="docs/images/en/window.png" alt="Test window to 8.8.8.8: indicator and route at the top, signal grid, recap and summary on the right" width="100%">
@@ -107,7 +113,7 @@ PacketWatch also reports a return route that may differ from the way out. This i
 
 ### Choosing the right Wi-Fi
 
-The **Nearby networks** tab shows the Wi-Fi networks around you, the channels they use and the least busy one in your band (Windows, with a Wi-Fi card).
+The **Wi-Fi** tab shows the Wi-Fi networks around you, the channels they use and the least busy one in your band (Windows, with a Wi-Fi card).
 
 <img src="docs/images/en/wifi.png" alt="Nearby Wi-Fi: channel 6 is shared with four other networks, channel 11 is almost free" width="100%">
 
@@ -139,7 +145,7 @@ Changed the Wi-Fi channel, a cable or the router? The two columns, to the right 
 
 ### And also
 
-- **Nearby networks**: targets to test in one click (router, DNS, neighboring devices). Printers, TVs, speakers or NAS that announce themselves on the network are recognized, with their name, without scanning addresses.
+- **Home page**: connection status (router and Internet), recent tests to run again, network devices to test in one click. Printers, TVs, speakers or NAS that announce themselves on the network are recognized, with their name, without scanning addresses.
 - **Excel or CSV export**, even during a test: summary, colored grid, path, events and raw data.
 - **Long tests**: the tool can run for hours to catch an intermittent outage.
 
@@ -148,7 +154,7 @@ Changed the Wi-Fi channel, a cable or the router? The two columns, to the right 
 ## Quick start
 
 1. Get `PacketWatch-<version>-win-x64.exe` from the [releases](https://github.com/Abriel-FR/PacketWatch/releases), or [build it](#building). There is nothing to install and no admin rights are needed.
-2. Run it. The **Nearby networks** tab lists what you can test.
+2. Run it. The **home page** tells you whether the connection is fine and lists what you can test.
 3. Click **Test** next to a target, or **+** then **New test**, and type a destination (`8.8.8.8`, `192.168.1.1`, a host name).
 4. Watch the grid fill up, then click **Export data** if you need a report.
 
@@ -232,7 +238,7 @@ The signing rules, the roles and the privacy policy are described in [CODE_SIGNI
 
 Saved tests (`.pwtest`), exports, the log (`%TEMP%\PacketWatch`) and the captures made by the programs in `tools` may contain IP and MAC addresses, Wi-Fi network names and the computer name. Read them before attaching them to a public issue.
 
-Display settings (language, interval, export format, window and panel size) are kept in `%APPDATA%\PacketWatch\settings.json`, or `~/.config/PacketWatch` on Linux. This file contains no address and no network name. Delete it to go back to the initial values.
+Display settings (language, interval, export format, window and panel size) are kept in `%APPDATA%\PacketWatch\settings.json`, or `~/.config/PacketWatch` on Linux. This file contains no address and no network name. Delete it to go back to the initial values. The last ten tests (destination, date, duration, loss) are in `recent-tests.json`, next to it: this file never leaves the computer, and “Clear the list” on the home page deletes it.
 
 ## License
 
