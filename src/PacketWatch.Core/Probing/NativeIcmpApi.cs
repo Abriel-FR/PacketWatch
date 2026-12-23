@@ -17,6 +17,9 @@ namespace PacketWatch.Core.Probing;
 /// <param name="ElapsedMs">Durée de l'appel mesurée au <see cref="Stopwatch"/>.</param>
 internal readonly record struct NativeEchoReply(uint ReturnValue, uint LastError, uint Status, uint RoundTripMs, IPAddress? From, double ElapsedMs)
 {
+    /// <summary>Durée de vie restante de la réponse (IPv4) ; <c>null</c> en IPv6, où Windows ne la donne pas.</summary>
+    public byte? ReplyTtl { get; init; }
+
     /// <summary>Code réservé : handle ICMP impossible à ouvrir ou appel natif en échec inattendu.</summary>
     public const uint ApiFailure = uint.MaxValue;
 
@@ -199,7 +202,11 @@ internal sealed class WindowsIcmpApi : IIcmpApi
                 Marshal.Copy(_reply, head, 0, head.Length);
                 var read = _family == AddressFamily.InterNetworkV6 ? ReadIpv6Reply(head) : ReadIpv4Reply(head);
 
-                return new NativeEchoReply(replies, lastError, read.Status, read.Rtt, read.From, elapsed);
+                return new NativeEchoReply(replies, lastError, read.Status, read.Rtt, read.From, elapsed)
+                {
+                    // ICMP_ECHO_REPLY : options après les 16 premiers octets et le pointeur vers les données.
+                    ReplyTtl = _family == AddressFamily.InterNetwork ? head[16 + IntPtr.Size] : null,
+                };
             }
             catch (Exception ex)
             {

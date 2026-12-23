@@ -3,6 +3,7 @@
              xmlns:l="using:PacketWatch.App.Localization"
              xmlns:vm="using:PacketWatch.App.ViewModels"
              xmlns:controls="using:PacketWatch.App.Controls"
+             xmlns:v="using:PacketWatch.App.Views"
              x:Class="PacketWatch.App.Views.PathPanel"
              x:DataType="vm:PathPanelViewModel">
 
@@ -19,6 +20,16 @@
       <Setter Property="Padding" Value="10,0" />
       <Setter Property="FontSize" Value="12" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Rectangle.cut">
+      <Setter Property="Fill">
+        <LinearGradientBrush StartPoint="0,0" EndPoint="10,0" SpreadMethod="Repeat">
+          <GradientStop Offset="0" Color="#F85149" />
+          <GradientStop Offset="0.6" Color="#F85149" />
+          <GradientStop Offset="0.6" Color="#00F85149" />
+          <GradientStop Offset="1" Color="#00F85149" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
     <Style Selector="Border.badge">
       <Setter Property="Background" Value="#2A323B" />
@@ -44,6 +55,31 @@
     </Style>
   </UserControl.Styles>
 
+  <UserControl.Resources>
+    <!-- Conclusion sur le port testé, puis piste d'une route de retour différente -->
+    <DataTemplate x:Key="Conclusion" x:DataType="vm:PathPanelViewModel">
+      <StackPanel Spacing="10">
+        <StackPanel Spacing="4" IsVisible="{Binding HasConclusion}">
+          <TextBlock Text="{Binding ConclusionTitle}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap"
+                     Foreground="{Binding ConclusionTone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+          <TextBlock Text="{Binding ConclusionDetail}" TextWrapping="Wrap" />
+          <Button x:Name="AllowRepliesButton" Classes="small" HorizontalAlignment="Left" Margin="0,4,0,0" Content="{x:Static l:Ui.AllowReplies}"
+                  Command="{Binding Service.AllowRepliesCommand}" IsVisible="{Binding Service.CanAllowReplies}"
+                  ToolTip.Tip="{x:Static l:Ui.AllowRepliesTip}" ToolTip.ShowDelay="250" />
+          <TextBlock Text="{Binding Service.PermissionText}" Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     IsVisible="{Binding Service.PermissionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+        <Border x:Name="ReturnHint" Background="#20272F" BorderBrush="{StaticResource HostEventBrush}" BorderThickness="3,0,0,0" CornerRadius="4" Padding="12,8"
+                IsVisible="{Binding HasReturnHint}">
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding ReturnTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ReturnDetail}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
   <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
 
     <!-- En-tête : titre, nombre de sauts, « stable depuis », Relancer -->
@@ -54,13 +90,17 @@
       <TextBlock Grid.Column="2" Classes="muted" Text="{Binding HeaderText}" FontSize="12"
                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                  Background="Transparent" ToolTip.Tip="{Binding HeaderTooltip}" ToolTip.ShowDelay="250" />
-      <Button Grid.Column="3" Classes="small" Content="{x:Static l:Ui.Rediscover}" Command="{Binding RediscoverCommand}"
-              ToolTip.Tip="{x:Static l:Ui.RediscoverTip}" />
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
+        <Button x:Name="CompareButton" Classes="small" Content="{Binding CompareText}" Command="{Binding ToggleCompareCommand}" IsVisible="{Binding CanCompare}"
+                ToolTip.Tip="{x:Static l:Ui.CompareLanesTip}" />
+        <Button Classes="small" Content="{x:Static l:Ui.Rediscover}" Command="{Binding RediscoverCommand}"
+                ToolTip.Tip="{x:Static l:Ui.RediscoverTip}" />
+      </StackPanel>
     </Grid>
 
     <!-- Titres des colonnes -->
     <!-- Marge droite = marge des lignes (6) + réserve de la barre de défilement (14) -->
-    <Grid Grid.Row="1" ColumnDefinitions="22,*,Auto,52,48" ColumnSpacing="10" Margin="6,0,20,0">
+    <Grid Grid.Row="1" ColumnDefinitions="22,*,Auto,52,48" ColumnSpacing="10" Margin="6,0,20,0" IsVisible="{Binding !IsComparing}">
       <TextBlock Grid.Column="0" Classes="muted" FontSize="11" Text="#" />
       <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{x:Static l:Ui.Device}" />
       <!-- Même largeur que les mini-grilles : une mini-grille vide de hauteur nulle fixe la colonne (lot 19 : N tours) -->
@@ -83,7 +123,8 @@
 
     <!-- Sauts -->
     <!-- Lot 19 : la largeur de cette zone fixe le nombre de tours des mini-grilles (PathPanel.axaml.cs) -->
-    <ScrollViewer Grid.Row="3" x:Name="HopsScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Grid.Row="3" x:Name="HopsScroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                  IsVisible="{Binding !IsComparing}">
       <!-- Réserve à droite : la colonne « Perte » ne passe pas sous la barre de défilement -->
       <ItemsControl ItemsSource="{Binding Hops}" Margin="0,0,14,0">
         <ItemsControl.ItemTemplate>
@@ -131,8 +172,41 @@
       </ItemsControl>
     </ScrollViewer>
 
-    <!-- Encart d'explication (§V2.2.1, perte non propagée) -->
-    <Border Grid.Row="4" Background="#20272F" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
+    <!-- Port bloqué : ping et port côte à côte, puis la conclusion ; l'ensemble défile dans une fenêtre basse -->
+    <ScrollViewer x:Name="PortComparison" Grid.Row="1" Grid.RowSpan="4" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsComparing}">
+      <StackPanel Margin="0,0,14,0" Spacing="12">
+        <StackPanel>
+          <Grid ColumnDefinitions="22,*,72,100" ColumnSpacing="10" Margin="6,0,6,6">
+            <TextBlock Classes="muted" FontSize="11" Text="#" />
+            <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{x:Static l:Ui.Device}" />
+            <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="Ping" />
+            <TextBlock Grid.Column="3" Classes="muted" FontSize="11" Text="{Binding PortName}" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding PortHops}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PortHopRow">
+                <StackPanel>
+                  <Rectangle Classes="cut" Height="2" IsVisible="{Binding IsCut}" />
+                  <Rectangle Height="1" Fill="#2A323B" IsVisible="{Binding !IsCut}" />
+                  <Grid ColumnDefinitions="22,*,72,100" ColumnSpacing="10" Margin="6,5">
+                    <TextBlock Classes="muted mono" Text="{Binding Number}" />
+                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Address}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="2" Text="{Binding Ping}" Foreground="{Binding PingTone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Port}" Foreground="{Binding PortTone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                  </Grid>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Conclusion}" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Port accepté, piste de retour, puis encart d'explication (§V2.2.1, perte non propagée) -->
+    <StackPanel Grid.Row="4" Spacing="10" IsVisible="{Binding !IsComparing}">
+    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Conclusion}" />
+    <Border Background="#20272F" BorderBrush="{StaticResource PanelBorderBrush}" BorderThickness="1"
             CornerRadius="6" Padding="12,10"
             IsVisible="{Binding FindingDetail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -145,5 +219,6 @@
         </StackPanel>
       </Grid>
     </Border>
+    </StackPanel>
   </Grid>
 </UserControl>

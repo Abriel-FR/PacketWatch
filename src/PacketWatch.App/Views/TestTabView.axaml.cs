@@ -20,6 +20,9 @@ public sealed partial class TestTabView : UserControl
     /// <summary>Largeurs à partir desquelles la barre de contrôle a la place des libellés « Enregistrer » et « Exporter ».</summary>
     private const double SaveLabelMinWidth = 1200, ExportLabelMinWidth = 900;
 
+    /// <summary>Largeur à partir de laquelle les lignes « Ping » et « Port » ont leur nom à gauche de la route.</summary>
+    private const double LaneNameMinWidth = 1000, LaneNameWidth = 112;
+
     private TestTabViewModel? _tab;
     private SidePanelViewModel? _side;
     private TestTabShared? _shared;
@@ -39,6 +42,7 @@ public sealed partial class TestTabView : UserControl
         {
             SaveLabel.IsVisible = e.NewSize.Width >= SaveLabelMinWidth;
             ExportText.IsVisible = e.NewSize.Width >= ExportLabelMinWidth;
+            PingLaneName.Width = PortLaneName.Width = e.NewSize.Width >= LaneNameMinWidth ? LaneNameWidth : 0;
         };
         // Liste « Interface » relue à l'ouverture (carte branchée / débranchée depuis l'ouverture de l'onglet).
         InterfaceBox.DropDownOpened += (_, _) => _tab?.RefreshInterfacesCommand.Execute(null);

@@ -107,6 +107,12 @@ internal sealed class PathModel
     /// <summary>Découvertes complètes appliquées (la première comprise), lot 21.</summary>
     public int DiscoveryCount { get; private set; }
 
+    /// <summary>Réponses de la destination à suivre avec la même durée de vie avant de la retenir (routes multiples : aucune).</summary>
+    internal const int StableReplyTtl = 5;
+
+    private int? _replyTtl;
+    private int _replyTtlStreak;
+
     /// <summary>Un tour a vu la destination plus tôt, ou un routeur à la place de la destination : redécouvrir.</summary>
     public bool RediscoveryHint { get; set; }
 
@@ -269,6 +275,11 @@ internal sealed class PathModel
                 }
 
                 RecordSuccess(hop, o, round, offsetMs, changes);
+                if (fromDestination && i + 1 == Length)
+                {
+                    _replyTtlStreak = o.ReplyTtl == _replyTtl ? _replyTtlStreak + 1 : 1;
+                    _replyTtl = o.ReplyTtl;
+                }
             }
             else
             {
@@ -484,6 +495,7 @@ internal sealed class PathModel
             StableSinceOffsetMs, LastDiscoveryOffsetMs, Unavailable ? [] : BuildFindings(hops, recent))
         {
             Rediscoveries = Math.Max(0, DiscoveryCount - 1),
+            ReplyTtl = _replyTtlStreak >= StableReplyTtl ? _replyTtl : null,
         };
     }
 

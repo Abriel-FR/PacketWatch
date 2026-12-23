@@ -45,6 +45,9 @@ public static class Ui
     public static string ServiceHint => Lang.T("Facultatif : teste aussi le service sur ce port (443 site web, 3389 bureau à distance, 445 partage de fichiers)", "Optional: also tests the service on this port (443 website, 3389 remote desktop, 445 file sharing)");
     public static string ExportAll => Lang.T("Tout exporter…", "Export all…");
     public static string Help => Lang.T("Aide", "Help");
+    public static string AllowReplies => Lang.T("Autoriser ces réponses…", "Allow these replies…");
+    public static string AllowRepliesTip => Lang.T("Ajoute au pare-feu Windows une règle qui laisse entrer deux messages des routeurs (ICMPv4, types 3 et 11). Aucun port n'est ouvert. Windows demande l'accord d'un administrateur ; à faire une seule fois sur ce poste.", "Adds a rule to the Windows firewall that lets in two router messages (ICMPv4, types 3 and 11). No port is opened. Windows asks for an administrator's approval; needed only once on this computer.");
+    public static string CompareLanesTip => Lang.T("Passe des mesures du ping à la comparaison entre le ping et le port testé, équipement par équipement", "Switches between the ping measurements and the comparison of the ping with the tested port, device by device");
     public static string HelpTip => Lang.T("Aide : ouvre le guide utilisateur dans le navigateur, même sans Internet", "Help: opens the user guide in your browser, even offline");
     public static string Export => Lang.T("Exporter", "Export");
     public static string CloseAnyway => Lang.T("Fermer quand même", "Close anyway");

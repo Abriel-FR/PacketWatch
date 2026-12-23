@@ -34,6 +34,27 @@
     <Style Selector="TextBlock.pointName.open">
       <Setter Property="Foreground" Value="{StaticResource HostEventBrush}" />
     </Style>
+    <!-- Ligne du port testé -->
+    <Style Selector="Rectangle.lane">
+      <Setter Property="Height" Value="3" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Fill" Value="{StaticResource SignalGoodBrush}" />
+    </Style>
+    <Style Selector="Rectangle.lane.cut">
+      <Setter Property="Fill">
+        <LinearGradientBrush StartPoint="0,0" EndPoint="10,0" SpreadMethod="Repeat">
+          <GradientStop Offset="0" Color="#F85149" />
+          <GradientStop Offset="0.5" Color="#F85149" />
+          <GradientStop Offset="0.5" Color="#00F85149" />
+          <GradientStop Offset="1" Color="#00F85149" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Ellipse.empty">
+      <Setter Property="StrokeThickness" Value="2" />
+      <Setter Property="Fill" Value="{StaticResource WindowBackgroundBrush}" />
+      <Setter Property="Stroke" Value="{StaticResource SignalSilentBrush}" />
+    </Style>
     <!-- Sous la route, ce qu'ouvre un clic : un trait sous les points concernés, bleu quand ce détail est affiché -->
     <Style Selector="Button.zone">
       <Setter Property="Background" Value="Transparent" />
@@ -251,8 +272,17 @@
     </StackPanel>
 
     <!-- La largeur de cette zone fixe le nombre de points affichés (TestTabView.axaml.cs) -->
-    <StackPanel Grid.Column="1" Spacing="4">
-      <Panel x:Name="RouteArea">
+    <Grid Grid.Column="1" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+      <!-- Noms des deux lignes, seulement quand un port est comparé au ping ; sans place dans une fenêtre étroite (TestTabView.axaml.cs) -->
+      <StackPanel x:Name="PingLaneName" Width="112" Margin="{Binding Route.PointsMargin}" IsVisible="{Binding Route.Lane.IsVisible}">
+        <TextBlock Text="Ping" FontWeight="SemiBold" Margin="0,3,0,0" />
+        <TextBlock Text="{Binding Route.Lane.PingState}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel x:Name="PortLaneName" Grid.Row="1" Width="112" Margin="0,4,0,0" IsVisible="{Binding Route.Lane.IsVisible}">
+        <TextBlock Text="{Binding Route.Lane.Name}" FontWeight="SemiBold" Margin="0,3,0,0" />
+        <TextBlock Text="{Binding Route.Lane.State}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+      <Panel x:Name="RouteArea" Grid.Column="1">
         <!-- Internet : hors de la route vers la destination, donc sur une branche qui part de l'opérateur, au-dessus des points -->
         <Grid ColumnDefinitions="Auto,Auto,*" Height="38" VerticalAlignment="Top" HorizontalAlignment="Left" UseLayoutRounding="False"
               Margin="{Binding Route.BranchMargin}" IsVisible="{Binding Route.HasBranch}"
@@ -313,8 +343,52 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </Panel>
-      <!-- Marge négative : le trait suit le texte des points, sans prendre de hauteur à la grille -->
-      <Grid x:Name="RouteZones" ColumnDefinitions="Auto,*" Margin="0,-4,0,0" IsVisible="{Binding Route.HasRoute}">
+
+      <!-- Seconde ligne : la connexion au port testé, point sous point avec la route du ping. Rectangles : pas de coins ni d'arrondi. -->
+      <ItemsControl x:Name="PortLane" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Route.Lane.Points}" IsVisible="{Binding Route.Lane.IsVisible}"
+                    Margin="0,4,0,6" Background="Transparent" ToolTip.Tip="{Binding Route.Lane.Tooltip}" ToolTip.ShowDelay="400">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Rows="1" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:LanePointViewModel">
+            <StackPanel>
+              <Panel Height="27" UseLayoutRounding="False">
+                <Rectangle Classes="lane" Width="14" HorizontalAlignment="Left" IsVisible="{Binding HasLineBefore}" />
+                <Rectangle Classes="lane" Margin="14,0,0,0" IsVisible="{Binding HasLineAfter}" />
+                <Rectangle Classes="lane cut" Width="14" HorizontalAlignment="Left" IsVisible="{Binding IsCutBefore}" />
+                <Rectangle Classes="lane cut" Margin="14,0,0,0" IsVisible="{Binding IsCutAfter}" />
+                <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding IsKeyReached}">
+                  <Ellipse Width="23" Height="23" StrokeThickness="2" Fill="{StaticResource WindowBackgroundBrush}"
+                           Stroke="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                  <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                </Panel>
+                <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding IsSmallReached}">
+                  <Ellipse Width="13" Height="13" Fill="{Binding Tone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
+                </Panel>
+                <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding IsKeyEmpty}">
+                  <Ellipse Classes="empty" Width="23" Height="23" />
+                </Panel>
+                <Panel Width="27" HorizontalAlignment="Left" IsVisible="{Binding IsSmallEmpty}">
+                  <Ellipse Classes="empty" Width="13" Height="13" />
+                </Panel>
+                <!-- Croix à mi-chemin des deux points : la case suivante commence 13,5 px avant le centre de son point -->
+                <Panel Classes="cross" Width="23" Height="23" Margin="27,0,0,0" HorizontalAlignment="Center" IsVisible="{Binding IsCutAfter}">
+                  <Ellipse StrokeThickness="2" Fill="{StaticResource WindowBackgroundBrush}" Stroke="{StaticResource SignalLostBrush}" />
+                  <Path Data="M0,0 L7,7 M7,0 L0,7" Width="7" Height="7" StrokeThickness="2" Stroke="{StaticResource SignalLostBrush}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Panel>
+              </Panel>
+              <TextBlock Text="{Binding Text}" Classes="muted" FontSize="12" Margin="2,2,10,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Aucune marge : le trait suit le texte des points, sans prendre de hauteur à la grille -->
+      <Grid x:Name="RouteZones" Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*" IsVisible="{Binding Route.HasRoute}">
         <Button Classes="zone" Classes.on="{Binding Side.IsHost}" Width="{Binding Route.CellWidth}" Command="{Binding Side.ShowHostCommand}"
                 ToolTip.Tip="{x:Static l:Ui.ComputerZoneTip}" ToolTip.ShowDelay="400">
           <StackPanel Spacing="1">
@@ -329,7 +403,7 @@
           </StackPanel>
         </Button>
       </Grid>
-    </StackPanel>
+    </Grid>
   </Grid>
 
   <!-- 4. Ligne « Service » (DNS, ping, port, HTTPS), facultative ; absente d'un test rouvert -->

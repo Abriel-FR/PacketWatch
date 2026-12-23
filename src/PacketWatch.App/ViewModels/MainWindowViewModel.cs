@@ -75,6 +75,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <c>null</c> désactive « Enregistrer ».</param>
     /// <param name="pickTestFile">Sprint 5 : boîte native de choix d'un test à rouvrir, <c>null</c> si annulé ; <c>null</c> désactive « Ouvrir » et « Comparer ».</param>
     /// <param name="deviceDiscovery">Sprint 7 : recherche des appareils ; <c>null</c> → recherche réelle avec le relevé réel des cibles, aucune avec un relevé fourni.</param>
+    /// <param name="routeTracer">Recherche de l'endroit où un port est bloqué ; <c>null</c> → <c>new ServiceRouteTracer()</c>.</param>
+    /// <param name="routerReplies">Règle du pare-feu Windows pour cette recherche ; <c>null</c> → <c>new RouterReplyPermission()</c>.</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
@@ -83,7 +85,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
                                Action<UiLanguage>? switchLanguage = null, Func<string?>? writeGuide = null,
                                IServiceTester? serviceTester = null,
                                Func<string, Task<string?>>? pickSavePath = null, Func<Task<string?>>? pickTestFile = null,
-                               IDeviceDiscovery? deviceDiscovery = null)
+                               IDeviceDiscovery? deviceDiscovery = null,
+                               IServiceRouteTracer? routeTracer = null, IRouterReplyPermission? routerReplies = null)
     {
         _pickTestFile = pickTestFile;
         _switchLanguage = switchLanguage;
@@ -100,7 +103,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var report = new XlsxReportExporter(exporter, StabilityThresholds.Default);
         var capture = new NearbyExportCapture(targets, wifi, () => Nearby.LastTargets, () => Nearby.LastWifi);
         _services = new TestTabServices(factory, postToUi, showExport, exporter, report, capture, _interfaces, Shared, intervals,
-                                        serviceTester ?? new ServiceTester(), pickSavePath);
+                                        serviceTester ?? new ServiceTester(), routeTracer ?? new ServiceRouteTracer(),
+                                        routerReplies ?? new RouterReplyPermission(), pickSavePath);
 
         NearbyTab = new NearbyTabViewModel(Nearby);
         Tabs.Add(NearbyTab);

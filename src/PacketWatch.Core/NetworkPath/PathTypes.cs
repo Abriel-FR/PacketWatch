@@ -139,4 +139,7 @@ public sealed record PathSnapshot(
     /// Ajouté au lot 21 (onglet « Chemin réseau » du rapport) ; 0 avant la première découverte.
     /// </summary>
     public int Rediscoveries { get; init; }
+
+    /// <summary>Durée de vie des dernières réponses de la destination, si elle ne varie pas ; sert à <see cref="ReturnRoute"/>.</summary>
+    public int? ReplyTtl { get; init; }
 }
