@@ -581,7 +581,7 @@ public sealed class XlsxReportExporterTests : IDisposable
         Assert.Equal(XlsxReportExporter.TargetColumns, s.RowCells(header).Select(c => c.Value));
         Assert.Equal(["Passerelle · DNS", "192.168.1.254", "box.lan", "Freebox SAS", "F4:CA:E5:11:22:33", "8 s", "LAN"],
             s.RowCells(header + 1).Select(c => c.Value));
-        Assert.Equal(["Équipement voisin", "192.168.1.20", "Nom inconnu", "adresse aléatoire possible", "06:11:22:33:44:55", "3 min", "LAN"],
+        Assert.Equal(["Équipement voisin", "192.168.1.20", "Nom inconnu", "adresse aléatoire possible", "06:11:22:33:44:55", "3 min", "LAN", "Téléphone ou tablette"],
             s.RowCells(header + 2).Select(c => c.Value));
         Assert.Equal(["Repère Internet", "1.1.1.1", "one.one.one.one", "Internet"], s.RowCells(header + 3).Select(c => c.Value));
 

@@ -1,5 +1,6 @@
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Discovery;
+using PacketWatch.Core.Export;
 
 namespace PacketWatch.Core.Nearby;
 
@@ -35,6 +36,23 @@ public static class NearbyDevices
         var landmark = targets.FindIndex(t => t.Roles == TargetRoles.InternetLandmark);
         targets.InsertRange(landmark < 0 ? targets.Count : landmark, added);
         return snapshot with { Targets = targets };
+    }
+
+    /// <summary>
+    /// Donne le même nom aux adresses d'une même machine : la box répond souvent en IPv4 et en IPv6, avec un nom d'un seul
+    /// côté. La même adresse MAC désigne la même carte.
+    /// </summary>
+    public static NearbyTargetsSnapshot ShareNames(NearbyTargetsSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        return snapshot with
+        {
+            Targets = snapshot.Targets.Select(t =>
+                t.Mac is not null && NearbyText.Name(t) is null
+                && snapshot.Targets.FirstOrDefault(o => t.Mac.Equals(o.Mac) && NearbyText.Name(o) is not null) is { } same
+                    ? t with { HostName = same.HostName, Device = t.Device ?? same.Device }
+                    : t).ToArray(),
+        };
     }
 
     /// <summary>
