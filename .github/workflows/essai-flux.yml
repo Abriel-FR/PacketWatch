@@ -12,64 +12,6 @@ concurrency:
   group: essai
   cancel-in-progress: true
 jobs:
-  essai:
-    runs-on: windows-2025
-    timeout-minutes: 25
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-      - run: dotnet publish essais/flux -c Release -r win-x64 --self-contained -o C:\essai
-      - name: Pare-feu Windows actif
-        run: |
-          Set-NetFirewallProfile -All -Enabled True
-          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
-      - name: Reseau d'essai
-        timeout-minutes: 6
-        run: |
-          $env:WSL_UTF8 = '1'
-          wsl --version
-          Invoke-WebRequest https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/x86_64/alpine-minirootfs-3.22.0-x86_64.tar.gz -OutFile C:\alpine.tar.gz
-          wsl --import essai C:\wsl-essai C:\alpine.tar.gz --version 2
-          wsl -l -v
-          [IO.File]::WriteAllText('C:\reseau.sh', [IO.File]::ReadAllText("$pwd\essais\flux\reseau.sh").Replace("`r", ''))
-          Start-Process wsl -ArgumentList '-d','essai','-u','root','--','sh','/mnt/c/reseau.sh' -RedirectStandardOutput C:\reseau.log -RedirectStandardError C:\reseau.err
-          for ($i = 0; $i -lt 30; $i++) { Start-Sleep 2; wsl -d essai -- test -f /tmp/pret; if ($LASTEXITCODE -eq 0) { break } }
-          Get-Content C:\reseau.log, C:\reseau.err
-          if ($i -ge 30) { throw 'reseau d''essai absent' }
-          $ip = (Get-Content C:\ip.txt).Trim()
-          "IP WSL : $ip"
-          route add 10.77.0.0 mask 255.255.0.0 $ip
-          tracert -d -h 7 -w 1000 10.77.4.10
-          # Tout dans la meme etape : le reseau WSL disparait avec elle.
-          $pw = 'Ab1!' + [guid]::NewGuid()
-          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
-          New-LocalUser essai -Password $sec | Out-Null
-          Add-LocalGroupMember -SID S-1-5-32-545 -Member essai
-          icacls C:\essai /grant '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
-          $cred = [pscredential]::new("$env:COMPUTERNAME\essai", $sec)
-          function Essai([string[]]$a) {
-            $p = Start-Process C:\essai\Flux.exe -ArgumentList $a -Credential $cred -WorkingDirectory C:\essai -PassThru -RedirectStandardOutput C:\o.txt -RedirectStandardError C:\e.txt
-            if (-not $p.WaitForExit(110000)) { 'TROP LONG'; $p.Kill() }
-            Get-Content C:\o.txt, C:\e.txt
-          }
-          '===== A. SANS REGLE'
-          Essai 10.77.4.10, 443, 8080, 3389, 1433
-          '===== B. BOUTON AUTORISER'
-          C:\essai\Flux.exe --autoriser
-          C:\essai\Flux.exe --autoriser
-          Get-NetFirewallRule -DisplayName 'PacketWatch*' | Get-NetFirewallPortFilter | Format-Table Protocol, IcmpType
-          '===== C. AVEC REGLE'
-          Essai 10.77.4.10, 443, 8080, 1433, 3389, 1521, 5432
-          Essai 10.77.4.11, 443
-          wsl --shutdown
-          $global:LASTEXITCODE = 0
   captures:
     runs-on: windows-latest
     steps:

@@ -269,7 +269,9 @@ public sealed class TestScreenTests
     {
         if (Environment.GetEnvironmentVariable("PACKETWATCH_CAPTURES") is not { Length: > 0 } folder) return;
         System.IO.Directory.CreateDirectory(folder);
+#pragma warning disable CS0618
         window.CaptureRenderedFrame()!.Save(System.IO.Path.Combine(folder, name + ".png"));
+#pragma warning restore CS0618
     }
 
     [Fact]
