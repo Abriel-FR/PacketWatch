@@ -6,7 +6,7 @@ using System.Net.Sockets;
 using System.Security.Principal;
 using System.Text;
 
-const int TimeoutMs = 2000;
+const int TimeoutMs = 5000;
 
 Console.OutputEncoding = Encoding.UTF8;
 var admin = OperatingSystem.IsWindows() && new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
@@ -34,7 +34,7 @@ async Task PingRoute()
 
 async Task TcpRoute(int port)
 {
-    foreach (var mode in new[] { "ConnectEx", "sonde" })
+    foreach (var mode in new[] { "ConnectEx" })
     {
         Console.WriteLine($"-- tcp {target}:{port} [{mode}]");
         var lines = await Task.WhenAll(Enumerable.Range(1, max).Select(ttl => Task.Factory.StartNew(() => Probe(port, (short)ttl, mode), TaskCreationOptions.LongRunning)));
