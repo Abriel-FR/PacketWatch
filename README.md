@@ -99,6 +99,12 @@ Add a port to a test, or paste an `https://` address: the **Service** line check
 
 <img src="docs/images/en/service.png" alt="Service line: top, every step replies; bottom, port 443 does not reply, probably a firewall" width="100%">
 
+If the port is blocked, a second line under the route shows **at which level**: a device on the route (firewall, microsegmentation) or the server itself. On Windows, an optional button allows reading the routers' replies, which the computer's firewall hides by default.
+
+<img src="docs/images/en/block.png" alt="The ping reaches the destination; the connection to port 1433 stops after the second device" width="100%">
+
+PacketWatch also reports a return route that may differ from the way out. This is a lead, not proof.
+
 ### Choosing the right Wi-Fi
 
 The **Nearby networks** tab shows the Wi-Fi networks around you, the channels they use and the least busy one in your band (Windows, with a Wi-Fi card).
@@ -150,7 +156,7 @@ Changed the Wi-Fi channel, a cable or the router? The two columns, to the right 
 > Test your router first. If it replies badly, the problem is on your side (Wi-Fi, cable, card). If it replies well but `8.8.8.8` does not, look at the Internet access.
 
 > [!NOTE]
-> The executable is not signed yet: Windows SmartScreen may show a warning at first launch. See [Code signing policy](#code-signing-policy).
+> The executable is not signed yet: Windows SmartScreen may show a warning at first launch, as for any little-known program. Check the SHA-256 checksum of the file, then click “More info” and “Run anyway”. See [Code signing policy](#code-signing-policy).
 
 The user guide describes every screen. The **?** button of the application opens it in your browser, in English or French depending on the chosen language, even offline. It is also in the repository: [English](docs/user-guide.html), [français](docs/guide-utilisateur.html). GitHub does not display HTML pages: download the file, then open it in a browser.
 
@@ -217,6 +223,8 @@ Free signing by [SignPath Foundation](https://signpath.org/) is considered for l
 ```powershell
 Get-FileHash .\PacketWatch-<version>-win-x64.exe -Algorithm SHA256
 ```
+
+Antivirus scan of `PacketWatch.exe` 2.0.0: [no detection by 68 antivirus engines, on VirusTotal](https://www.virustotal.com/gui/file/e944a3945270ba7dc903c1dd2e797f5a1fb46d2ab64192be095b27bb2a465b96) (2026-12-23). It only applies to this file, not to other versions.
 
 The signing rules, the roles and the privacy policy are described in [CODE_SIGNING.md](CODE_SIGNING.md).
 

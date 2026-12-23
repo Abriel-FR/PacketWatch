@@ -192,6 +192,7 @@ public class ServiceRouteTests
         Assert.Equal(3, points.Count);
         var lane = ServiceLaneViewModel.Build(ServiceRoute.Analyze(1433, Path(), false, Replies("rrnn"))!, points);
         Assert.Equal([false, true, false], lane.Select(p => p.IsCut));
+        Assert.Equal(Lang.T("s'arrête ici", "stops here"), lane[1].Text);
     }
 
     [Fact]

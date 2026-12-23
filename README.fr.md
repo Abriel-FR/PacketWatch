@@ -99,6 +99,12 @@ Ajoutez un port à un test, ou collez une adresse `https://` : la ligne **Servic
 
 <img src="docs/images/service.png" alt="Ligne Service : en haut, toutes les étapes répondent ; en bas, le port 443 ne répond pas, un pare-feu est probable" width="100%">
 
+Si le port est bloqué, une seconde ligne sous la route montre **à quel niveau** : un équipement de la route (pare-feu, microsegmentation) ou le serveur lui-même. Sous Windows, un bouton facultatif autorise la lecture des réponses des routeurs, que le pare-feu du poste cache par défaut.
+
+<img src="docs/images/blocage.png" alt="Le ping va jusqu'à la destination ; la connexion au port 1433 s'arrête après le deuxième équipement" width="100%">
+
+PacketWatch signale aussi une route de retour peut-être différente de l'aller. C'est une piste, pas une preuve.
+
 ### Choisir le bon Wi-Fi
 
 L'onglet **Réseaux à proximité** montre les réseaux Wi-Fi autour de vous, les canaux qu'ils occupent et le plus libre de votre bande (Windows, avec une carte Wi-Fi).
@@ -150,7 +156,7 @@ Vous avez changé de canal Wi-Fi, de câble ou de box ? Les deux colonnes, à dr
 > Testez d'abord votre box. Si elle répond mal, le problème est chez vous (Wi-Fi, câble, carte). Si elle répond bien mais pas `8.8.8.8`, regardez du côté de l'accès Internet.
 
 > [!NOTE]
-> L'exécutable n'est pas encore signé : Windows SmartScreen peut afficher un avertissement au premier lancement. Voir [Signature du code](#signature-du-code-code-signing-policy).
+> L'exécutable n'est pas encore signé : Windows SmartScreen peut afficher un avertissement au premier lancement, comme pour tout programme peu connu. Vérifiez l'empreinte SHA-256 du fichier, puis cliquez sur « Informations complémentaires » et « Exécuter quand même ». Voir [Signature du code](#signature-du-code-code-signing-policy).
 
 Le guide utilisateur détaille chaque écran. Le bouton **?** de l'application l'ouvre dans votre navigateur, en français ou en anglais selon la langue choisie, même sans Internet. Il est aussi dans le dépôt : [français](docs/guide-utilisateur.html), [English](docs/user-guide.html). GitHub n'affiche pas les pages HTML : téléchargez le fichier, puis ouvrez-le dans un navigateur.
 
@@ -215,6 +221,8 @@ Une signature gratuite par [SignPath Foundation](https://signpath.org/) est envi
 ```powershell
 Get-FileHash .\PacketWatch-<version>-win-x64.exe -Algorithm SHA256
 ```
+
+Analyse antivirus de `PacketWatch.exe` 2.0.0 : [aucune détection sur 68 antivirus, sur VirusTotal](https://www.virustotal.com/gui/file/e944a3945270ba7dc903c1dd2e797f5a1fb46d2ab64192be095b27bb2a465b96) (23/12/2026). Elle ne vaut que pour ce fichier, pas pour les autres versions.
 
 Les règles de signature, les rôles et la politique de confidentialité sont décrits dans [CODE_SIGNING.md](CODE_SIGNING.md) (en anglais).
 

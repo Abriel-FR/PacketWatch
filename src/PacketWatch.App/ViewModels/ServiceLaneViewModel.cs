@@ -61,7 +61,7 @@ public sealed partial class ServiceLaneViewModel : ObservableObject
             var isDestination = i == pingPoints.Count - 1;
             var isReached = goesThrough || (!isDestination && i <= last);
             var isLast = route.StopsAfterLast && i == last;
-            return new LanePoint(ServiceRouteText.Point(route, p.IsComputer, isDestination, isReached, isLast), p.IsKey, isReached,
+            return new LanePoint(ServiceRouteText.Point(route, p.IsComputer, isDestination, isReached, isLast, p.IsGroup), p.IsKey, isReached,
                 isDestination && route.Verdict == ServiceRouteVerdict.RefusedAtServer, isLast);
         })];
     }

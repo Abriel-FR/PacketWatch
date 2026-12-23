@@ -157,6 +157,10 @@ figcaption b{color:var(--muted)}
 .app h6{margin:0 0 6px;font:600 13.5px/1.3 var(--f-body);color:var(--fg)} .app h6.syn{border-top:1px solid var(--line);margin-top:8px;padding-top:9px}
 .app .side{padding:10px 14px} .app .side p{margin:0 0 5px;font-size:12px;line-height:1.45}
 .rc{display:grid;grid-template-columns:62px minmax(0,1fr);font-size:12px;line-height:1.4;margin-bottom:6px} .rc .h{font-family:var(--f-mono);font-size:11px;color:var(--muted)} .rc b,.rc div span{display:block} .rc div span{color:var(--muted)}
+.lane{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:start} .lane+.lane{margin-top:12px}
+.lane>em{font-style:normal;font-size:11px;color:var(--muted);line-height:1.35;padding-top:2px} .lane>em b{display:block;color:var(--fg);font-size:12px}
+.pt.stop::before{background:repeating-linear-gradient(90deg,var(--lost) 0 5px,transparent 5px 10px)} .pt.none::before{background:none} .pt.none i{background:var(--panel);box-shadow:0 0 0 2px var(--dim)}
+.pt .cut{position:absolute;left:calc(50% - 4px);top:1px;width:19px;height:19px;border-radius:50%;background:var(--panel);color:var(--lost);font:700 15px/18px var(--f-body);text-align:center;box-shadow:0 0 0 2px var(--lost)}
 .foot{display:flex;justify-content:space-between;flex-wrap:wrap;padding-left:24px;border-top:1px solid var(--line);background:#0F141B} .app .foot .legend,.app .foot .stats{border:0;padding-left:12px}
 .svc{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;white-space:nowrap}
 #serviceMock .svc:last-child{border-bottom:0}
@@ -414,7 +418,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   </ul>
   <h3>Nouveautés de la version 1.2</h3>
   <ul>
-    <li><strong>Tester un service</strong> : un site ou un serveur ne répond pas ? La ligne <em>Service</em> du test vérifie DNS, ping, port puis HTTPS dans l'ordre, et désigne l'étape qui bloque avec une piste. Voir <a href="#service">Tester un service</a>.</li>
+    <li><strong>Tester un service</strong> : un site ou un serveur ne répond pas ? La ligne <em>Service</em> du test vérifie DNS, ping, port puis HTTPS dans l'ordre, et désigne l'étape qui bloque avec une piste. Si le port est bloqué, la route montre à quel équipement. Voir <a href="#service">Tester un service</a>.</li>
     <li><strong>Nouvel écran de test</strong> : la <a href="#fenetre">route</a> complète en haut, « Ce qui s'est passé » et une synthèse à côté de la grille.</li>
     <li><strong>Tous les points</strong> : box, opérateur, Internet et destination interrogés au même instant, dans la même grille. Cette vue remplace l'onglet « Diagnostic multi-cibles ». Voir <a href="#points">Tous les points</a>.</li>
     <li><strong>Langue</strong> : deux drapeaux et un interrupteur, en haut à droite.</li>
@@ -749,6 +753,8 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <li>L'<strong>encart d'explication</strong> sous les sauts traduit la situation en clair (« pertes à partir du saut 3 », « le routeur limite ses réponses »).</li>
     <li>Le séparateur se glisse à la souris : plus le panneau est large, plus ses mini-grilles remontent loin. Double-clic : largeur par défaut. La largeur est commune à tous les onglets.</li>
   </ul>
+  <h3 id="retour">Route de retour peut-être différente</h3>
+  <p>Les réponses n'empruntent pas toujours la même route que l'aller (routage asymétrique), ce qui gêne certains pare-feu. PacketWatch estime le nombre de routeurs traversés au retour d'après la réponse au ping. À partir de 3 routeurs d'écart avec l'aller, un encadré bleu le signale sous le chemin. C'est une piste à vérifier avec l'équipe réseau, pas une preuve : l'estimation suppose un réglage courant du serveur. En IPv6, Windows ne donne pas cette information.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -966,6 +972,34 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <tr><td class="nw"><strong>HTTPS</strong></td><td>le certificat est valide et le site répond</td><td>certificat expiré, établi pour un autre nom ou inconnu du poste ; erreur du serveur (code 500 et plus)</td></tr>
     </tbody>
   </table></div>
+  <h3 id="blocage">Voir où le port est bloqué</h3>
+  <p>Une fois le port testé, une seconde ligne apparaît sous la route du ping : elle suit la connexion elle-même, d'équipement en équipement. Une croix rouge marque l'endroit où elle s'arrête, et le panneau <strong>Chemin réseau</strong> s'ouvre avec le ping et le port côte à côte. C'est ainsi que se repère un pare-feu ou une règle de microsegmentation : le ping passe, le port non.</p>
+  <figure>
+    <div class="scroll"><div class="win" style="min-width:860px" id="laneMock">
+      <div style="padding:14px 16px 12px">
+        <div class="lane"><em><b>Ping</b>va au bout</em><div class="route"><div class="pt key " style="--c:var(--good)"><i></i><b>Ce poste</b><span class="ip">10.10.1.50</span><span>Ethernet, 1 Gb/s</span></div><div class="pt key " style="--c:var(--good)"><i></i><b>Passerelle</b><span class="ip">10.10.1.1</span><span>1,0 ms, perte 0 %</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relais</b><span class="ip">10.0.0.2</span><span>3,0 ms, perte 0 %</span></div><div class="pt " style="--c:var(--good)"><i></i><b>Relais</b><span class="ip">10.0.8.1</span><span>4,0 ms, perte 0 %</span></div><div class="pt key last " style="--c:var(--good)"><i></i><b>Destination</b><span class="ip">10.20.4.15</span><span>6,0 ms, perte 0 %</span></div></div></div>
+        <div class="lane"><em><b>Port 1433</b>s'arrête en route</em><div class="route"><div class="pt key " style="--c:var(--good)"><i></i><span>départ du flux</span></div><div class="pt key " style="--c:var(--good)"><i></i><span>laisse passer</span></div><div class="pt stop" style="--c:var(--good)"><i></i><span class="cut">×</span><span>dernier à répondre</span></div><div class="pt none" style="--c:var(--dim)"><i></i><span>rien reçu</span></div><div class="pt key last none" style="--c:var(--dim)"><i></i><span>aucune réponse</span></div></div></div>
+      </div>
+    </div></div>
+    <figcaption><b>Fig. 11</b> · en haut, la route du ping ; en bas, la connexion au port 1433, bloquée sur 10.0.0.2 ou juste après</figcaption>
+  </figure>
+  <div class="tbl"><table>
+    <thead><tr><th>Conclusion</th><th>Ce que cela veut dire</th></tr></thead>
+    <tbody>
+      <tr><td class="nw"><strong>Le flux passe</strong></td><td>le port accepte la connexion ; cherchez du côté de l'application ou du compte</td></tr>
+      <tr><td class="nw"><strong>Refusé au niveau du serveur</strong></td><td>service arrêté, mauvais port, ou pare-feu du serveur qui refuse</td></tr>
+      <tr><td class="nw"><strong>Refusé avant le serveur</strong></td><td>un équipement de la route refuse ce port ; le serveur n'a rien vu</td></tr>
+      <tr><td class="nw"><strong>Le flux se perd à partir de…</strong></td><td>plus rien après cet équipement alors que le ping va plus loin : filtrage probable sur lui ou juste après</td></tr>
+      <tr><td class="nw"><strong>Le flux se perd devant le serveur</strong></td><td>tous les relais répondent, pas le serveur : son pare-feu ou la microsegmentation, le plus souvent</td></tr>
+      <tr><td class="nw"><strong>Bloqué, endroit inconnu</strong></td><td>le port ne répond pas et ce poste ne peut pas lire les réponses des routeurs</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>Un pare-feu qui bloque est souvent le dernier équipement qui répond : d'où « sur cet équipement ou juste après ».</li>
+    <li>Quand le port est bloqué, PacketWatch envoie une demande de connexion par équipement de la route. Quand il répond, rien de plus n'est envoyé.</li>
+    <li>Il faut Windows 10 version 2004 ou plus récent. Sinon, la ligne <strong>Service</strong> donne seulement l'étape qui bloque.</li>
+  </ul>
+  <div class="note-box tip"><b>« Autoriser ces réponses… »</b>Par défaut, le pare-feu Windows jette les réponses des routeurs : PacketWatch sait alors qu'un port est bloqué, pas toujours où. Ce bouton ajoute une règle qui laisse entrer deux messages des routeurs (ICMPv4, types 3 et 11) ; Windows demande l'accord d'un administrateur, une seule fois par poste. C'est facultatif, aucun port n'est ouvert, et la règle « PacketWatch - router replies (ICMPv4) » se supprime dans les règles de trafic entrant du pare-feu Windows.</div>
   <h3>Quel port ?</h3>
   <p><code>443</code> site web · <code>3389</code> bureau à distance · <code>445</code> partage de fichiers Windows · <code>22</code> SSH · <code>9100</code> imprimante. L'étape HTTPS se fait pour les ports 443 et 8443. Pour un site sécurisé sur un autre port, tapez l'adresse complète : <code>https://srv-01:9443</code>.</p>
   <ul>
@@ -987,7 +1021,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
         <span class="tab plus">+</span><span class="tab plus" style="align-self:stretch;outline:2px solid var(--host);outline-offset:-3px;border-radius:7px"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M0,1 H4.6 L6,2.6 H12 V11 H0 Z"/></svg></span><span class="tab plus" style="align-self:stretch"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M0,1 H5 V11 H0 Z M7,1 H12 V11 H7 Z M8.2,2.2 V9.8 H10.8 V2.2 Z"/></svg></span><span class="sp"></span></div>
       <div class="cmp" style="padding:0"><div class="saved"><b>Instantané en lecture seule</b><span class="k-muted">Ce test vient d'un fichier : il ne peut être ni relancé ni modifié. Pour refaire un test, ouvrez un nouvel onglet avec « + ».</span></div></div>
     </div></div>
-    <figcaption><b>Fig. 11</b> · le dossier, entouré en bleu, rouvre un test enregistré dans son propre onglet</figcaption>
+    <figcaption><b>Fig. 12</b> · le dossier, entouré en bleu, rouvre un test enregistré dans son propre onglet</figcaption>
   </figure>
   <ul>
     <li><span class="ui">Enregistrer</span>, à gauche de l'export, écrit un fichier <code>.pwtest</code>. Rien n'est enregistré automatiquement. Le test peut être en cours : il continue, et le fichier contient les mesures reçues jusqu'à l'enregistrement.</li>
@@ -1017,7 +1051,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
       <div class="box"><h6>Où ça change</h6><div class="pts"><div class="src"><div class="rail"><i></i></div><b>Box</b><span class="v">192.168.1.254</span><span class="v"><i class="c r"></i>3,00 % · 9,0 ms</span><span class="v"><i class="c"></i>0,00 % · 2,0 ms</span><span class="k-good">Le changement est ici</span></div><div class=""><div class="rail"><i></i></div><b>Opérateur</b><span class="v">203.0.113.1</span><span class="v"><i class="c r"></i>3,00 % · 16 ms</span><span class="v"><i class="c"></i>0,00 % · 6,0 ms</span><span class="k-good">même écart</span></div><div class=""><div class="rail"><i></i></div><b>Internet</b><span class="v">1.1.1.1</span><span class="v"><i class="c r"></i>3,00 % · 21 ms</span><span class="v"><i class="c"></i>0,00 % · 9,0 ms</span><span class="k-good">même écart</span></div><div class=""><div class="rail"><i></i></div><b>Destination</b><span class="v">8.8.8.8</span><span class="v"><i class="c r"></i>3,00 % · 24 ms</span><span class="v"><i class="c"></i>0,00 % · 11 ms</span><span class="k-good">même écart</span></div></div></div>
       <div class="box"><h6>Chemins côte à côte</h6><p>2 équipements différents. L'opérateur change parfois de route sans que vous ayez rien modifié.</p><div class="rt"><div class="hp"><span class="k-muted">1</span><b>Box</b><span class="v">192.168.1.254</span><span class="k-muted">9,0 ms · perte 3 %</span></div><em class="k-good">plus rapide</em><div class="hp"><span class="k-muted">1</span><b>Box</b><span class="v">192.168.1.254</span><span class="k-muted">2,0 ms · perte 0 %</span></div><div class="hp"><span class="k-muted">2</span><b>Opérateur</b><span class="v">203.0.113.1</span><span class="k-muted">16 ms · perte 3 %</span></div><em class="k-good">plus rapide</em><div class="hp"><span class="k-muted">2</span><b>Opérateur</b><span class="v">203.0.113.1</span><span class="k-muted">6,0 ms · perte 0 %</span></div><div class="hp"><span class="k-muted">3</span><b>Relais</b><span class="v">198.51.100.68</span><span class="k-muted">19 ms · perte 3 %</span></div><em class="k-medium">remplacé</em><div class="hp"><span class="k-muted">3</span><b>Relais</b><span class="v">198.51.100.21</span><span class="k-muted">8,0 ms · perte 0 %</span></div><div class="hp"><span class="k-muted">4</span><b>Relais</b><span class="v">198.51.100.90</span><span class="k-muted">21 ms · perte 3 %</span></div><em class="k-medium">disparu</em><span class="k-muted" style="padding:5px 10px">absent de ce test</span><div class="hp"><span class="k-muted">5</span><b>Destination</b><span class="v">8.8.8.8</span><span class="k-muted">24 ms · perte 3 %</span></div><em class="k-good">plus rapide</em><div class="hp"><span class="k-muted">4</span><b>Destination</b><span class="v">8.8.8.8</span><span class="k-muted">11 ms · perte 0 %</span></div></div></div>
     </div></div></div>
-    <figcaption><b>Fig. 12</b> · la box perdait déjà des pings dans la référence, plus dans le test comparé (données fictives)</figcaption>
+    <figcaption><b>Fig. 13</b> · la box perdait déjà des pings dans la référence, plus dans le test comparé (données fictives)</figcaption>
   </figure>
   <h3>Lire la conclusion</h3>
   <ul>

@@ -14,6 +14,7 @@ using PacketWatch.Core.Localization;
 using PacketWatch.Core.NetworkPath;
 using PacketWatch.Core.Saving;
 using PacketWatch.Core.Service;
+using PacketWatch.Core.Session;
 using PacketWatch.Core.Statistics;
 
 namespace PacketWatch.UiTests;
@@ -40,7 +41,7 @@ public sealed class TestScreenTests
         await session.Dispatch(() =>
         {
             Lang.Use(language);
-            var vm = new MainWindowViewModel(new ShownTest.Factory(), a => Dispatcher.UIThread.Post(a), null,
+            var vm = new MainWindowViewModel(service is null ? new ShownTest.Factory() : new ShownTest.Factory(StabilityState.Stable), a => Dispatcher.UIThread.Post(a), null,
                 new ShownTest.NoTargets(), new ShownTest.NoWifi(), null, new ShownTest.NoCards(),
                 serviceTester: service, routeTracer: route, routerReplies: permission);
             var window = new MainWindow { DataContext = vm, Width = width, Height = height };
@@ -228,6 +229,10 @@ public sealed class TestScreenTests
         var texts = VisibleTexts(window);
         Assert.Contains("1433", string.Join('|', texts), StringComparison.Ordinal);
         Assert.Contains(tab.Path.ConclusionTitle, texts);
+        Assert.Contains(Lang.T("Service bloqué", "Service blocked"), texts);
+        Assert.Equal(StabilityState.Outage, tab.Stability);   // pastille rouge de l'onglet
+        Assert.Contains(tab.Path.ReturnDetail, texts);
+        Assert.Contains("20", tab.Path.ReturnDetail, StringComparison.Ordinal);
         Assert.Equal(12, tab.Path.PortHops.Count);
         Assert.Equal(4, tab.Path.PortHops.ToList().FindIndex(h => h.IsCut));
         tab.Path.ToggleCompareCommand.Execute(null);
@@ -254,6 +259,8 @@ public sealed class TestScreenTests
             Assert.Contains("Bloqué, endroit inconnu", VisibleTexts(window));
             var allow = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "AllowRepliesButton" && b.IsEffectivelyVisible);
             Assert.Equal(1, service.Runs);
+            var footer = InWindow(window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == tab.LostOfSentText), window).Top;
+            Assert.True(InWindow(allow, window).Bottom < footer, "bouton caché par une longue route");
 
             allow.Command!.Execute(null);
             WaitFor(() => result == PermissionResult.Granted ? service.Runs == 2 : tab.Service.PermissionText is not null);

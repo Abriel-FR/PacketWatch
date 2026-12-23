@@ -105,7 +105,7 @@ internal static class ServiceRouteText
     // ── Points de la ligne et tableau ────────────────────────────────────
 
     /// <summary>État d'un point de la ligne du port.</summary>
-    public static string Point(ServiceRoute route, bool isComputer, bool isDestination, bool isReached, bool isLast)
+    public static string Point(ServiceRoute route, bool isComputer, bool isDestination, bool isReached, bool isLast, bool isGroup = false)
     {
         if (isComputer) return isLast ? Lang.T("bloqué juste après", "blocked just after") : Lang.T("départ du flux", "traffic starts");
         if (isDestination)
@@ -123,6 +123,7 @@ internal static class ServiceRouteText
         var refused = route.Verdict == ServiceRouteVerdict.RefusedOnTheWay;
         if (!isReached) return refused ? Lang.T("pas atteint", "not reached") : Lang.T("rien reçu", "nothing received");
         if (!isLast) return Lang.T("laisse passer", "lets through");
+        if (isGroup) return Lang.T("s'arrête ici", "stops here");   // le tableau dit sur quel équipement du groupe
         return !refused ? Lang.T("dernier à répondre", "last to reply")
             : route.RefusedBy is not null ? Lang.T("refuse le port", "refuses the port")
             : Lang.T("refus juste après", "refused just after");

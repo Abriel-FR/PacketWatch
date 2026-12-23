@@ -172,11 +172,12 @@
       </ItemsControl>
     </ScrollViewer>
 
-    <!-- Port bloqué : ping et port côte à côte, puis la conclusion ; l'ensemble défile dans une fenêtre basse -->
+    <!-- Port bloqué : la conclusion d'abord, visible sans défiler même sur une longue route, puis ping et port côte à côte -->
     <ScrollViewer x:Name="PortComparison" Grid.Row="1" Grid.RowSpan="4" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsComparing}">
       <StackPanel Margin="0,0,14,0" Spacing="12">
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Conclusion}" />
         <StackPanel>
-          <Grid ColumnDefinitions="22,*,72,100" ColumnSpacing="10" Margin="6,0,6,6">
+          <Grid ColumnDefinitions="22,*,64,118" ColumnSpacing="10" Margin="6,0,6,6">
             <TextBlock Classes="muted" FontSize="11" Text="#" />
             <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{x:Static l:Ui.Device}" />
             <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="Ping" />
@@ -188,9 +189,9 @@
                 <StackPanel>
                   <Rectangle Classes="cut" Height="2" IsVisible="{Binding IsCut}" />
                   <Rectangle Height="1" Fill="#2A323B" IsVisible="{Binding !IsCut}" />
-                  <Grid ColumnDefinitions="22,*,72,100" ColumnSpacing="10" Margin="6,5">
-                    <TextBlock Classes="muted mono" Text="{Binding Number}" />
-                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Address}" TextTrimming="CharacterEllipsis" />
+                  <Grid ColumnDefinitions="22,*,64,118" ColumnSpacing="10" Margin="6,5">
+                    <TextBlock Classes="muted mono" Text="{Binding Number}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Address}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     <TextBlock Grid.Column="2" Text="{Binding Ping}" Foreground="{Binding PingTone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
                     <TextBlock Grid.Column="3" Text="{Binding Port}" Foreground="{Binding PortTone, Converter={x:Static v:ToneBrushConverter.Instance}}" />
                   </Grid>
@@ -199,7 +200,6 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
-        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource Conclusion}" />
       </StackPanel>
     </ScrollViewer>
 

@@ -38,6 +38,9 @@ internal sealed record RoutePoint(string Name, string Address, string Detail, Ro
 
     /// <summary>Premier équipement du point (ou du groupe) ; 0 pour ce poste et la destination.</summary>
     public int FirstHop { get; init; }
+
+    /// <summary>Plusieurs équipements réunis en un point.</summary>
+    public bool IsGroup { get; init; }
 }
 
 /// <summary>Mesures lues pour dessiner la route.</summary>
@@ -342,7 +345,7 @@ public sealed partial class RouteViewModel : ObservableObject
         var detail = answering.Length == 0 ? NoReply
             : Measure(answering[^1].Hop.Statistics.AvgRttMs, answering.Max(s => s.Hop.RecentLossPercent));
         return new RoutePoint(name, "", detail, group.Max(s => s.Point.Tone), false,
-            string.Join(Environment.NewLine, group.Select(s => s.Point.Tooltip))) { FirstHop = group[0].Hop.Number };
+            string.Join(Environment.NewLine, group.Select(s => s.Point.Tooltip))) { FirstHop = group[0].Hop.Number, IsGroup = true };
     }
 
     // ── Textes ───────────────────────────────────────────────────────────
