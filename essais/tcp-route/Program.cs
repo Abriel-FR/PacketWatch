@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 
@@ -50,8 +49,9 @@ async Task TcpRoute(int port)
 (int Ttl, string Text, bool End) Probe(int port, short ttl, string mode)
 {
     using var socket = new Socket(target.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { Ttl = ttl };
-    var set = Native.WSASetFailConnectOnIcmpError(socket.Handle, 1);
-    var option = set == 0 ? "" : $" [option refusee : {Marshal.GetLastPInvokeError()}]";
+    var option = "";
+    try { socket.SetRawSocketOption(6, 18, BitConverter.GetBytes(1)); }   // TCP_FAIL_CONNECT_ON_ICMP_ERROR
+    catch (SocketException ex) { option = $" [option refusee : {ex.SocketErrorCode}]"; }
 
     var start = Stopwatch.GetTimestamp();
     var error = "SansReponse";
@@ -96,16 +96,11 @@ static string Icmp(Socket socket)
     var info = new byte[36];
     try
     {
-        if (Native.WSAGetIcmpErrorInfo(socket.Handle, info) != 0) return $"aucun ({(SocketError)Marshal.GetLastPInvokeError()})";
+        socket.GetRawSocketOption(6, 19, info);   // TCP_ICMP_ERROR_INFO
     }
+    catch (SocketException ex) { return $"aucun ({ex.SocketErrorCode})"; }
     catch (ObjectDisposedException) { return "socket fermee"; }
     if (info.All(x => x == 0)) return "vide";
     var v6 = BitConverter.ToUInt16(info, 0) == 23;
     return $"{new IPAddress(v6 ? info.AsSpan(8, 16) : info.AsSpan(4, 4))} type={info[32]} code={info[33]}";
-}
-
-internal static class Native
-{
-    [DllImport("ws2_32.dll", SetLastError = true)] internal static extern int WSASetFailConnectOnIcmpError(nint socket, uint enabled);
-    [DllImport("ws2_32.dll", SetLastError = true)] internal static extern int WSAGetIcmpErrorInfo(nint socket, byte[] info);
 }
