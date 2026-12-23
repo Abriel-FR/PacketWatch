@@ -116,6 +116,12 @@ public class MacVendorLookupTests
         Assert.Equal(1, opened);
     }
 
+    /// <summary>La base du dépôt est dans <c>PacketWatch.Core</c>, quel que soit le système qui compile (absente des releases jusqu'à la 2.0.0).</summary>
     [Fact]
-    public void Embedded_database_loads_without_exception() => _ = new MacVendorLookup().Lookup(Mac("f4:ca:e5:00:00:01"));
+    public void Embedded_database_is_present_and_readable()
+    {
+        var db = new MacVendorLookup();
+        Assert.True(db.Count > 10_000, $"Base embarquée absente ou incomplète : {db.Count} préfixes.");
+        Assert.Equal("FREEBOX SAS", db.Lookup(Mac("f4:ca:e5:00:00:01")).Vendor);
+    }
 }
