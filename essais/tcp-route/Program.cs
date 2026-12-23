@@ -34,7 +34,7 @@ async Task PingRoute()
 
 async Task TcpRoute(int port)
 {
-    foreach (var mode in new[] { "ConnectEx", "connect", "sonde" })
+    foreach (var mode in new[] { "ConnectEx", "sonde" })
     {
         Console.WriteLine($"-- tcp {target}:{port} [{mode}]");
         var lines = await Task.WhenAll(Enumerable.Range(1, max).Select(ttl => Task.Factory.StartNew(() => Probe(port, (short)ttl, mode), TaskCreationOptions.LongRunning)));

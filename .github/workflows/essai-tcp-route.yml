@@ -8,6 +8,9 @@ permissions:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_NOLOGO: '1'
+concurrency:
+  group: essai
+  cancel-in-progress: true
 jobs:
   essai:
     runs-on: windows-2025
@@ -28,6 +31,7 @@ jobs:
           Set-NetFirewallProfile -All -Enabled True
           Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
       - name: Reseau d'essai
+        timeout-minutes: 6
         run: |
           $env:WSL_UTF8 = '1'
           wsl --version
@@ -51,7 +55,8 @@ jobs:
           icacls C:\essai /grant '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
           $cred = [pscredential]::new("$env:COMPUTERNAME\essai", $sec)
           function Essai([string[]]$a) {
-            Start-Process C:\essai\TcpRoute.exe -ArgumentList $a -Credential $cred -WorkingDirectory C:\essai -Wait -RedirectStandardOutput C:\o.txt -RedirectStandardError C:\e.txt
+            $p = Start-Process C:\essai\TcpRoute.exe -ArgumentList $a -Credential $cred -WorkingDirectory C:\essai -PassThru -RedirectStandardOutput C:\o.txt -RedirectStandardError C:\e.txt
+            if (-not $p.WaitForExit(60000)) { 'TROP LONG'; $p.Kill() }
             Get-Content C:\o.txt, C:\e.txt
           }
           '===== PARE-FEU WINDOWS ACTIF'
@@ -65,4 +70,5 @@ jobs:
           C:\essai\TcpRoute.exe 10.77.4.10 6 443
           '===== TRACE'
           Get-Content C:\trace.txt
+          wsl --shutdown
           $global:LASTEXITCODE = 0
