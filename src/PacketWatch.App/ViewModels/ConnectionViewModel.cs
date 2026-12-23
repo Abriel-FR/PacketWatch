@@ -23,6 +23,9 @@ public sealed partial class ConnectionViewModel : ObservableObject
         Show(null);
     }
 
+    /// <summary>Dernier contrôle terminé ; <c>null</c> avant le premier.</summary>
+    public ConnectionReport? Report { get; private set; }
+
     public bool IsAvailable => _checker is not null;
 
     [ObservableProperty] public partial string Title { get; private set; } = "";
@@ -53,6 +56,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         {
             var report = await _checker.CheckAsync(cts.Token);
             if (cts.IsCancellationRequested) return;
+            Report = report;
             Show(report);
             TimeText = Lang.T($"Vérifié à {DateTime.Now:HH:mm:ss}", $"Checked at {DateTime.Now:HH:mm:ss}");
         }

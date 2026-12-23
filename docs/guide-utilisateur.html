@@ -284,15 +284,13 @@ td.nw{white-space:nowrap}
 /* Wi-Fi */
 .wf{min-width:760px}
 .wf .mt{margin:0}.wf tr.own td{background:rgba(88,166,255,.08)}.wf .more{color:var(--dim)}
-.wf .con{background:#1F3A26;color:#56D364;border-radius:3px;padding:1px 6px;font:500 10.5px var(--f-body)}
+.wf .con{color:var(--host);font-size:11.5px;margin-left:6px}
+.adv{display:flex;align-items:center;gap:24px;padding:14px 12px}.adv>div{flex:1}.adv h5{margin:0;font:600 18px var(--f-body)}.adv h5 i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--bad);margin-right:9px}.adv p{margin:4px 0 0;font-size:12.5px;max-width:none;color:var(--muted)}
 .sb{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-right:4px}.sb i{width:3px}
-.occ{padding:12px;border-top:1px solid var(--line)}.occ h5{margin:0 0 8px;font:600 13.5px var(--f-body)}
-.occ p{margin:10px 0 0;font-size:12.5px;max-width:none;color:#C9D1D9}
-.occ2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:24px}
+.occ{padding:12px;background:#1B2129}.occt{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:12.5px}.occt span:first-of-type{margin-left:auto;color:var(--muted)}
+.occ2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:24px}
 .cn{font-size:11.5px;color:var(--muted);min-height:36px}.cn b{color:var(--fg);font-weight:500}
-.cbs{display:flex;gap:3px}.cb{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:92px;text-align:center;min-width:0}
-.cb i{border-radius:2px 2px 0 0}.cb small{font-size:10px;color:var(--muted);line-height:1.3}
-.cb em{font:500 9px/1 var(--f-mono);color:var(--muted);border-top:1px solid var(--line);padding-top:5px}
+.occ svg{display:block;width:100%;height:auto;font:10.5px var(--f-body)}.occ text{fill:#94A0AB}.occ .nm{fill:#D5DBE1}.occ .hi{fill:#fff;font-weight:600;font-size:11.5px}
 #wifiBands svg,#wifiOverlap svg{display:block;width:100%;height:auto}
 #wifiBands text,#wifiOverlap text{font:500 12px var(--f-body);fill:var(--fg)}
 #wifiBands text.b{font-weight:600;font-size:14px}#wifiBands text.i{fill:#fff}
@@ -884,15 +882,16 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     <div>
       <h4>Onglet Wi-Fi <span class="muted" style="font-weight:400">(Windows, carte Wi-Fi)</span></h4>
       <ul>
-        <li>Pour chaque réseau : SSID, signal, bande et canal, sécurité (Ouvert en orange), largeur, norme, débit max annoncé, fabricant et modèle.</li>
+        <li><strong>En haut</strong>, un conseil sur votre canal et les caractéristiques du réseau connecté, avec <span class="ui">Tester la box</span>.</li>
+        <li><strong>Canaux autour de vous</strong> : une bosse par point d'accès, le vôtre en bleu. Survolez une bosse pour lire les réseaux présents à cet endroit. Voir <a href="#wifi">Choisir la bonne fréquence Wi-Fi</a>.</li>
+        <li><strong>Réseaux</strong> : du signal le plus fort au plus faible, avec bande et canal, largeur, sécurité (Ouvert en orange), norme, débit max. annoncé et fabricant. Une fenêtre étroite montre moins de colonnes.</li>
         <li>Signal : −60 dBm ou mieux = bon ; −60 à −70 = moyen ; −70 à −80 = faible ; en dessous = très faible.</li>
-        <li>Le réseau connecté est surligné, avec <span class="ui">Tester la passerelle</span>.</li>
-        <li><strong>Occupation des canaux</strong> : nombre de points d'accès par canal, le vôtre en bleu, et le canal le plus libre. Voir <a href="#wifi">Choisir la bonne fréquence Wi-Fi</a>.</li>
+        <li>La bande 6 GHz n'apparaît que si un réseau y est capté.</li>
       </ul>
     </div>
   </div>
   <div class="note-box"><b>Comment les appareils sont reconnus</b>À l'ouverture de l'accueil et à chaque <span class="ui">Actualiser</span>, PacketWatch demande une fois à la ronde « qui est là ? » (mDNS et UPnP), comme un téléphone qui cherche une imprimante, puis écoute trois secondes. Il ne balaie aucune adresse. Un appareil éteint, en veille ou qui ne s'annonce pas reste un « équipement voisin », ou n'apparaît pas.</div>
-  <p class="muted">Onglet Wi-Fi vide ? Le message donne la raison : pas de carte Wi-Fi, service Wi-Fi arrêté (PC fixe, serveur), localisation refusée par Windows (voir FAQ) ou Linux.</p>
+  <p class="muted">Analyse Wi-Fi impossible ? L'onglet en donne la raison et ce que vous pouvez faire : pas de carte Wi-Fi, service Wi-Fi arrêté (PC fixe, serveur), localisation refusée par Windows (voir FAQ) ou Linux. Relié par câble, le poste peut quand même tester la box d'un clic.</p>
 </section>
 
 <!-- ================================================================ -->
@@ -907,10 +906,11 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <figcaption><b>Fig. 6</b> · un immeuble : votre réseau (en bleu) partage le canal 6 avec quatre autres, alors que le canal 11 est presque libre</figcaption></figure>
   <ul>
     <li><strong>Signal</strong> : au-dessous de −70 dBm, rapprochez-vous de la box ou ajoutez une borne avant de chercher un meilleur canal.</li>
-    <li><strong>Hauteur d'une barre</strong> : nombre de points d'accès qui se chevauchent sur ce canal. <span class="k-host">Bleu</span> = votre canal, <span class="k-medium">jaune</span> = 2 réseaux, <span class="k-bad">orange</span> = 3 ou plus.</li>
-    <li><strong>Phrase du bas</strong> : elle indique le canal le moins encombré de votre bande. En 2,4 GHz, seuls les canaux 1, 6 et 11 sont proposés.</li>
+    <li><strong>Une bosse</strong> par point d'accès : plus elle est haute, plus son signal est fort ; plus elle est large, plus il occupe de canaux. Deux bosses qui se recouvrent se gênent. <span class="k-host">Bleu</span> = votre réseau.</li>
+    <li><strong>Conseil en haut</strong> : il compare votre canal aux autres, à la même largeur, et nomme le plus libre s'il y a mieux. En 2,4 GHz, seuls les canaux 1, 6 et 11 sont proposés. À égalité en 5 GHz, un canal sans radar passe d'abord.</li>
+    <li>Un second nom émis par votre box (réseau invité) ne compte pas comme un voisin : il la suivrait sur un autre canal.</li>
   </ul>
-  <div class="note-box"><b>Limites du relevé</b>PacketWatch compte les réseaux, pas leur trafic : un seul voisin très actif peut gêner plus que trois réseaux au repos. Il ne voit ni le Bluetooth ni les micro-ondes. Une carte Wi-Fi limitée au 2,4 GHz ne montre pas les réseaux 5 et 6 GHz, et le graphique ne couvre pas la bande 6 GHz.</div>
+  <div class="note-box"><b>Limites du relevé</b>PacketWatch compte les réseaux, pas leur trafic : un seul voisin très actif peut gêner plus que trois réseaux au repos. Il ne voit ni le Bluetooth ni les micro-ondes. Une carte Wi-Fi limitée au 2,4 GHz ne montre pas les réseaux 5 et 6 GHz.</div>
 
   <h3>2. Choisir la bande</h3>
   <p>Plus la fréquence est haute, plus le débit possible est élevé et moins le signal traverse les murs.</p>
@@ -938,7 +938,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
 
   <h3>4. Vérifier le résultat</h3>
   <ol>
-    <li><strong>Avant</strong> de toucher à la box, lancez un test vers elle avec la carte Wi-Fi (<span class="ui">Tester la passerelle</span>) pendant 5 à 10 minutes, puis cliquez sur <span class="ui">Enregistrer</span>.</li>
+    <li><strong>Avant</strong> de toucher à la box, lancez un test vers elle avec la carte Wi-Fi (<span class="ui">Tester la box</span>) pendant 5 à 10 minutes, puis cliquez sur <span class="ui">Enregistrer</span>.</li>
     <li>Changez la bande, le canal ou la largeur dans l'interface de la box. <strong>Un seul réglage à la fois</strong>. Le Wi-Fi se coupe quelques instants.</li>
     <li><strong>Après</strong>, lancez le même test dans un nouvel onglet, au même endroit et aussi longtemps, enregistrez-le, puis <a href="#comparer">comparez les deux fichiers</a>.</li>
     <li>Refaites un relevé le soir : c'est souvent là que les voisins sont actifs.</li>
@@ -1315,22 +1315,31 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     const f=(b,c)=>b===2?2407+5*c:5000+5*c;
     const span=n=>{if(n.w<=20)return [f(n.b,n.c)-10,f(n.b,n.c)+10];
       const base=n.c>=149?149:n.c>=100?100:36,k=n.w/20,first=base+Math.floor((n.c-base)/4/k)*k*4,lo=f(n.b,first)-10;return [lo,lo+n.w];};
-    const chart=(b,name,verdict)=>{
-      const bars=CH[b].map(c=>{const lo=f(b,c)-10,hi=f(b,c)+10,on=nets.filter(n=>n.b===b&&span(n)[0]<hi&&lo<span(n)[1]);
-        const own=nets.some(n=>n.own&&n.b===b&&span(n)[0]<=lo&&hi<=span(n)[1]);
-        const col=own?'var(--host)':on.length>=3?'var(--bad)':on.length===2?'var(--medium)':'var(--dim)';
-        return '<span class="cb"><small>'+(on.length||'')+'</small><i style="height:'+on.length*7+'px;background:'+col+'"></i><em>'+c+'</em></span>';}).join('');
-      return '<div><div class="cn"><b>'+name+'</b> · '+verdict+'</div><div class="cbs">'+bars+'</div></div>';};
+    const chart=(b,name,caption,w)=>{
+      const H=200,y0=H-34,top=24,L=32,iw=w-L-6,Y=r=>y0-(r+90)/50*(y0-top),u=iw/CH[5].length;let o='';const lab=[];
+      const ends=n=>{const [lo,hi]=span(n);if(b===2)return [L+(lo-2400)/84*iw,L+(hi-2400)/84*iw];
+        const k=CH[5].map((c,i)=>f(5,c)>lo&&f(5,c)<hi?i:-1).filter(i=>i>=0);return [L+u*k[0],L+u*(k[k.length-1]+1)];};
+      [-50,-60,-70,-80].forEach(r=>{o+='<path d="M'+L+' '+Y(r)+'H'+(w-6)+'" stroke="#262D36"/><text x="'+(L-6)+'" y="'+(Y(r)+4)+'" text-anchor="end">'+r+'</text>';});
+      o+='<text x="'+(L-6)+'" y="'+(top+4)+'" text-anchor="end">dBm</text>';
+      if(b===2){const [x1,x2]=ends({b:2,c:11,w:20});o+='<rect x="'+x1+'" y="0" width="'+(x2-x1)+'" height="'+y0+'" fill="#fff" fill-opacity=".05"/><text x="'+(x1+x2)/2+'" y="14" text-anchor="middle" class="hi">11, le plus libre</text>';}
+      o+='<path d="M'+L+' '+y0+'H'+(w-6)+'" stroke="#4A5460"/>';
+      nets.filter(n=>n.b===b).sort((x,y)=>(x.own||0)-(y.own||0)).forEach(n=>{const [a,z]=ends(n),y=Y(n.r),k=(z-a)*.16,c=n.own?'var(--host)':'#94A0AB';
+        o+='<path d="M'+a+' '+y0+'C'+(a+k*.6)+' '+y0+' '+(a+k*.5)+' '+y+' '+(a+k*1.6)+' '+y+'H'+(z-k*1.6)+'C'+(z-k*.5)+' '+y+' '+(z-k*.6)+' '+y0+' '+z+' '+y0+'" fill="'+c+'" fill-opacity="'+(n.own?.28:.07)+'" stroke="'+c+'" stroke-width="'+(n.own?2.5:1.3)+'"/>';
+        if(n.c!==4)lab.push('<text x="'+(a+z)/2+'" y="'+(y+(n.own||n.s.endsWith('5G')&&n.r>-60?-6:12))+'" text-anchor="middle" class="'+(n.own?'hi':'nm')+'">'+n.s.replace(/-5G$/,'')+'</text>');});
+      o+=lab.join('');
+      CH[b].forEach((c,i)=>{if(b===5&&i%2)return;const x=b===2?L+(f(2,c)-2400)/84*iw:L+u*(i+.5),me=b===2&&c===6;
+        o+='<text x="'+x+'" y="'+(y0+16)+'" text-anchor="middle"'+(me?' style="fill:var(--host);font-weight:700"':'')+'>'+c+'</text>';});
+      if(b===5)o+='<path d="M'+(L+u*4+3)+' '+(y0+21.5)+'H'+(L+u*20-3)+'" stroke="#4A5460"/><text x="'+(L+u*12)+'" y="'+(H-1)+'" text-anchor="middle">partagés avec les radars</text>';
+      return '<div><div class="cn"><b>'+name+'</b> · '+caption+'</div><svg viewBox="0 0 '+w+' '+H+'" role="img" aria-label="'+name+'">'+o+'</svg></div>';};
     const q=r=>r>=-60?['var(--good)',4]:r>=-70?['var(--medium)',3]:r>=-80?['var(--bad)',2]:['var(--lost)',1];
     const sig=r=>{const [c,l]=q(r);return '<span class="sb">'+[4,7,10,14].map((h,i)=>'<i style="height:'+h+'px;background:'+(i<l?c:'var(--line)')+'"></i>').join('')+'</span> <span style="color:'+c+'">'+r+' dBm</span>';};
     const shown=nets.filter(n=>n.std).sort((a,b)=>b.r-a.r);
     $('wifiMock').innerHTML=
-      '<div class="win-title"><span>Wi-Fi à proximité</span><span>'+nets.length+' points d\'accès · analyse à 20:14:05</span><span class="btn" style="margin-left:auto">Actualiser</span></div>'+
-      '<table class="mt"><thead><tr><th>Signal</th><th>SSID</th><th>Sécurité</th><th>Bande · canal</th><th>Largeur</th><th>Norme</th></tr></thead><tbody>'+
-      shown.map(n=>'<tr'+(n.own?' class="own"':'')+'><td>'+sig(n.r)+'</td><td>'+n.s+(n.own?' <span class="con">Connecté</span>':'')+'</td><td>'+n.sec+'</td><td>'+(n.b===2?'2,4':'5')+' GHz · '+n.c+'</td><td>'+n.w+' MHz</td><td>'+n.std+'</td></tr>').join('')+
-      '<tr><td colspan="6" class="more">… '+(nets.length-shown.length)+' autres points d\'accès</td></tr></tbody></table>'+
-      '<div class="occ"><h5>Occupation des canaux</h5><div class="occ2">'+chart(2,'2,4 GHz','votre canal 6 est partagé avec 4 réseaux')+chart(5,'5 GHz','4 points d\'accès · canal 36 le plus encombré (3 réseaux qui se chevauchent)')+'</div>'+
-      '<p>Votre réseau (canal 6, 2,4 GHz) partage son canal avec 4 autres points d\'accès. Le canal 11 est le moins encombré (1 point d\'accès).</p></div>';
+      '<div class="adv"><div><h5><i></i>Canal 6 chargé, le 11 est plus libre</h5><p>4 autres réseaux occupent votre canal, contre 1 seul sur le 11. Le changement se fait dans les réglages de votre box.</p></div><span class="btn acc">Tester la box</span></div>'+
+      '<div class="occ"><div class="occt"><b>Canaux autour de vous</b><span>'+nets.length+' points d\'accès, analyse à 20:14:05</span><span class="btn">Actualiser</span></div><div class="occ2">'+chart(2,'2,4 GHz','9 réseaux',400)+chart(5,'5 GHz','4 réseaux, canaux 52 à 64 et 116 à 165 libres',520)+'</div></div>'+
+      '<table class="mt"><thead><tr><th>Signal</th><th>Réseau</th><th>Bande et canal</th><th>Largeur</th><th>Sécurité</th><th>Norme</th></tr></thead><tbody>'+
+      shown.map(n=>'<tr'+(n.own?' class="own"':'')+'><td>'+sig(n.r)+'</td><td><b>'+n.s+'</b>'+(n.own?' <span class="con">votre réseau</span>':'')+'</td><td>'+(n.b===2?'2,4':'5')+' GHz, canal '+n.c+'</td><td>'+n.w+' MHz</td><td>'+n.sec+'</td><td>'+n.std+'</td></tr>').join('')+
+      '<tr><td colspan="6" class="more">… '+(nets.length-shown.length)+' autres points d\'accès</td></tr></tbody></table>';
 
     // Portée : trois faisceaux à travers les mêmes murs
     const walls=[230,390,550];

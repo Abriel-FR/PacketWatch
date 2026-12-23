@@ -319,7 +319,6 @@ internal static class NearbyBrushes
     public static readonly IBrush Muted = new ImmutableSolidColorBrush(Color.Parse("#94A0AB"));
     public static readonly IBrush Silent = new ImmutableSolidColorBrush(Color.Parse("#6E7681"));
     public static readonly IBrush Connected = new ImmutableSolidColorBrush(Color.Parse("#58A6FF"));
-    public static readonly IBrush BarIdle = new ImmutableSolidColorBrush(Color.Parse("#3D4450"));
     public static readonly IBrush ConnectedRow = new ImmutableSolidColorBrush(Color.Parse("#1A1F6FEB"));
     public static readonly IBrush Transparent = new ImmutableSolidColorBrush(Colors.Transparent);
 
@@ -335,9 +334,6 @@ internal static class NearbyBrushes
 /// <summary>Libellés de l'accueil et de l'onglet « Wi-Fi ».</summary>
 internal static class NearbyFormat
 {
-    /// <summary>Hauteur maximale d'une barre d'occupation (px).</summary>
-    public const double MaxBarHeight = 64;
-
     public static string Role(TargetRoles roles, IPAddress address) => NearbyText.Role(roles, address);
 
     /// <summary>« Box · DNS · DHCP » : à l'accueil, la passerelle a le même nom que sur la route.</summary>
@@ -407,60 +403,6 @@ internal static class NearbyFormat
     /// <summary>Message de la section Wi-Fi pour chaque indisponibilité ; <c>null</c> si disponible (textes du Core, lot 21).</summary>
     public static Message? Availability(WifiAvailability a) =>
         NearbyText.Availability(a) is { } m ? new Message(m.Title, m.Detail) : null;
-
-    /// <summary>Barres d'occupation par bande (2,4 puis 5 GHz), avec une phrase par bande.</summary>
-    public static IReadOnlyList<ChannelBandViewModel> ChannelBands(IReadOnlyList<WifiNetwork> networks, IReadOnlyList<ChannelOccupancy> channels)
-    {
-        var max = channels.Count == 0 ? 0 : channels.Max(c => c.OverlappingCount);
-        var unit = MaxBarHeight / Math.Max(3, max);
-        var bands = new List<ChannelBandViewModel>(2);
-        foreach (var band in new[] { WifiBand.Band2_4GHz, WifiBand.Band5GHz })
-        {
-            var list = channels.Where(c => c.Band == band).OrderBy(c => c.Channel).ToList();
-            if (list.Count == 0) continue;
-            var bars = list.Select(c => new ChannelBarViewModel(
-                c.Channel.ToString(DisplayFormat.Culture),
-                c.OverlappingCount > 0 ? c.OverlappingCount.ToString(DisplayFormat.Culture) : "",
-                c.OverlappingCount * unit,
-                c.IsConnectedChannel ? NearbyBrushes.Connected
-                    : c.OverlappingCount >= 3 ? NearbyBrushes.Bad
-                    : c.OverlappingCount == 2 ? NearbyBrushes.Medium
-                    : NearbyBrushes.BarIdle,
-                c.OverlappingCount,
-                c.IsConnectedChannel)).ToList();
-            bands.Add(new ChannelBandViewModel(WifiChannelAnalyzer.BandName(band), BandVerdict(networks, list, band), bars));
-        }
-
-        return bands;
-    }
-
-    private static string BandVerdict(IReadOnlyList<WifiNetwork> networks, List<ChannelOccupancy> list, WifiBand band)
-    {
-        var connected = networks.FirstOrDefault(n => n.IsConnected && n.Band == band);
-        if (connected is not null)
-        {
-            var own = list.Where(c => c.IsConnectedChannel).ToList();
-            var others = own.Count == 0 ? 0 : Math.Max(0, own.Max(c => c.OverlappingCount) - 1);
-            return others switch
-            {
-                0 => Lang.T($"votre canal {connected.Channel} n'est partagé avec aucun réseau",
-                    $"your channel {connected.Channel} is not shared with any network"),
-                1 => Lang.T($"votre canal {connected.Channel} est partagé avec 1 réseau",
-                    $"your channel {connected.Channel} is shared with 1 network"),
-                _ => Lang.T($"votre canal {connected.Channel} est partagé avec {others} réseaux",
-                    $"your channel {connected.Channel} is shared with {others} networks"),
-            };
-        }
-
-        var seen = networks.Count(n => n.Band == band);
-        if (seen == 0) return Lang.T("aucun point d'accès", "no access point");
-        var busiest = list.OrderByDescending(c => c.OverlappingCount)
-            .ThenByDescending(c => networks.Count(n => n.Band == band && n.Channel == c.Channel))
-            .First();
-        var count = busiest.OverlappingCount;
-        return Lang.T($"{(seen == 1 ? "1 point d'accès" : $"{seen} points d'accès")} · canal {busiest.Channel} le plus encombré ({(count == 1 ? "1 réseau" : $"{count} réseaux qui se chevauchent")})",
-            $"{(seen == 1 ? "1 access point" : $"{seen} access points")} · channel {busiest.Channel} is the busiest ({(count == 1 ? "1 network" : $"{count} overlapping networks")})");
-    }
 }
 
 /// <summary>Lot 26 : « Tester » depuis l'accueil ou l'onglet « Wi-Fi » : destination et carte à imposer (<c>null</c> = automatique).</summary>

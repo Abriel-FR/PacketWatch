@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using PacketWatch.App.Settings;
 using PacketWatch.Core.Classification;
 using PacketWatch.Core.Export;
+using PacketWatch.Core.Host;
 using PacketWatch.Core.Localization;
 using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Nearby;
@@ -103,7 +104,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var wifi = wifiScanner ?? NearbyDefaults.CreateWifiScanner();
         Nearby = new NearbyViewModel(targets, TestNearbyAsync,
             deviceDiscovery ?? (nearbyTargets is null ? NearbyDefaults.CreateDeviceDiscovery() : null));
-        Wifi = new WifiViewModel(wifi, TestNearbyAsync, openUri);
+        Wifi = new WifiViewModel(wifi, TestNearbyAsync, openUri, OtherRoute);
         Home = new HomeViewModel(Nearby,
             new ConnectionViewModel(connectionChecker ?? (nearbyTargets is null ? NearbyDefaults.CreateConnectionChecker() : null)),
             new RecentTestsViewModel(recentTests ?? new RecentTestsStore(null), RestartAsync, OpenTestFileAsync, IsRunning),
@@ -122,6 +123,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         IntervalTooltip = BuildIntervalTooltip();
         UpdateAddState();
         SelectedTab = HomeTab;   // ouvert au lancement (relevés lancés)
+    }
+
+    /// <summary>Connexion du poste, pour l'onglet Wi-Fi sans carte : le contrôle de l'accueil, ou à défaut la liste des appareils (sans le débit).</summary>
+    private OtherRoute? OtherRoute()
+    {
+        var report = Home.Connection.Report;
+        if ((report?.Route ?? Nearby.LastTargets?.Route) is not { } route) return null;
+        var gateway = report?.Gateway.Address ?? Nearby.LastTargets?.Targets.FirstOrDefault(t => t.Roles.HasFlag(TargetRoles.Gateway))?.Address;
+        var card = DisplayFormat.InterfaceLabel(route);
+        var speed = HostText.Speed(report?.SpeedBitsPerSecond);
+        return new OtherRoute(speed is null ? card : $"{card}, {speed}", route.InterfaceName, route.Kind == InterfaceKind.Ethernet, gateway?.ToString());
     }
 
     /// <summary>Bouton « ? » : ouvre le guide utilisateur dans le navigateur.</summary>

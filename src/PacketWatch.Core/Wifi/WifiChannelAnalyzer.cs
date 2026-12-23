@@ -98,23 +98,25 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
     }
 
     /// <summary>Bande de fréquences occupée par un point d'accès (MHz) ; <c>null</c> si hors plan.</summary>
-    public static (double Low, double High)? Span(WifiNetwork network)
+    public static (double Low, double High)? Span(WifiNetwork network) =>
+        Span(network.Band, network.Channel, network.Elements.ChannelWidthMhz, network.Elements.SecondaryChannelOffset);
+
+    /// <summary>Bande de fréquences d'un canal à la largeur donnée ; <paramref name="offset"/> : canal secondaire en 2,4 GHz (0 = inconnu).</summary>
+    public static (double Low, double High)? Span(WifiBand band, int channel, int width, int offset)
     {
-        var f = Frequency(network.Band, network.Channel);
+        var f = Frequency(band, channel);
         if (f == 0)
         {
             return null;
         }
 
-        var width = network.Elements.ChannelWidthMhz;
-        if (network.Band == WifiBand.Band2_4GHz)
+        if (band == WifiBand.Band2_4GHz)
         {
             if (width >= 40)
             {
-                var offset = network.Elements.SecondaryChannelOffset;
                 if (offset == 0)
                 {
-                    offset = network.Channel <= 7 ? 1 : -1; // Direction inconnue : celle qui reste dans la bande.
+                    offset = channel <= 7 ? 1 : -1; // Direction inconnue : celle qui reste dans la bande.
                 }
 
                 double center = f + offset * 10;
@@ -130,24 +132,24 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
         }
 
         // Regroupements fixes : rang du canal dans son bloc de base (36, 100, 149 en 5 GHz ; 1 en 6 GHz).
-        int baseChannel = network.Band switch
+        int baseChannel = band switch
         {
-            WifiBand.Band5GHz when network.Channel is >= 36 and <= 64 => 36,
-            WifiBand.Band5GHz when network.Channel is >= 100 and <= 144 => 100,
-            WifiBand.Band5GHz when network.Channel >= 149 => 149,
-            WifiBand.Band6GHz when network.Channel != 2 => 1,
+            WifiBand.Band5GHz when channel is >= 36 and <= 64 => 36,
+            WifiBand.Band5GHz when channel is >= 100 and <= 144 => 100,
+            WifiBand.Band5GHz when channel >= 149 => 149,
+            WifiBand.Band6GHz when channel != 2 => 1,
             _ => 0,
         };
 
-        if (baseChannel == 0 || (network.Channel - baseChannel) % 4 != 0)
+        if (baseChannel == 0 || (channel - baseChannel) % 4 != 0)
         {
             return (f - 10, f + 10);
         }
 
         var perBlock = width / 20;
-        var index = (network.Channel - baseChannel) / 4;
+        var index = (channel - baseChannel) / 4;
         var first = baseChannel + index / perBlock * perBlock * 4;
-        double low = Frequency(network.Band, first) - 10;
+        double low = Frequency(band, first) - 10;
         return (low, low + width);
     }
 
@@ -164,10 +166,9 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
         }
 
         var connected = networks.FirstOrDefault(n => n.IsConnected);
-        if (connected is not null && connected.Band is WifiBand.Band2_4GHz or WifiBand.Band5GHz)
+        if (connected?.Band is WifiBand.Band2_4GHz or WifiBand.Band5GHz && WifiAdvisor.Advise(networks) is { } advice)
         {
-            var own = channels.Where(c => c.Band == connected.Band && c.IsConnectedChannel).ToList();
-            var others = own.Count == 0 ? 0 : Math.Max(0, own.Max(c => c.OverlappingCount) - 1);
+            var others = advice.Others;
             var where = Lang.T($"Votre réseau (canal {connected.Channel}, {BandName(connected.Band)})",
                 $"Your network (channel {connected.Channel}, {BandName(connected.Band)})");
             var shared = others switch
@@ -180,11 +181,10 @@ public sealed class WifiChannelAnalyzer : IWifiChannelAnalyzer
                     $"{where} shares its channel with {others} other access points."),
             };
 
-            var best = Freest(channels, connected.Band);
-            if (best is { } b && b.OverlappingCount < others && !own.Any(c => c.Channel == b.Channel))
+            if (advice.BetterChannel is { } better)
             {
-                return Lang.T($"{shared} Le canal {b.Channel} est le moins encombré ({Count(b.OverlappingCount)}).",
-                    $"{shared} Channel {b.Channel} is the least busy ({Count(b.OverlappingCount)}).");
+                return Lang.T($"{shared} Le canal {better} est le moins encombré ({Count(advice.BetterOthers)}).",
+                    $"{shared} Channel {better} is the least busy ({Count(advice.BetterOthers)}).");
             }
 
             return others == 0 ? shared : Lang.T($"{shared} C'est l'un des canaux les moins encombrés.",

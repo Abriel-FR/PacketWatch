@@ -338,7 +338,7 @@
           <v:HomeView DataContext="{Binding Home}" />
         </DataTemplate>
         <DataTemplate DataType="vm:WifiTabViewModel">
-          <v:WifiView Margin="12" DataContext="{Binding Wifi}" />
+          <v:WifiView DataContext="{Binding Wifi}" />
         </DataTemplate>
         <DataTemplate DataType="vm:TestTabViewModel">
           <v:TestTabView />
