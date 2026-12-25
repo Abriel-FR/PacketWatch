@@ -60,6 +60,10 @@
     <Style Selector="DockPanel.device > :is(Control)">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!-- Déjà vu, absent du dernier relevé ; le bouton « Tester » reste net -->
+    <Style Selector="DockPanel.device.remembered > :is(Control):not(.action)">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
     <Style Selector="DockPanel.device > :is(Control).action">
       <Setter Property="Width" Value="96" />
     </Style>
@@ -251,37 +255,45 @@
           </DockPanel>
         </Border>
         <ScrollViewer Grid.Row="2" Margin="0,0,-14,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-          <ItemsControl x:Name="Devices" Margin="0,0,14,0" ItemsSource="{Binding Nearby.Targets}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:NearbyTargetViewModel">
-                <Border BorderBrush="{StaticResource ButtonBrush}" BorderThickness="0,0,0,1" Height="46" Background="Transparent">
-                  <DockPanel Classes="device">
-                    <Panel DockPanel.Dock="Right" Classes="action">
-                      <Button Classes="small" HorizontalAlignment="Right" Content="{Binding ActionText}"
-                              Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).Nearby.TestTargetCommand}"
-                              CommandParameter="{Binding}" ToolTip.Tip="{x:Static l:Ui.TestTargetTip}" />
-                    </Panel>
-                    <SelectableTextBlock DockPanel.Dock="Right" Classes="mac" Text="{Binding MacText}" FontFamily="{StaticResource MonoFont}" FontSize="12"
-                                         Foreground="{StaticResource MutedTextBrush}" />
-                    <TextBlock DockPanel.Dock="Right" Classes="muted seen" FontSize="13" Text="{Binding SeenText}" />
-                    <TextBlock DockPanel.Dock="Right" Classes="model" Classes.unknown="{Binding !IsVendorKnown}" Text="{Binding VendorText}" ToolTip.Tip="{Binding VendorText}" />
-                    <SelectableTextBlock DockPanel.Dock="Right" Classes="address" Text="{Binding Destination}" FontFamily="{StaticResource MonoFont}"
-                                         FontSize="13" ToolTip.Tip="{Binding Destination}" />
-                    <Viewbox Width="20" Height="20" Margin="0,0,12,0">
-                      <Canvas Width="24" Height="24">
-                        <Path Classes="icon" Classes.recognized="{Binding IsRecognized}"
-                              Data="{Binding Icon, Converter={x:Static v:DeviceIconConverter.Instance}}" />
-                      </Canvas>
-                    </Viewbox>
-                    <StackPanel Background="Transparent" ToolTip.Tip="{Binding DetailText}">
-                      <TextBlock Text="{Binding NameText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
-                      <TextBlock Classes="muted" Text="{Binding RoleText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
-                    </StackPanel>
-                  </DockPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+          <StackPanel Margin="0,0,14,0">
+            <ItemsControl x:Name="Devices" ItemsSource="{Binding Nearby.Targets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:NearbyTargetViewModel">
+                  <Border BorderBrush="{StaticResource ButtonBrush}" BorderThickness="0,0,0,1" Height="46" Background="Transparent">
+                    <DockPanel Classes="device" Classes.remembered="{Binding IsRemembered}">
+                      <Panel DockPanel.Dock="Right" Classes="action">
+                        <Button Classes="small" HorizontalAlignment="Right" Content="{Binding ActionText}"
+                                Command="{Binding $parent[ItemsControl].((vm:HomeViewModel)DataContext).Nearby.TestTargetCommand}"
+                                CommandParameter="{Binding}" ToolTip.Tip="{x:Static l:Ui.TestTargetTip}" />
+                      </Panel>
+                      <SelectableTextBlock DockPanel.Dock="Right" Classes="mac" Text="{Binding MacText}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                           Foreground="{StaticResource MutedTextBrush}" />
+                      <TextBlock DockPanel.Dock="Right" Classes="muted seen" FontSize="13" Text="{Binding SeenText}" />
+                      <TextBlock DockPanel.Dock="Right" Classes="model" Classes.unknown="{Binding !IsVendorKnown}" Text="{Binding VendorText}" ToolTip.Tip="{Binding VendorText}" />
+                      <SelectableTextBlock DockPanel.Dock="Right" Classes="address" Text="{Binding Destination}" FontFamily="{StaticResource MonoFont}"
+                                           FontSize="13" ToolTip.Tip="{Binding Destination}" />
+                      <Viewbox Width="20" Height="20" Margin="0,0,12,0">
+                        <Canvas Width="24" Height="24">
+                          <Path Classes="icon" Classes.recognized="{Binding IsRecognized}"
+                                Data="{Binding Icon, Converter={x:Static v:DeviceIconConverter.Instance}}" />
+                        </Canvas>
+                      </Viewbox>
+                      <StackPanel Background="Transparent" ToolTip.Tip="{Binding DetailText}">
+                        <TextBlock Text="{Binding NameText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                        <TextBlock Classes="muted" Text="{Binding RoleText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- Dans la zone qui défile : ne prend pas de place à la liste -->
+            <WrapPanel x:Name="Remembered" Margin="0,8,0,4" IsVisible="{Binding Nearby.HasRemembered}">
+              <TextBlock Classes="muted" Margin="0,0,8,0" TextWrapping="Wrap" Text="{x:Static l:Ui.RememberedDevices}" />
+              <Button Classes="link" Content="{x:Static l:Ui.ForgetDevices}" Command="{Binding Nearby.ForgetDevicesCommand}"
+                      ToolTip.Tip="{x:Static l:Ui.ForgetDevicesTip}" />
+            </WrapPanel>
+          </StackPanel>
         </ScrollViewer>
       </Grid>
 

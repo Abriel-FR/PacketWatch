@@ -96,6 +96,9 @@ public static class Ui
     public static string CheckTip => Lang.T("Cinq pings vers la box et cinq vers 1.1.1.1, à chaque ouverture de l'accueil", "Five pings to the router and five to 1.1.1.1, each time the home page opens");
     public static string NetworkDevices => Lang.T("Appareils du réseau", "Network devices");
     public static string NetworkDevicesTip => Lang.T("Configuration réseau, équipements vus récemment et appareils qui se présentent d'eux-mêmes", "Network configuration, recently seen devices and devices that introduce themselves");
+    public static string RememberedDevices => Lang.T("En gris : déjà vus sur ce réseau, sans échange récent avec ce poste. Peut-être en veille, éteints ou partis.", "In gray: seen before on this network, no recent exchange with this computer. Maybe asleep, off or gone.");
+    public static string ForgetDevices => Lang.T("Les oublier", "Forget them");
+    public static string ForgetDevicesTip => Lang.T("Supprime de ce poste la liste des appareils déjà vus, sur tous les réseaux. Sinon, un appareil est oublié après 7 jours.", "Deletes the list of devices seen before from this computer, for all networks. Otherwise, a device is forgotten after 7 days.");
     public static string DeviceColumn => Lang.T("Appareil", "Device");
     public static string AddressColumn => Lang.T("Adresse", "Address");
     public static string ModelOrVendor => Lang.T("Modèle ou fabricant", "Model or vendor");

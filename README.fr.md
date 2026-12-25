@@ -145,7 +145,7 @@ Vous avez changé de canal Wi-Fi, de câble ou de box ? Les deux colonnes, à dr
 
 ### Et aussi
 
-- **Accueil** : état de la connexion (box et Internet), derniers tests à relancer, appareils du réseau à tester en un clic. Imprimantes, télés, enceintes ou NAS qui s'annoncent sur le réseau sont reconnus, avec leur nom, sans balayage d'adresses.
+- **Accueil** : état de la connexion (box et Internet), derniers tests à relancer, appareils du réseau à tester en un clic. Imprimantes, télés, enceintes ou NAS qui s'annoncent sur le réseau sont reconnus, avec leur nom, sans balayage d'adresses. Un appareil déjà vu puis devenu muet reste affiché en gris, avec le temps écoulé.
 - **Export Excel ou CSV**, même pendant un test : récapitulatif, grille en couleurs, chemin, événements et données brutes.
 - **Tests longs** : l'outil peut tourner des heures pour attraper une coupure intermittente.
 
@@ -236,7 +236,7 @@ Les règles de signature, les rôles et la politique de confidentialité sont d�
 
 Les tests enregistrés (`.pwtest`), les exports, le journal (`%TEMP%\PacketWatch`) et les captures des outils de `tools` peuvent contenir des adresses IP et MAC, des noms de réseaux Wi-Fi et le nom du poste. Relisez-les avant de les joindre à une issue publique.
 
-Les réglages d'affichage (langue, intervalle, format d'export, taille de la fenêtre et du panneau) sont conservés dans `%APPDATA%\PacketWatch\settings.json`, sous Linux dans `~/.config/PacketWatch`. Ce fichier ne contient ni adresse, ni nom de réseau. Supprimez-le pour revenir aux valeurs de départ. Les dix derniers tests (destination, date, durée, perte) sont dans `recent-tests.json`, à côté : ce fichier ne quitte pas le poste, et « Effacer la liste » à l'accueil le supprime.
+Les réglages d'affichage (langue, intervalle, format d'export, taille de la fenêtre et du panneau) sont conservés dans `%APPDATA%\PacketWatch\settings.json`, sous Linux dans `~/.config/PacketWatch`. Ce fichier ne contient ni adresse, ni nom de réseau. Supprimez-le pour revenir aux valeurs de départ. Les dix derniers tests (destination, date, durée, perte) sont dans `recent-tests.json`, à côté : ce fichier ne quitte pas le poste, et « Effacer la liste » à l'accueil le supprime. Les appareils déjà vus (adresses IP et MAC, nom, date) sont dans `known-devices.json`, sur le poste aussi : ils sont oubliés après 7 jours, ou avec « Les oublier » à l'accueil.
 
 ## Licence
 

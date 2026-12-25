@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PacketWatch.App.Settings;
 using PacketWatch.Core.Discovery;
 using PacketWatch.Core.Export;
 using PacketWatch.Core.Localization;
@@ -24,6 +25,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     private readonly INearbyTargetsProvider _targetsProvider;
     private readonly Func<NearbyTestRequest, Task> _test;
     private readonly IDeviceDiscovery? _discovery;
+    private readonly KnownDevicesStore _knownDevices;
 
     private CancellationTokenSource? _cts;
     private NearbyTargetsSnapshot? _targets;
@@ -34,11 +36,14 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     /// <param name="targetsProvider">Relevé des cibles (<see cref="NearbyDefaults.CreateTargetsProvider"/>).</param>
     /// <param name="test">Ouvre un onglet de test avec la carte correspondante (<see cref="NearbyTestRequest.InterfaceName"/>), ou revient à celui déjà ouvert.</param>
     /// <param name="discovery">Recherche discrète des appareils ; <c>null</c> : aucune.</param>
-    public NearbyViewModel(INearbyTargetsProvider targetsProvider, Func<NearbyTestRequest, Task> test, IDeviceDiscovery? discovery = null)
+    /// <param name="knownDevices">Appareils déjà vus ; <c>null</c> → liste gardée en mémoire seulement.</param>
+    public NearbyViewModel(INearbyTargetsProvider targetsProvider, Func<NearbyTestRequest, Task> test, IDeviceDiscovery? discovery = null,
+        KnownDevicesStore? knownDevices = null)
     {
         _targetsProvider = targetsProvider;
         _test = test;
         _discovery = discovery;
+        _knownDevices = knownDevices ?? new KnownDevicesStore(null);
     }
 
     /// <summary>Dernier relevé réussi (heure : <see cref="NearbyTargetsSnapshot.CapturedAt"/>), joint au rapport Excel s'il date du test ; <c>null</c> avant le premier.</summary>
@@ -46,7 +51,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
     // ── Cibles à tester ──────────────────────────────────────────────────
 
-    /// <summary>Passerelle, serveurs et voisins ; les repères Internet n'ont pas leur place dans une liste d'appareils (<see cref="Shortcuts"/>).</summary>
+    /// <summary>Passerelle, serveurs et voisins, puis appareils déjà vus sur ce réseau (en gris) ; les repères Internet n'ont pas leur place dans une liste d'appareils (<see cref="Shortcuts"/>).</summary>
     public ObservableCollection<NearbyTargetViewModel> Targets { get; } = [];
 
     /// <summary>Tests en un clic : la box, puis les repères Internet.</summary>
@@ -57,8 +62,11 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     [ObservableProperty] public partial bool IsDiscovering { get; private set; }
     [ObservableProperty] public partial string? TargetsStatus { get; private set; }
 
-    /// <summary>« 5 appareils » ; vide avant le premier relevé.</summary>
+    /// <summary>« 5 appareils + 2 déjà vus » ; vide avant le premier relevé.</summary>
     [ObservableProperty] public partial string TargetsCountText { get; private set; } = "";
+
+    /// <summary>La liste contient des appareils en gris (<see cref="NearbyTargetViewModel.IsRemembered"/>).</summary>
+    [ObservableProperty] public partial bool HasRemembered { get; private set; }
 
     /// <summary>« relevé à HH:mm:ss » : heure du dernier relevé des cibles réussi ; vide avant le premier.</summary>
     [ObservableProperty] public partial string TargetsTimeText { get; private set; } = "";
@@ -147,7 +155,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         }
 
         // Appareils déjà reconnus gardés pendant la nouvelle recherche : les cartes ne changent pas de nom deux fois.
-        ShowTargets(NearbyDevices.CarryOver(snapshot, _targets));
+        ShowTargets(NearbyDevices.CarryOver(snapshot, _targets), []);
         TargetsTimeText = Lang.T($"relevé à {DateTimeOffset.Now:HH:mm:ss}", $"read at {DateTimeOffset.Now:HH:mm:ss}");
         if (IsDiscovering) await DiscoverDevicesAsync(snapshot, token);
     }
@@ -175,23 +183,48 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
         if (token.IsCancellationRequested || _disposed) return;
         IsDiscovering = false;
         RefreshTargetsCommand.NotifyCanExecuteChanged();
-        if (devices.Count > 0) ShowTargets(NearbyDevices.Apply(_targets ?? snapshot, devices));
+        if (devices.Count > 0) ShowTargets(NearbyDevices.Apply(_targets ?? snapshot, devices), [.. devices.Select(d => d.Address)]);
     }
 
-    private void ShowTargets(NearbyTargetsSnapshot snapshot)
+    /// <param name="snapshot">Relevé à afficher.</param>
+    /// <param name="announced">Adresses des appareils qui viennent de se présenter.</param>
+    private void ShowTargets(NearbyTargetsSnapshot snapshot, IReadOnlyList<IPAddress> announced)
     {
+        // Les appareils déjà vus restent hors du relevé : le rapport Excel ne montre que ce qui a été relevé.
         _targets = snapshot = NearbyDevices.ShareNames(snapshot);
+        var known = _knownDevices.Add(KnownDevices.Seen(snapshot, announced));
         Targets.Clear();
         foreach (var t in snapshot.Targets.Where(t => !t.Roles.HasFlag(TargetRoles.InternetLandmark)))
             Targets.Add(new NearbyTargetViewModel(t, snapshot.Route, IsCurrentTarget(t.Address)));
+
+        var found = Targets.Count;
+        foreach (var t in KnownDevices.Missing(snapshot, known, DateTimeOffset.Now))
+            Targets.Add(new NearbyTargetViewModel(t, snapshot.Route, IsCurrentTarget(t.Address), isRemembered: true));
 
         Shortcuts.Clear();
         if (snapshot.Targets.FirstOrDefault(t => t.Roles.HasFlag(TargetRoles.Gateway)) is { } gateway)
             Shortcuts.Add(NearbyShortcut.Gateway(gateway.Address, snapshot.Route?.InterfaceName));
         foreach (var landmark in NearbyTargetDefaults.InternetLandmarks) Shortcuts.Add(NearbyShortcut.Landmark(landmark));
 
+        ShowCount(found);
+    }
+
+    private void ShowCount(int found)
+    {
+        var remembered = Targets.Count - found;
+        HasRemembered = remembered > 0;
         TargetsStatus = Targets.Count == 0 ? Lang.T("Aucun appareil trouvé.", "No device found.") : null;
-        TargetsCountText = DisplayFormat.Count(Targets.Count) + (Targets.Count > 1 ? Lang.T(" appareils", " devices") : Lang.T(" appareil", " device"));
+        TargetsCountText = DisplayFormat.Count(found) + (found > 1 ? Lang.T(" appareils", " devices") : Lang.T(" appareil", " device"))
+            + (remembered > 0 ? Lang.T($" + {remembered} déjà vu{(remembered > 1 ? "s" : "")}", $" + {remembered} seen before") : "");
+    }
+
+    /// <summary>« Les oublier » : retire les appareils en gris et supprime la liste de ce poste, tous réseaux confondus.</summary>
+    [RelayCommand]
+    private void ForgetDevices()
+    {
+        _knownDevices.Clear();
+        foreach (var t in Targets.Where(t => t.IsRemembered).ToArray()) Targets.Remove(t);
+        ShowCount(Targets.Count);
     }
 
     /// <summary>Bouton « Actualiser » des cibles : nouveau relevé (configuration réseau + table des voisins), sans balayage Wi-Fi.</summary>
@@ -249,14 +282,15 @@ public sealed record NearbyShortcut(string Label, string Address, string? Interf
 /// <summary>Une ligne de « Appareils du réseau ».</summary>
 public sealed partial class NearbyTargetViewModel : ObservableObject
 {
-    internal NearbyTargetViewModel(NearbyTarget target, RouteInfo? route, bool isCurrent)
+    internal NearbyTargetViewModel(NearbyTarget target, RouteInfo? route, bool isCurrent, bool isRemembered = false)
     {
         Target = target;
+        IsRemembered = isRemembered;
         Address = target.Address;
         Destination = target.Address.ToString();
         var kind = target.Roles == TargetRoles.Neighbor && target.Identity is { } device ? NearbyText.Kind(device.Kind) : null;
         var isServer = (target.Roles & (TargetRoles.Dns | TargetRoles.Dhcp)) != 0;
-        IsRecognized = kind is not null || isServer || target.Roles.HasFlag(TargetRoles.Gateway);
+        IsRecognized = !isRemembered && (kind is not null || isServer || target.Roles.HasFlag(TargetRoles.Gateway));
         Icon = target.Roles.HasFlag(TargetRoles.Gateway) ? DeviceKind.Router
             : target.Identity is { Kind: not DeviceKind.Unknown } known ? known.Kind
             : isServer ? DeviceKind.Nas   // dessin d'un boîtier de serveur
@@ -269,7 +303,8 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
             : target.Device is not null ? Lang.T("s'est présenté", "announced")
             : DisplayFormat.None;
         MacText = target.Mac is null ? DisplayFormat.None : NearbyFormat.Mac(target.Mac);
-        DetailText = NearbyFormat.TargetDetail(target, route) + Environment.NewLine
+        DetailText = (isRemembered ? Lang.T("Déjà vu sur ce réseau, pas d'échange récent avec ce poste", "Seen before on this network, no recent exchange with this computer") + Environment.NewLine : "")
+            + NearbyFormat.TargetDetail(target, route) + Environment.NewLine
             + Lang.T($"Profil {target.Profile.DisplayName}", $"{target.Profile.DisplayName} profile");
         IsCurrent = isCurrent;
     }
@@ -282,6 +317,9 @@ public sealed partial class NearbyTargetViewModel : ObservableObject
 
     /// <summary>Type d'appareil (« Imprimante ») s'il est connu, sinon rôle de la cible.</summary>
     public string RoleText { get; }
+
+    /// <summary>Déjà vu sur ce réseau, absent du dernier relevé : ligne en gris.</summary>
+    public bool IsRemembered { get; }
 
     /// <summary>L'icône dit ce qu'est l'appareil : elle est en couleur.</summary>
     public bool IsRecognized { get; }
