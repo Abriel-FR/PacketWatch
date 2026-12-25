@@ -27,12 +27,18 @@ internal static class WifiAdviceText
             return (Lang.T("Signal faible à cet endroit", "Weak signal at this spot"),
                 Lang.T("Rapprochez-vous de la box ou ajoutez une borne : changer de canal n'y suffira pas.", "Move closer to the router or add an access point: changing channel will not be enough."), RouteTone.Bad);
 
+        if (advice.Others == 0 && advice.FaintOthers > 0)
+            return (Lang.T($"Canal {channel} convient, rien à changer", $"Channel {channel} is fine, nothing to change"),
+                advice.FaintOthers == 1
+                    ? Lang.T("1 autre réseau occupe votre canal, mais son signal est trop faible pour vraiment vous gêner.", "1 other network uses your channel, but its signal is too weak to really disturb you.")
+                    : Lang.T($"{advice.FaintOthers} autres réseaux occupent votre canal, mais leur signal est trop faible pour vraiment vous gêner.", $"{advice.FaintOthers} other networks use your channel, but their signal is too weak to really disturb you."), RouteTone.Good);
+
         if (advice.Others == 0)
             return (Lang.T($"Canal {channel} libre, rien à changer", $"Channel {channel} is free, nothing to change"),
                 Lang.T("Aucun autre réseau n'occupe votre canal.", "No other network uses your channel."), RouteTone.Good);
 
-        var others = advice.Others == 1 ? Lang.T("1 autre réseau occupe votre canal", "1 other network uses your channel")
-            : Lang.T($"{advice.Others} autres réseaux occupent votre canal", $"{advice.Others} other networks use your channel");
+        var others = advice.Others == 1 ? Lang.T("1 autre réseau gêne votre canal", "1 other network disturbs your channel")
+            : Lang.T($"{advice.Others} autres réseaux gênent votre canal", $"{advice.Others} other networks disturb your channel");
         if (advice.BetterChannel is not { } better)
             return (Lang.T($"Canal {channel} partagé, sans mieux ailleurs", $"Channel {channel} is shared, none is better"),
                 Lang.T($"{others}, et les autres canaux sont au moins aussi chargés.", $"{others}, and the other channels are at least as busy.")
@@ -48,7 +54,7 @@ internal static class WifiAdviceText
             + (WifiAdvisor.IsSharedWithRadars(advice.Own.Band, better) ? Lang.T(" Ce canal est partagé avec les radars.", " This channel is shared with radars.") : "");
         var isBusy = advice.Others > 1;
         return (isBusy ? Lang.T($"Canal {channel} chargé, le {better} est plus libre", $"Channel {channel} is busy, {better} is freer")
-                : Lang.T($"Canal {channel} partagé, le {better} est libre", $"Channel {channel} is shared, {better} is free"),
+                : Lang.T($"Canal {channel} partagé, le {better} est plus libre", $"Channel {channel} is shared, {better} is freer"),
             $"{others}, {against}. {how}", isBusy ? RouteTone.Bad : RouteTone.Medium);
     }
 }

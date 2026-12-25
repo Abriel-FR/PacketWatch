@@ -907,7 +907,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <ul>
     <li><strong>Signal</strong>: below −70 dBm, move closer to the router or add an access point before looking for a better channel.</li>
     <li><strong>One hump</strong> per access point: the taller it is, the stronger its signal; the wider it is, the more channels it uses. Two overlapping humps disturb each other. <span class="k-host">Blue</span> = your network.</li>
-    <li><strong>Advice at the top</strong>: it compares your channel with the others, at the same width, and names the least busy one if there is better. On 2.4 GHz, only channels 1, 6 and 11 are suggested. On 5 GHz, a channel without radars comes first when two are equal.</li>
+    <li><strong>Advice at the top</strong>: it compares your channel with the others, at the same width, and names the least busy one if there is better. A neighbor below −80 dBm and at least 25 dB weaker than your network does not count: it is not worth a change. On 2.4 GHz, only channels 1, 6 and 11 are suggested. On 5 GHz, a channel without radars comes first when two are equal.</li>
     <li>A second name sent by your router (guest network) does not count as a neighbor: it would follow the router to another channel.</li>
   </ul>
   <div class="note-box"><b>Limits of the reading</b>PacketWatch counts networks, not their traffic: a single very active neighbor can disturb you more than three idle networks. It sees neither Bluetooth nor microwave ovens. A Wi-Fi card limited to 2.4 GHz does not show 5 and 6 GHz networks.</div>
@@ -1335,7 +1335,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     const sig=r=>{const [c,l]=q(r);return '<span class="sb">'+[4,7,10,14].map((h,i)=>'<i style="height:'+h+'px;background:'+(i<l?c:'var(--line)')+'"></i>').join('')+'</span> <span style="color:'+c+'">'+r+' dBm</span>';};
     const shown=nets.filter(n=>n.std).sort((a,b)=>b.r-a.r);
     $('wifiMock').innerHTML=
-      '<div class="adv"><div><h5><i></i>Channel 6 is busy, 11 is freer</h5><p>4 other networks use your channel, against only 1 on 11. Change it in your router\'s settings.</p></div><span class="btn acc">Test the router</span></div>'+
+      '<div class="adv"><div><h5><i></i>Channel 6 is busy, 11 is freer</h5><p>4 other networks disturb your channel, against only 1 on 11. Change it in your router\'s settings.</p></div><span class="btn acc">Test the router</span></div>'+
       '<div class="occ"><div class="occt"><b>Channels around you</b><span>'+nets.length+' access points, analyzed at 20:14:05</span><span class="btn">Refresh</span></div><div class="occ2">'+chart(2,'2.4 GHz','9 networks',400)+chart(5,'5 GHz','4 networks, channels 52 to 64 and 116 to 165 free',520)+'</div></div>'+
       '<table class="mt"><thead><tr><th>Signal</th><th>Network</th><th>Band and channel</th><th>Width</th><th>Security</th><th>Standard</th></tr></thead><tbody>'+
       shown.map(n=>'<tr'+(n.own?' class="own"':'')+'><td>'+sig(n.r)+'</td><td><b>'+n.s+'</b>'+(n.own?' <span class="con">your network</span>':'')+'</td><td>'+(n.b===2?'2.4':'5')+' GHz, channel '+n.c+'</td><td>'+n.w+' MHz</td><td>'+n.sec+'</td><td>'+n.std+'</td></tr>').join('')+
