@@ -2,14 +2,21 @@ namespace PacketWatch.Core.Wifi;
 
 /// <summary>Conseil de canal pour le réseau connecté.</summary>
 /// <param name="Own">Réseau connecté.</param>
-/// <param name="Others">Autres points d'accès qui chevauchent son canal, largeur comprise.</param>
+/// <param name="Others">Autres points d'accès qui chevauchent son canal, largeur comprise, et dont le signal compte.</param>
 /// <param name="BetterChannel">Canal moins chargé, à la même largeur ; <c>null</c> si aucun ne fait mieux.</param>
-/// <param name="BetterOthers">Points d'accès sur ce canal.</param>
-public sealed record WifiAdvice(WifiNetwork Own, int Others, int? BetterChannel, int BetterOthers);
+/// <param name="BetterOthers">Points d'accès dont le signal compte sur ce canal.</param>
+/// <param name="FaintOthers">Points d'accès sur le canal actuel, trop faibles pour compter (<see cref="WifiAdvisor.IsFaint"/>).</param>
+public sealed record WifiAdvice(WifiNetwork Own, int Others, int? BetterChannel, int BetterOthers, int FaintOthers = 0);
 
 /// <summary>Canal le plus libre pour le réseau connecté, dans sa bande et à sa largeur. Règles fixes, sans état.</summary>
 public static class WifiAdvisor
 {
+    /// <summary>Sous ce signal, un voisin est « très faible » (même repère que le guide) : une carte Wi-Fi ne l'attend presque plus pour émettre.</summary>
+    private const int FaintDbm = -80;
+
+    /// <summary>Écart qui laisse passer les débits élevés malgré le voisin.</summary>
+    private const int FaintGapDb = 25;
+
     /// <summary>Canaux de 20 MHz proposés en 6 GHz (Europe : 5945 à 6425 MHz).</summary>
     public static IReadOnlyList<int> Channels6GHz { get; } = [.. Enumerable.Range(0, 24).Select(i => 1 + 4 * i)];
 
@@ -22,16 +29,23 @@ public static class WifiAdvisor
         if (networks.FirstOrDefault(n => n.IsConnected) is not { } own || WifiChannelAnalyzer.Span(own) is not { } span) return null;
 
         var others = networks.Where(n => !ReferenceEquals(n, own) && n.Band == own.Band && !IsSameRadio(own, n))
-            .Select(WifiChannelAnalyzer.Span).OfType<(double Low, double High)>().ToArray();
-        int Overlapping((double Low, double High) s) => others.Count(o => o.Low < s.High && s.Low < o.High);
+            .Select(n => (Span: WifiChannelAnalyzer.Span(n), IsFaint: IsFaint(own, n))).Where(n => n.Span is not null).ToArray();
+        int Overlapping((double Low, double High) s, bool isFaint) =>
+            others.Count(o => o.IsFaint == isFaint && o.Span!.Value.Low < s.High && s.Low < o.Span.Value.High);
 
-        var current = Overlapping(span);
+        var current = Overlapping(span, false);
+        var faint = Overlapping(span, true);
         var best = Candidates(own, networks)
-            .Select(c => (Channel: c, Others: Overlapping(WifiChannelAnalyzer.Span(own.Band, c, own.Elements.ChannelWidthMhz, 0)!.Value)))
-            .OrderBy(c => c.Others).ThenBy(c => IsSharedWithRadars(own.Band, c.Channel)).ThenBy(c => c.Channel)
+            .Select(c => (Channel: c, Span: WifiChannelAnalyzer.Span(own.Band, c, own.Elements.ChannelWidthMhz, 0)!.Value))
+            .Select(c => (c.Channel, Others: Overlapping(c.Span, false), Faint: Overlapping(c.Span, true)))
+            .OrderBy(c => c.Others).ThenBy(c => IsSharedWithRadars(own.Band, c.Channel)).ThenBy(c => c.Faint).ThenBy(c => c.Channel)
             .First();
-        return best.Others < current ? new WifiAdvice(own, current, best.Channel, best.Others) : new WifiAdvice(own, current, null, 0);
+        return best.Others < current ? new WifiAdvice(own, current, best.Channel, best.Others, faint) : new WifiAdvice(own, current, null, 0, faint);
     }
+
+    /// <summary>Voisin très faible, et loin sous le signal du réseau connecté : il ne vaut pas un changement de canal.</summary>
+    internal static bool IsFaint(WifiNetwork own, WifiNetwork other) =>
+        other.RssiDbm < FaintDbm && own.RssiDbm - other.RssiDbm >= FaintGapDb;
 
     /// <summary>
     /// Second nom émis par le même appareil (réseau invité, par exemple) : même canal et même adresse MAC, premier et dernier octets mis à part.

@@ -907,7 +907,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
   <ul>
     <li><strong>Signal</strong> : au-dessous de −70 dBm, rapprochez-vous de la box ou ajoutez une borne avant de chercher un meilleur canal.</li>
     <li><strong>Une bosse</strong> par point d'accès : plus elle est haute, plus son signal est fort ; plus elle est large, plus il occupe de canaux. Deux bosses qui se recouvrent se gênent. <span class="k-host">Bleu</span> = votre réseau.</li>
-    <li><strong>Conseil en haut</strong> : il compare votre canal aux autres, à la même largeur, et nomme le plus libre s'il y a mieux. En 2,4 GHz, seuls les canaux 1, 6 et 11 sont proposés. À égalité en 5 GHz, un canal sans radar passe d'abord.</li>
+    <li><strong>Conseil en haut</strong> : il compare votre canal aux autres, à la même largeur, et nomme le plus libre s'il y a mieux. Un voisin sous −80 dBm et au moins 25 dB plus faible que votre réseau ne compte pas : il ne vaut pas un changement. En 2,4 GHz, seuls les canaux 1, 6 et 11 sont proposés. À égalité en 5 GHz, un canal sans radar passe d'abord.</li>
     <li>Un second nom émis par votre box (réseau invité) ne compte pas comme un voisin : il la suivrait sur un autre canal.</li>
   </ul>
   <div class="note-box"><b>Limites du relevé</b>PacketWatch compte les réseaux, pas leur trafic : un seul voisin très actif peut gêner plus que trois réseaux au repos. Il ne voit ni le Bluetooth ni les micro-ondes. Une carte Wi-Fi limitée au 2,4 GHz ne montre pas les réseaux 5 et 6 GHz.</div>
@@ -1335,7 +1335,7 @@ footer{margin-top:60px;border-top:1px solid var(--line);padding-top:16px;color:v
     const sig=r=>{const [c,l]=q(r);return '<span class="sb">'+[4,7,10,14].map((h,i)=>'<i style="height:'+h+'px;background:'+(i<l?c:'var(--line)')+'"></i>').join('')+'</span> <span style="color:'+c+'">'+r+' dBm</span>';};
     const shown=nets.filter(n=>n.std).sort((a,b)=>b.r-a.r);
     $('wifiMock').innerHTML=
-      '<div class="adv"><div><h5><i></i>Canal 6 chargé, le 11 est plus libre</h5><p>4 autres réseaux occupent votre canal, contre 1 seul sur le 11. Le changement se fait dans les réglages de votre box.</p></div><span class="btn acc">Tester la box</span></div>'+
+      '<div class="adv"><div><h5><i></i>Canal 6 chargé, le 11 est plus libre</h5><p>4 autres réseaux gênent votre canal, contre 1 seul sur le 11. Le changement se fait dans les réglages de votre box.</p></div><span class="btn acc">Tester la box</span></div>'+
       '<div class="occ"><div class="occt"><b>Canaux autour de vous</b><span>'+nets.length+' points d\'accès, analyse à 20:14:05</span><span class="btn">Actualiser</span></div><div class="occ2">'+chart(2,'2,4 GHz','9 réseaux',400)+chart(5,'5 GHz','4 réseaux, canaux 52 à 64 et 116 à 165 libres',520)+'</div></div>'+
       '<table class="mt"><thead><tr><th>Signal</th><th>Réseau</th><th>Bande et canal</th><th>Largeur</th><th>Sécurité</th><th>Norme</th></tr></thead><tbody>'+
       shown.map(n=>'<tr'+(n.own?' class="own"':'')+'><td>'+sig(n.r)+'</td><td><b>'+n.s+'</b>'+(n.own?' <span class="con">votre réseau</span>':'')+'</td><td>'+(n.b===2?'2,4':'5')+' GHz, canal '+n.c+'</td><td>'+n.w+' MHz</td><td>'+n.sec+'</td><td>'+n.std+'</td></tr>').join('')+

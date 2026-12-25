@@ -72,4 +72,22 @@ public sealed class WifiAdvisorTests
         var advice = WifiAdvisor.Advise([Network(WifiBand.Band6GHz, 5, 80, connected: true), Network(WifiBand.Band6GHz, 1, 80), Network(WifiBand.Band6GHz, 21, 80)])!;
         Assert.Equal((1, 37), (advice.Others, advice.BetterChannel));
     }
+
+    [Theory]
+    [InlineData(-29, -84, true)]
+    [InlineData(-56, -81, true)]
+    [InlineData(-57, -81, false)]    // écart trop petit
+    [InlineData(-29, -80, false)]    // encore assez fort pour occuper le canal
+    public void A_faint_neighbor_is_not_worth_a_change(int own, int neighbor, bool isFaint)
+    {
+        var advice = WifiAdvisor.Advise([Network(WifiBand.Band5GHz, 40, 80, connected: true, rssi: own), Network(WifiBand.Band5GHz, 36, 80, rssi: neighbor)])!;
+        Assert.Equal(isFaint ? (0, 1, null) : (1, 0, (int?)52), (advice.Others, advice.FaintOthers, advice.BetterChannel));
+    }
+
+    [Fact]
+    public void Between_equal_channels_the_one_without_any_neighbor_comes_first()
+    {
+        var advice = WifiAdvisor.Advise([Network(WifiBand.Band2_4GHz, 11, connected: true, rssi: -40), Network(WifiBand.Band2_4GHz, 11), Network(WifiBand.Band2_4GHz, 1, rssi: -88)])!;
+        Assert.Equal((1, 6, 0), (advice.Others, advice.BetterChannel, advice.BetterOthers));
+    }
 }

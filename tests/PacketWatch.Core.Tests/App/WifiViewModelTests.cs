@@ -146,7 +146,7 @@ public sealed class WifiViewModelTests
             Network(WifiBand.Band2_4GHz, 1), Network(WifiBand.Band2_4GHz, 1), Network(WifiBand.Band2_4GHz, 11)));
         await h.Vm.ActivateAsync();
         Assert.Equal("Canal 6 chargé, le 11 est plus libre", h.Vm.Title);
-        Assert.Equal("2 autres réseaux occupent votre canal, contre 1 seul sur le 11. Le changement se fait dans les réglages de votre box.", h.Vm.Detail);
+        Assert.Equal("2 autres réseaux gênent votre canal, contre 1 seul sur le 11. Le changement se fait dans les réglages de votre box.", h.Vm.Detail);
         Assert.Equal(RouteTone.Bad, h.Vm.Tone);
         Assert.Equal(11, h.Vm.Bands[0].BetterChannel);
         Assert.Null(h.Vm.Bands[1].BetterChannel);
@@ -165,7 +165,8 @@ public sealed class WifiViewModelTests
 
         var own = Network(WifiBand.Band2_4GHz, 6, connected: true);
         await Expect("Canal 6 libre, rien à changer", RouteTone.Good, own);
-        await Expect("Canal 6 partagé, le 1 est libre", RouteTone.Medium, own, Network(WifiBand.Band2_4GHz, 6));
+        await Expect("Canal 6 convient, rien à changer", RouteTone.Good, own, Network(WifiBand.Band2_4GHz, 6, rssi: -84));
+        await Expect("Canal 6 partagé, le 1 est plus libre", RouteTone.Medium, own, Network(WifiBand.Band2_4GHz, 6));
         await Expect("Canal 6 partagé, sans mieux ailleurs", RouteTone.Medium, own, Network(WifiBand.Band2_4GHz, 6), Network(WifiBand.Band2_4GHz, 1), Network(WifiBand.Band2_4GHz, 11));
         await Expect("Signal faible à cet endroit", RouteTone.Bad, Network(WifiBand.Band2_4GHz, 6, connected: true, rssi: -78), Network(WifiBand.Band2_4GHz, 6));
         await Expect("Ce poste n'est pas connecté en Wi-Fi", RouteTone.Silent, Network(WifiBand.Band2_4GHz, 6));
