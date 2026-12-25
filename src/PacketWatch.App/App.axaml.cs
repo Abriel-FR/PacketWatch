@@ -62,7 +62,8 @@ public sealed class App : Application
             writeGuide: () => UserGuide.Write(UserGuide.DefaultFolder),
             pickSavePath: name => window is null ? Task.FromResult<string?>(null) : PickSavePathAsync(window, name),
             pickTestFile: () => window is null ? Task.FromResult<string?>(null) : PickTestFileAsync(window),
-            recentTests: new RecentTestsStore(SettingsStore.DefaultFolder));
+            recentTests: new RecentTestsStore(SettingsStore.DefaultFolder),
+            knownDevices: new KnownDevicesStore(SettingsStore.DefaultFolder));
         vm.Shared.Restore(settings);   // la ligne de commande passe après : elle a priorité
         vm.ApplyCommandLine(options);
         _viewModel = vm;
