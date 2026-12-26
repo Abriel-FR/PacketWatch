@@ -81,6 +81,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="routerReplies">Règle du pare-feu Windows pour cette recherche ; <c>null</c> → <c>new RouterReplyPermission()</c>.</param>
     /// <param name="connectionChecker">État de la connexion à l'accueil ; <c>null</c> → contrôle réel avec le relevé réel des cibles, aucun avec un relevé fourni.</param>
     /// <param name="recentTests">Derniers tests ; <c>null</c> → liste gardée en mémoire seulement.</param>
+    /// <param name="knownDevices">Appareils déjà vus ; <c>null</c> → liste gardée en mémoire seulement.</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
@@ -91,7 +92,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
                                Func<string, Task<string?>>? pickSavePath = null, Func<Task<string?>>? pickTestFile = null,
                                IDeviceDiscovery? deviceDiscovery = null,
                                IServiceRouteTracer? routeTracer = null, IRouterReplyPermission? routerReplies = null,
-                               IConnectionChecker? connectionChecker = null, RecentTestsStore? recentTests = null)
+                               IConnectionChecker? connectionChecker = null, RecentTestsStore? recentTests = null,
+                               KnownDevicesStore? knownDevices = null)
     {
         _pickTestFile = pickTestFile;
         _switchLanguage = switchLanguage;
@@ -103,7 +105,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         var targets = nearbyTargets ?? NearbyDefaults.CreateTargetsProvider();
         var wifi = wifiScanner ?? NearbyDefaults.CreateWifiScanner();
         Nearby = new NearbyViewModel(targets, TestNearbyAsync,
-            deviceDiscovery ?? (nearbyTargets is null ? NearbyDefaults.CreateDeviceDiscovery() : null));
+            deviceDiscovery ?? (nearbyTargets is null ? NearbyDefaults.CreateDeviceDiscovery() : null), knownDevices);
         Wifi = new WifiViewModel(wifi, TestNearbyAsync, openUri, OtherRoute);
         Home = new HomeViewModel(Nearby,
             new ConnectionViewModel(connectionChecker ?? (nearbyTargets is null ? NearbyDefaults.CreateConnectionChecker() : null)),

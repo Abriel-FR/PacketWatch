@@ -65,7 +65,8 @@ public sealed class HomeScreenTests
         new() { Destination = "exemple.fr", UsedCard = "Ethernet", StartedAt = DateTimeOffset.Now.AddDays(-1).AddHours(-3), DurationMs = 1_200_000, LossPercent = 0 },
     ];
 
-    private static async Task Show(double width, double height, UiLanguage language, bool isInternetUp, Action<MainWindow, MainWindowViewModel> check)
+    private static async Task Show(double width, double height, UiLanguage language, bool isInternetUp, Action<MainWindow, MainWindowViewModel> check,
+        params IReadOnlyList<KnownDevice> known)
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessApp));
         await session.Dispatch(() =>
@@ -73,9 +74,11 @@ public sealed class HomeScreenTests
             Lang.Use(language);
             var recent = new RecentTestsStore(null);
             recent.Add(Recent);
+            var devices = new KnownDevicesStore(null);
+            devices.Add(known);
             var vm = new MainWindowViewModel(new ShownTest.Factory(), a => Dispatcher.UIThread.Post(a), null,
                 new HomeNetwork(), new ShownTest.NoWifi(), null, new ShownTest.NoCards(), pickTestFile: () => Task.FromResult<string?>(null),
-                deviceDiscovery: new Devices(), connectionChecker: new Checker(isInternetUp), recentTests: recent);
+                deviceDiscovery: new Devices(), connectionChecker: new Checker(isInternetUp), recentTests: recent, knownDevices: devices);
             var window = new MainWindow { DataContext = vm, Width = width, Height = height };
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -129,6 +132,33 @@ public sealed class HomeScreenTests
             var name1 = home.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Sauvegardes");
             Assert.False(name1.TextLayout.TextLines[0].HasCollapsed);
         });
+
+    private static readonly KnownDevice Phone = new()
+    {
+        Network = "02:00:5E:00:53:01", Address = "192.168.1.61", Mac = "02:00:5E:00:53:61", HostName = "redmi-note-11.lan", LastSeen = DateTimeOffset.Now.AddMinutes(-10),
+    };
+
+    [Theory]
+    [InlineData(1380, 700, UiLanguage.French, "Peut-être en veille", "il y a 10 min")]
+    [InlineData(720, 560, UiLanguage.English, "Maybe asleep", null)]   // colonne « Vu » masquée
+    public Task A_device_seen_before_is_grayed_and_can_be_forgotten(double width, double height, UiLanguage language, string legend, string? seen) =>
+        Show(width, height, language, true, (window, vm) =>
+        {
+            var texts = Texts(window);
+            Assert.Contains("redmi-note-11.lan", texts);
+            Assert.Contains(texts, t => t?.Contains(legend, StringComparison.Ordinal) == true);
+            if (seen is not null) Assert.Contains(seen, texts);
+
+            var row = Assert.Single(window.GetVisualDescendants().OfType<DockPanel>(), d => d.Classes.Contains("remembered"));
+            Assert.All(row.Children, c => Assert.Equal(c.Classes.Contains("action") ? 1 : 0.55, c.Opacity));
+            var footer = window.GetVisualDescendants().OfType<WrapPanel>().Single(p => p.Name == "Remembered");
+            Assert.True(footer.Bounds.Width <= footer.FindAncestorOfType<ScrollViewer>()!.Viewport.Width);
+
+            vm.Nearby.ForgetDevicesCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.DoesNotContain("redmi-note-11.lan", Texts(window));
+            Assert.False(footer.IsVisible);
+        }, Phone);
 
     [Fact]
     public Task Typing_a_destination_and_pressing_enter_starts_the_test() => Show(1380, 700, UiLanguage.French, true, (window, vm) =>

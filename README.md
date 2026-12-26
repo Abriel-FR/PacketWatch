@@ -145,7 +145,7 @@ Changed the Wi-Fi channel, a cable or the router? The two columns, to the right 
 
 ### And also
 
-- **Home page**: connection status (router and Internet), recent tests to run again, network devices to test in one click. Printers, TVs, speakers or NAS that announce themselves on the network are recognized, with their name, without scanning addresses.
+- **Home page**: connection status (router and Internet), recent tests to run again, network devices to test in one click. Printers, TVs, speakers or NAS that announce themselves on the network are recognized, with their name, without scanning addresses. A device seen before that has gone quiet stays listed in gray, with the time elapsed.
 - **Excel or CSV export**, even during a test: summary, colored grid, path, events and raw data.
 - **Long tests**: the tool can run for hours to catch an intermittent outage.
 
@@ -238,7 +238,7 @@ The signing rules, the roles and the privacy policy are described in [CODE_SIGNI
 
 Saved tests (`.pwtest`), exports, the log (`%TEMP%\PacketWatch`) and the captures made by the programs in `tools` may contain IP and MAC addresses, Wi-Fi network names and the computer name. Read them before attaching them to a public issue.
 
-Display settings (language, interval, export format, window and panel size) are kept in `%APPDATA%\PacketWatch\settings.json`, or `~/.config/PacketWatch` on Linux. This file contains no address and no network name. Delete it to go back to the initial values. The last ten tests (destination, date, duration, loss) are in `recent-tests.json`, next to it: this file never leaves the computer, and “Clear the list” on the home page deletes it.
+Display settings (language, interval, export format, window and panel size) are kept in `%APPDATA%\PacketWatch\settings.json`, or `~/.config/PacketWatch` on Linux. This file contains no address and no network name. Delete it to go back to the initial values. The last ten tests (destination, date, duration, loss) are in `recent-tests.json`, next to it: this file never leaves the computer, and “Clear the list” on the home page deletes it. Devices seen before (IP and MAC addresses, name, date) are in `known-devices.json`, also on the computer only: they are forgotten after 7 days, or with “Forget them” on the home page.
 
 ## License
 
