@@ -31,6 +31,7 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
     private NearbyTargetsSnapshot? _targets;
     private IReadOnlyList<IPAddress> _currentTargets = [];
     private IPAddress? _reference;
+    private DateTimeOffset _readAt;
     private bool _disposed;
 
     /// <param name="targetsProvider">Relevé des cibles (<see cref="NearbyDefaults.CreateTargetsProvider"/>).</param>
@@ -156,8 +157,25 @@ public sealed partial class NearbyViewModel : ObservableObject, IDisposable
 
         // Appareils déjà reconnus gardés pendant la nouvelle recherche : les cartes ne changent pas de nom deux fois.
         ShowTargets(NearbyDevices.CarryOver(snapshot, _targets), []);
-        TargetsTimeText = Lang.T($"relevé à {DateTimeOffset.Now:HH:mm:ss}", $"read at {DateTimeOffset.Now:HH:mm:ss}");
+        ShowTime(DateTimeOffset.Now);
         if (IsDiscovering) await DiscoverDevicesAsync(snapshot, token);
+    }
+
+    private void ShowTime(DateTimeOffset at)
+    {
+        _readAt = at;
+        TargetsTimeText = Lang.T($"relevé à {at:HH:mm:ss}", $"read at {at:HH:mm:ss}");
+    }
+
+    /// <summary>Changement de langue : reprend le dernier relevé de <paramref name="previous"/>, appareils reconnus compris.</summary>
+    /// <returns>Faux si un relevé ou une recherche reste à faire.</returns>
+    internal bool TakeOver(NearbyViewModel previous)
+    {
+        _reference = previous._reference;
+        if (previous._targets is not { } targets) return false;
+        ShowTargets(targets, []);
+        ShowTime(previous._readAt);
+        return !previous.IsLoadingTargets && !previous.IsDiscovering;
     }
 
     /// <summary>Demande aux appareils de se présenter et complète les cartes déjà affichées.</summary>

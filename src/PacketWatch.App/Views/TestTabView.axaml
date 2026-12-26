@@ -7,7 +7,7 @@
              x:Class="PacketWatch.App.Views.TestTabView"
              x:DataType="vm:TestTabViewModel">
   <!-- Un onglet de test : commandes, diagnostic et route, ligne « Service », grille et récapitulatif, légende et statistiques.
-       Styles communs (label, value, symbol, action, séparateur) : ceux de MainWindow. -->
+       Styles communs (label, value, symbol, action, séparateur) : ceux de MainView. -->
   <UserControl.Styles>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />

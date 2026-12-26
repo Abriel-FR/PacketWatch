@@ -54,6 +54,18 @@ public sealed partial class HomeViewModel : ObservableObject, IDisposable
         return Task.WhenAll(Nearby.ActivateAsync(reference), Connection.CheckAsync());
     }
 
+    /// <summary>Changement de langue : reprend la saisie et les relevés de <paramref name="previous"/>.</summary>
+    /// <returns>Faux s'il reste un relevé à faire.</returns>
+    internal bool TakeOver(HomeViewModel previous)
+    {
+        Destination = previous.Destination;
+        if (previous.SelectedInterface?.Card?.Id is { } id)
+            SelectedInterface = Interfaces.FirstOrDefault(i => string.Equals(i.Card?.Id, id, StringComparison.OrdinalIgnoreCase)) ?? SelectedInterface;
+        var isNearbyReady = Nearby.TakeOver(previous.Nearby);
+        var isConnectionReady = Connection.TakeOver(previous.Connection);
+        return isNearbyReady && isConnectionReady;
+    }
+
     public void Deactivate()
     {
         Nearby.Deactivate();

@@ -14,6 +14,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
 {
     private readonly IConnectionChecker? _checker;
     private CancellationTokenSource? _cts;
+    private DateTime? _checkedAt;   // null : aucun contrôle, ou le dernier a échoué
 
     /// <param name="checker">Contrôle de la connexion ; <c>null</c> : aucun, la zone reste masquée.</param>
     public ConnectionViewModel(IConnectionChecker? checker)
@@ -56,9 +57,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         {
             var report = await _checker.CheckAsync(cts.Token);
             if (cts.IsCancellationRequested) return;
-            Report = report;
-            Show(report);
-            TimeText = Lang.T($"Vérifié à {DateTime.Now:HH:mm:ss}", $"Checked at {DateTime.Now:HH:mm:ss}");
+            ShowChecked(report, DateTime.Now);
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -66,6 +65,7 @@ public sealed partial class ConnectionViewModel : ObservableObject
         catch (Exception ex)
         {
             Trace.TraceError("PacketWatch UI : contrôle de la connexion : {0}", ex);
+            _checkedAt = null;
             Title = Lang.T("Contrôle impossible", "Check failed");
             Detail = Lang.T("L'état de la connexion n'a pas pu être lu. Vous pouvez quand même lancer un test.",
                 "The connection status could not be read. You can still start a test.");
@@ -84,6 +84,23 @@ public sealed partial class ConnectionViewModel : ObservableObject
         _cts?.Dispose();
         _cts = null;
         IsChecking = false;
+    }
+
+    /// <summary>Changement de langue : reprend le dernier contrôle de <paramref name="previous"/>.</summary>
+    /// <returns>Faux si un contrôle reste à faire.</returns>
+    internal bool TakeOver(ConnectionViewModel previous)
+    {
+        if (previous.Report is not { } report || previous._checkedAt is not { } at) return !IsAvailable;
+        ShowChecked(report, at);
+        return !previous.IsChecking;
+    }
+
+    private void ShowChecked(ConnectionReport report, DateTime at)
+    {
+        Report = report;
+        _checkedAt = at;
+        Show(report);
+        TimeText = Lang.T($"Vérifié à {at:HH:mm:ss}", $"Checked at {at:HH:mm:ss}");
     }
 
     private void Show(ConnectionReport? report)

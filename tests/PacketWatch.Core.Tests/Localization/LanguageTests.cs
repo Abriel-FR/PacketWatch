@@ -71,7 +71,7 @@ public class LanguageTests
     }
 
     [Fact]
-    public async Task Without_test_tab_the_window_reopens_in_the_other_language()
+    public async Task Without_test_tab_the_window_changes_language_at_once()
     {
         using var _ = Lang.Scope(UiLanguage.French);
         var switched = new List<UiLanguage>();

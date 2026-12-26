@@ -3,8 +3,8 @@ using PacketWatch.Core.Localization;
 namespace PacketWatch.App.Localization;
 
 /// <summary>
-/// Textes fixes des écrans, lus par <c>{x:Static l:Ui.…}</c> au chargement de la fenêtre. Un changement de langue
-/// rouvre la fenêtre (voir <c>App.SwitchLanguage</c>) : aucune notification n'est nécessaire.
+/// Textes fixes des écrans, lus par <c>{x:Static l:Ui.…}</c> au chargement du contenu de la fenêtre. Un changement de langue
+/// recrée ce contenu (voir <c>App.SwitchLanguage</c>) : aucune notification n'est nécessaire.
 /// </summary>
 public static class Ui
 {

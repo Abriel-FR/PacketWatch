@@ -124,6 +124,16 @@ public sealed partial class WifiViewModel : ObservableObject, IDisposable
         return ScanAsync(refresh: false, _cts.Token);
     }
 
+    /// <summary>Changement de langue : reprend le filtre et la dernière analyse de <paramref name="previous"/>.</summary>
+    /// <returns>Faux si une analyse reste à faire.</returns>
+    internal bool TakeOver(WifiViewModel previous)
+    {
+        Filter = previous.Filter;
+        if (previous._wifi is not { } result) return false;
+        ApplyWifi(result);
+        return !previous.IsScanning;
+    }
+
     /// <summary>Fermeture de l'onglet : analyse en cours annulée, liste conservée.</summary>
     public void Deactivate()
     {
