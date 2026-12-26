@@ -56,6 +56,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     private readonly TestTabServices _services;
     private readonly IInterfaceCatalog _interfaces;
     private bool _disposed;
+    private bool _keepsReadings;   // changement de langue : relevés repris, pas relancés
     private string _draftDestination = "";
     private SourceInterface? _commandLineInterface;   // --interface (lot 25) ; null = automatique
     private TestTabViewModel? _lastTest;              // dernier onglet de test affiché (route examinée à l'accueil)
@@ -70,7 +71,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="interfaces">Lot 25 / 26 : cartes de la liste « Interface » et de <c>--interface</c> ; <c>null</c> → <see cref="MonitoringSessionFactoryDefaults.Interfaces"/>.</param>
     /// <param name="pickFolder">Lot 32 : boîte native de choix d'un dossier (« Tout exporter… »), <c>null</c> si annulé ;
     /// <c>null</c> désactive « Tout exporter… ».</param>
-    /// <param name="switchLanguage">Sprint 2 : rouvre la fenêtre dans la langue demandée (fourni par l'App).</param>
+    /// <param name="switchLanguage">Sprint 2 : affiche la fenêtre dans la langue demandée (fourni par l'App).</param>
     /// <param name="writeGuide">Écrit le guide inclus et rend son chemin, <c>null</c> en cas d'échec (fourni par l'App).</param>
     /// <param name="serviceTester">Sprint 4 : ligne « Service » des onglets de test ; <c>null</c> → <c>new ServiceTester()</c>.</param>
     /// <param name="pickSavePath">Sprint 5 : boîte native d'enregistrement d'un test (nom proposé), <c>null</c> si annulé ;
@@ -82,6 +83,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     /// <param name="connectionChecker">État de la connexion à l'accueil ; <c>null</c> → contrôle réel avec le relevé réel des cibles, aucun avec un relevé fourni.</param>
     /// <param name="recentTests">Derniers tests ; <c>null</c> → liste gardée en mémoire seulement.</param>
     /// <param name="knownDevices">Appareils déjà vus ; <c>null</c> → liste gardée en mémoire seulement.</param>
+    /// <param name="previous">Changement de langue : ViewModel remplacé, dont l'onglet affiché, la saisie et les relevés terminés sont repris ; <c>null</c> au lancement.</param>
     public MainWindowViewModel(IMonitoringSessionFactory factory, Action<Action> postToUi,
                                Func<ExportViewModel, Task<ExportResult?>>? showExport = null,
                                INearbyTargetsProvider? nearbyTargets = null, IWifiScanner? wifiScanner = null,
@@ -93,7 +95,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
                                IDeviceDiscovery? deviceDiscovery = null,
                                IServiceRouteTracer? routeTracer = null, IRouterReplyPermission? routerReplies = null,
                                IConnectionChecker? connectionChecker = null, RecentTestsStore? recentTests = null,
-                               KnownDevicesStore? knownDevices = null)
+                               KnownDevicesStore? knownDevices = null, MainWindowViewModel? previous = null)
     {
         _pickTestFile = pickTestFile;
         _switchLanguage = switchLanguage;
@@ -124,7 +126,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         Tabs.Add(WifiTab);
         IntervalTooltip = BuildIntervalTooltip();
         UpdateAddState();
-        SelectedTab = HomeTab;   // ouvert au lancement (relevés lancés)
+        if (previous is null) SelectedTab = HomeTab;   // ouvert au lancement (relevés lancés)
+        else TakeOver(previous);
+    }
+
+    /// <summary>Reprend l'affichage de <paramref name="previous"/> dans la langue courante ; seuls les relevés qu'il n'a pas terminés sont relancés.</summary>
+    private void TakeOver(MainWindowViewModel previous)
+    {
+        // L'accueil d'abord : l'onglet Wi-Fi sans carte décrit la connexion d'après lui.
+        var isHomeReady = Home.TakeOver(previous.Home);
+        var isWifiReady = Wifi.TakeOver(previous.Wifi);
+        var isWifi = ReferenceEquals(previous.SelectedTab, previous.WifiTab);
+        _keepsReadings = isWifi ? isWifiReady : isHomeReady;
+        SelectedTab = isWifi ? WifiTab : HomeTab;
+        _keepsReadings = false;
     }
 
     /// <summary>Connexion du poste, pour l'onglet Wi-Fi sans carte : le contrôle de l'accueil, ou à défaut la liste des appareils (sans le débit).</summary>
@@ -150,7 +165,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
     public string LanguageTooltip { get; } = Lang.T("Passer l'application en anglais", "Switch the application to French");
 
     /// <summary>
-    /// Bouton « ENG / FR » : la fenêtre se rouvre aussitôt dans l'autre langue. Avec un onglet de test ou de comparaison ouvert, rien n'est
+    /// Bouton « ENG / FR » : la fenêtre passe aussitôt à l'autre langue. Avec un onglet de test ou de comparaison ouvert, rien n'est
     /// interrompu : le choix est enregistré pour le prochain lancement (un second clic l'annule).
     /// </summary>
     [RelayCommand]
@@ -230,6 +245,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IAsyncDispos
         if (ReferenceEquals(oldValue, HomeTab)) Home.Deactivate();
         else if (ReferenceEquals(oldValue, WifiTab)) Wifi.Deactivate();
 
+        if (_keepsReadings) return;
         if (ReferenceEquals(newValue, HomeTab)) _ = ActivateAsync(ActivateHomeAsync);
         else if (ReferenceEquals(newValue, WifiTab)) _ = ActivateAsync(Wifi.ActivateAsync);
     }

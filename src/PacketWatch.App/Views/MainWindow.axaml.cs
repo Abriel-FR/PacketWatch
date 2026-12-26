@@ -1,22 +1,60 @@
 using System.Diagnostics;
+using Avalonia.Animation;
 using Avalonia.Controls;
+using Avalonia.Media;
+using Avalonia.Threading;
+using PacketWatch.App.Controls;
 using PacketWatch.App.Settings;
 using PacketWatch.App.ViewModels;
 
 namespace PacketWatch.App.Views;
 
 /// <summary>
-/// Fenêtre principale : barre d'onglets (lot 26) et contenu de l'onglet affiché. Le séparateur grille / chemin (lot 19)
+/// Fenêtre principale. Son contenu est un <see cref="MainView"/> : barre d'onglets (lot 26) et onglet affiché. Le séparateur grille / chemin (lot 19)
 /// est géré par <see cref="TestTabView"/>.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    /// <summary>Fondu entre les deux langues : assez long pour effacer la coupure, assez court pour rester immédiat.</summary>
+    private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(180);
+
+    private MainView _view = new();
     private bool _shutdownStarted;
     private bool _canClose;
 
     public MainWindow()
     {
         InitializeComponent();
+        ContentHost.Children.Add(_view);
+    }
+
+    /// <summary>
+    /// Remplace le contenu par <paramref name="next"/>, dans la langue courante, sans fermer la fenêtre. Le nouveau contenu est placé
+    /// sous l'ancien, qui s'efface en fondu : rien ne disparaît avant que la suite soit prête. L'ancien ViewModel est ensuite libéré.
+    /// </summary>
+    internal void ShowContent(MainWindowViewModel next)
+    {
+        var (old, previous) = (_view, DataContext as MainWindowViewModel);
+        old.DataContext = previous;   // l'ancien contenu garde ses textes pendant le fondu
+        old.IsHitTestVisible = false;
+        RenderOptions.SetRequiresFullOpacityHandling(old, true);   // effacé d'un bloc, et non élément par élément
+        old.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = FadeDuration }];
+
+        DataContext = next;
+        MinWidth = PathPanelLayout.BaseWindowMinWidth;   // élargi par un onglet de test fermé depuis
+        _view = new MainView();
+        ContentHost.Children.Insert(0, _view);
+
+        // Après le premier affichage du nouveau contenu : son chargement ne mange pas le début du fondu.
+        Dispatcher.UIThread.Post(() =>
+        {
+            old.Opacity = 0;
+            DispatcherTimer.RunOnce(() =>
+            {
+                ContentHost.Children.Remove(old);
+                if (previous is not null) _ = previous.DisposeAsync().AsTask();
+            }, FadeDuration + TimeSpan.FromMilliseconds(70));
+        }, DispatcherPriority.Background);
     }
 
     private AppSettings _settings = new();

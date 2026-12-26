@@ -133,6 +133,67 @@ public sealed class HomeScreenTests
             Assert.False(name1.TextLayout.TextLines[0].HasCollapsed);
         });
 
+    /// <summary>La fenêtre reste ouverte, les relevés ne sont pas refaits, et l'ancien contenu disparaît après le fondu.</summary>
+    [Fact]
+    public async Task Changing_the_language_keeps_the_window_and_its_content()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(HeadlessApp));
+        await session.Dispatch(async () =>
+        {
+            Lang.Use(UiLanguage.French);
+            var checker = new CountingChecker();
+            MainWindow? window = null;
+            MainWindowViewModel Create(MainWindowViewModel? previous) => new(new ShownTest.Factory(), a => Dispatcher.UIThread.Post(a), null,
+                new HomeNetwork(), new ShownTest.NoWifi(), null, new ShownTest.NoCards(),
+                switchLanguage: language =>
+                {
+                    Lang.Use(language);
+                    window!.ShowContent(Create((MainWindowViewModel)window.DataContext!));
+                },
+                pickTestFile: () => Task.FromResult<string?>(null), deviceDiscovery: new Devices(), connectionChecker: checker, previous: previous);
+
+            var first = Create(null);
+            window = new MainWindow { DataContext = first, Width = 1380, Height = 700 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            first.Home.Destination = "192.0.2.10";
+            Assert.Contains("Tout va bien", Texts(window));
+
+            first.ToggleLanguageCommand.Execute(null);
+            Assert.True(window.IsVisible);
+            Assert.Equal(2, window.GetVisualDescendants().OfType<MainView>().Count());   // ancien contenu au-dessus du nouveau
+
+            for (var i = 0; i < 100 && window.GetVisualDescendants().OfType<MainView>().Count() > 1; i++)
+            {
+                await Task.Delay(50);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Assert.Single(window.GetVisualDescendants().OfType<MainView>());
+            var texts = Texts(window);
+            Assert.All(["All good", "Printer", "Imprimante du bureau"], t => Assert.Contains(t, texts));
+            Assert.DoesNotContain("Tout va bien", texts);
+            var vm = Assert.IsType<MainWindowViewModel>(window.DataContext);
+            Assert.NotSame(first, vm);
+            Assert.Equal("192.0.2.10", vm.Home.Destination);
+            Assert.Equal(1, checker.Count);
+            return true;
+        }, CancellationToken.None);
+    }
+
+    private sealed class CountingChecker : IConnectionChecker
+    {
+        private readonly Checker _checker = new(true);
+
+        public int Count { get; private set; }
+
+        public Task<ConnectionReport> CheckAsync(CancellationToken cancellationToken)
+        {
+            Count++;
+            return _checker.CheckAsync(cancellationToken);
+        }
+    }
+
     private static readonly KnownDevice Phone = new()
     {
         Network = "02:00:5E:00:53:01", Address = "192.168.1.61", Mac = "02:00:5E:00:53:61", HostName = "redmi-note-11.lan", LastSeen = DateTimeOffset.Now.AddMinutes(-10),

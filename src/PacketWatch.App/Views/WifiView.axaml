@@ -309,7 +309,7 @@
                 <TextBlock Classes="h2" Text="{x:Static l:Ui.LaptopHintTitle}" TextWrapping="Wrap" />
                 <TextBlock Classes="muted" FontSize="13" Text="{x:Static l:Ui.LaptopHint}" TextWrapping="Wrap" />
                 <Button Classes="link" FontSize="13" Margin="0,3,0,0" Content="{x:Static l:Ui.WifiGuide}"
-                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenGuideCommand}" />
+                        Command="{Binding $parent[v:MainView].((vm:MainWindowViewModel)DataContext).OpenGuideCommand}" />
               </StackPanel>
             </UniformGrid>
           </StackPanel>

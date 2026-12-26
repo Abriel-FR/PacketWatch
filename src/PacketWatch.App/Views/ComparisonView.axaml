@@ -8,7 +8,7 @@
              x:Class="PacketWatch.App.Views.ComparisonView"
              x:DataType="vm:ComparisonTabViewModel">
   <!-- Comparaison : les deux tests, la conclusion et les mesures, les courbes, où ça change, puis les deux chemins.
-       Styles communs (panel, action, value) : ceux de MainWindow. -->
+       Styles communs (panel, action, value) : ceux de MainView. -->
   <UserControl.Styles>
     <Style Selector="TextBlock.muted">
       <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
