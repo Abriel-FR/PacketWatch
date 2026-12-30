@@ -170,11 +170,11 @@ Le guide utilisateur détaille chaque écran. Le bouton **?** de l'application l
 
 | Système | État |
 | --- | --- |
-| Windows 11 | testé, sur un PC fixe en Ethernet |
+| Windows 11 | testé, sur un PC fixe, en Ethernet et avec une clé Wi-Fi 2,4 / 5 GHz |
 | Windows 10, Windows Server 2016 et plus récent | prévu, pas encore testé |
 | Linux x64 | mode réduit, sans Wi-Fi ni choix de la carte ; testé en environnement virtuel seulement |
 
-Le Wi-Fi et les VPN n'ont été vérifiés que par des tests automatisés, pas encore sur du matériel réel. Vos retours sont bienvenus dans les [issues](https://github.com/Abriel-FR/PacketWatch/issues).
+Le Wi-Fi 6 GHz et les VPN n'ont été vérifiés que par des tests automatisés, pas encore en conditions réelles. Vos retours sont bienvenus dans les [issues](https://github.com/Abriel-FR/PacketWatch/issues).
 
 ## Ligne de commande
 
