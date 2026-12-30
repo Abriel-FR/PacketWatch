@@ -170,11 +170,11 @@ The user guide describes every screen. The **?** button of the application opens
 
 | System | Status |
 | --- | --- |
-| Windows 11 | tested, on a desktop PC over Ethernet |
+| Windows 11 | tested, on a desktop PC, over Ethernet and with a 2.4 / 5 GHz Wi-Fi USB adapter |
 | Windows 10, Windows Server 2016 and later | planned, not tested yet |
 | Linux x64 | reduced mode, without Wi-Fi or choice of network card; tested in a virtual environment only |
 
-Wi-Fi and VPNs have only been checked by automated tests, not on real hardware yet. Your feedback is welcome in the [issues](https://github.com/Abriel-FR/PacketWatch/issues).
+6 GHz Wi-Fi and VPNs have only been checked by automated tests, not in real conditions yet. Your feedback is welcome in the [issues](https://github.com/Abriel-FR/PacketWatch/issues).
 
 ## Command line
 
